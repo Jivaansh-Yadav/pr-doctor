@@ -12,7 +12,8 @@ pull request reaches a model before secrets have been redacted.
 [GitHub App](docs/GitHub-App.md) · [Architecture](docs/Architecture.md) ·
 [Deployment](docs/Deployment.md) · [Security Model](docs/Security-Model.md) ·
 [Benchmark](docs/Benchmark.md) · [Development](docs/Development.md) ·
-[Limits and FAQ](docs/Limits-and-FAQ.md)
+[Limits and FAQ](docs/Limits-and-FAQ.md) — also readable as a
+[wiki](https://github.com/Jivaansh-Yadav/pr-doctor/wiki).
 
 ```
 src/config.ts:12  critical  secrets/aws-access-key        AWS access key committed
