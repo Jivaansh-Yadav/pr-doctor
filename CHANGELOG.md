@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.3...v0.2.4) (2026-12-02)
+
+
+### Documentation
+
+* link the live wiki and correct the test count ([#16](https://github.com/Jivaansh-Yadav/pr-doctor/issues/16)) ([71e563f](https://github.com/Jivaansh-Yadav/pr-doctor/commit/71e563ff464b260b4e16167bc9513b46b6d8ae0c))
+
 ## [0.2.3](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.2...v0.2.3) (2026-12-02)
 
 
