@@ -33,8 +33,8 @@ These pages are also published as a wiki: <https://github.com/Jivaansh-Yadav/pr-
 
 - **[Quick Start](Quick-Start.md)** — the Action in five minutes, the App in twenty.
 - **[Rules](Rules.md)** — every rule id, what makes it fire, how to fix it, and when it is wrong.
-- **[Comparison](Comparison.md)** — how it differs from Dependabot, code scanning, secret
-  scanning and the platform scanners, and where it is weaker.
+- **[Comparison](Comparison.md)** — what an agent gets back, how it differs from the reviewers and
+  scanners already in the loop, and where it is weaker.
 - **[Configuration](Configuration.md)** — the `.prdoctor.yml` reference.
 - **[GitHub Action](GitHub-Action.md)** — inputs, outputs, permissions, forks, cost.
 - **[GitHub App](GitHub-App.md)** — app creation, webhook, commands, dashboard, operations.
