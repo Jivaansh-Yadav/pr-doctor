@@ -11,6 +11,7 @@
 - [GitHub App](GitHub-App.md)
 - [Configuration](Configuration.md)
 - [Rules](Rules.md)
+- [Comparison](Comparison.md)
 - [Limits and FAQ](Limits-and-FAQ.md)
 
 **Running it**

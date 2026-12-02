@@ -33,6 +33,8 @@ These pages are also published as a wiki: <https://github.com/Jivaansh-Yadav/pr-
 
 - **[Quick Start](Quick-Start.md)** — the Action in five minutes, the App in twenty.
 - **[Rules](Rules.md)** — every rule id, what makes it fire, how to fix it, and when it is wrong.
+- **[Comparison](Comparison.md)** — how it differs from Dependabot, code scanning, secret
+  scanning and the platform scanners, and where it is weaker.
 - **[Configuration](Configuration.md)** — the `.prdoctor.yml` reference.
 - **[GitHub Action](GitHub-Action.md)** — inputs, outputs, permissions, forks, cost.
 - **[GitHub App](GitHub-App.md)** — app creation, webhook, commands, dashboard, operations.
@@ -49,7 +51,7 @@ Everything below is produced by the workflows in `.github/workflows`, not by han
 
 | Signal                                                | Where it comes from                                 |
 | ----------------------------------------------------- | --------------------------------------------------- |
-| `216` unit and integration tests                      | `pnpm test` — `CI` workflow                         |
+| `232` unit and integration tests                      | `pnpm test` — `CI` workflow                         |
 | `23` benchmark diffs, precision `100%`, recall `100%` | `pnpm bench` — fails below 90% / 85%                |
 | Action bundle reproducible                            | `git diff --exit-code -- packages/action/dist`      |
 | Workflows linted                                      | `actionlint` job                                    |

@@ -9,7 +9,8 @@ pull request reaches a model before secrets have been redacted.
 
 **Documentation:** [Quick Start](docs/Quick-Start.md) · [Rules](docs/Rules.md) ·
 [Configuration](docs/Configuration.md) · [GitHub Action](docs/GitHub-Action.md) ·
-[GitHub App](docs/GitHub-App.md) · [Architecture](docs/Architecture.md) ·
+[GitHub App](docs/GitHub-App.md) · [Comparison](docs/Comparison.md) ·
+[Architecture](docs/Architecture.md) ·
 [Deployment](docs/Deployment.md) · [Security Model](docs/Security-Model.md) ·
 [Benchmark](docs/Benchmark.md) · [Development](docs/Development.md) ·
 [Limits and FAQ](docs/Limits-and-FAQ.md) — also readable as a
@@ -118,6 +119,25 @@ Point the GitHub App's webhook at `https://<worker>/webhook` and subscribe to
 
 Placeholders (`your_key_here`, `xxxxxxxx`, `changeme`, `<token>`) and Markdown examples are skipped.
 For a URL, only the password decides — `db.example.com` is an ordinary host.
+
+## How it differs
+
+The tools it overlaps with answer questions about the **repository**. This one answers a question
+about the **pull request**: should these lines merge?
+
+| Tool | What it does | Where this differs |
+|---|---|---|
+| **Dependabot** | Watches the dependency graph, opens upgrade pull requests, alerts on advisories | `deps/osv` checks the versions *this* pull request adds (up to 50 packages) and fails the check. It opens no fix pull request and keeps no graph |
+| **CodeQL / code scanning** | Dataflow and taint tracking over whole languages | Seventeen line-level rules, no dataflow — shallower, but it speaks at merge time and offers a one-click suggestion where the fix is mechanical |
+| **Secret scanning / push protection** | Full history, known token formats, blocks a push before it lands | Added lines only, and it catches what format matching misses: a `service_role` JWT, a Supabase key in client code, a database URL where only the password matters |
+| **Snyk / Semgrep / SonarQube** | Platforms: rule packs, SBOM, licence, IaC, dashboards, seats | One workflow file or webhook, no server, no stored code, a rule set you can read in one sitting |
+| **AI review bots** | A model reads the diff and comments | Rules run first and own the verdict; the model is optional, sees redacted text only, and its lines are verified against the diff |
+
+It was built for one stack: AI-generated Next.js apps with Supabase behind them, where the recurring
+mistake is a migration with RLS off or a service-role key in a client component — SQL that every
+general scanner reads as ordinary. It does not replace the tools above: no dataflow, no history
+scan, no upgrade automation, and a secret that is already in the repository is never reported.
+[Comparison](docs/Comparison.md) is the long version, including where it is weaker.
 
 ## Configuration
 
