@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.7](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.6...v0.2.7) (2026-12-02)
+
+
+### Documentation
+
+* explain how it differs from the tools it overlaps with ([#28](https://github.com/Jivaansh-Yadav/pr-doctor/issues/28)) ([638c5a2](https://github.com/Jivaansh-Yadav/pr-doctor/commit/638c5a2f2dc94ba8c3ca12061c2a6e7d798b1e55))
+
 ## [0.2.6](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.5...v0.2.6) (2026-12-02)
 
 
