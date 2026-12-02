@@ -1,0 +1,12 @@
+{
+  "name": "clean-env-example",
+  "suite": "clean",
+  "files": [
+    {
+      "path": ".env.example",
+      "status": "added",
+      "patch": "@@ -0,0 +1,3 @@\n+SUPABASE_URL=https://your-project.supabase.co\n+SUPABASE_ANON_KEY=your_anon_key_here\n+NEXT_PUBLIC_APP_URL=http://localhost:3000"
+    }
+  ],
+  "expect": []
+}

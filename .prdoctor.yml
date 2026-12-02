@@ -1,0 +1,23 @@
+# PR Doctor reviewing itself. Kept strict on purpose: the repository should be the first place a
+# noisy rule shows up.
+version: 1
+failOn: critical
+
+ignorePaths:
+  # Benchmark cases are deliberately full of fake secrets and vulnerable versions.
+  - "bench/cases/**"
+  # Test fixtures are fake by definition.
+  - "packages/**/test/fixtures/**"
+  - "apps/dashboard/src/mock.ts"
+
+rules:
+  secrets:
+    enabled: true
+  supabaseRls:
+    enabled: true
+  dependencies:
+    enabled: true
+    minSeverity: high
+  aiReview:
+    # Deterministic CI: the AI pass needs a key and would add variance to every run.
+    enabled: false

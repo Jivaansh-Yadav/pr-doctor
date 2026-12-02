@@ -1,0 +1,27 @@
+{
+  "name": "next-critical",
+  "suite": "deps",
+  "files": [
+    {
+      "path": "package.json",
+      "status": "modified",
+      "patch": "@@ -8,3 +8,4 @@\n   \"dependencies\": {\n+    \"next\": \"13.4.0\",\n     \"react\": \"18.3.1\""
+    }
+  ],
+  "expect": [
+    {
+      "rule": "deps/osv",
+      "path": "package.json"
+    }
+  ],
+  "osv": {
+    "next@13.4.0": [
+      {
+        "id": "GHSA-xxxx-yyyy-zzzz",
+        "severity": "critical",
+        "summary": "Authorization bypass in Next.js",
+        "fixed": "13.5.1"
+      }
+    ]
+  }
+}

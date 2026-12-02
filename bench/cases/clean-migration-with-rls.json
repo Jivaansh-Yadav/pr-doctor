@@ -1,0 +1,12 @@
+{
+  "name": "clean-migration-with-rls",
+  "suite": "supabase",
+  "files": [
+    {
+      "path": "supabase/migrations/0007_profiles.sql",
+      "status": "added",
+      "patch": "@@ -0,0 +1,3 @@\n+create table public.profiles (id uuid primary key, owner uuid not null);\n+alter table public.profiles enable row level security;\n+create policy \"own rows\" on public.profiles for select using (auth.uid() = owner);"
+    }
+  ],
+  "expect": []
+}

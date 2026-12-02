@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderSummary > matches the expected shape 1`] = `
+"## PR Doctor — 62/100 · blocked
+
+**2** findings on the added lines.
+
+| Severity | Count |
+| :-- | --: |
+| Critical | 1 |
+| High | 1 |
+| Medium | 0 |
+| Low | 0 |
+
+### Findings
+
+1. **Critical** — AWS access key id committed
+   \`supabase/migrations/0001.sql:12\` · \`supabase/rls-missing\` · id \`0000000000000126\`
+2. **High** — Vulnerable dependency: lodash@4.17.20
+   \`package.json:3\` · \`deps/osv\` · id \`0000000000000127\`
+
+### Notes
+
+- Dependency check unavailable: timeout
+
+---
+<sub>Analyzed added lines only · \`failOn: critical\` · ignore a finding with \`/prdoctor ignore <id>\` · rerun with \`/prdoctor rerun\`</sub>"
+`;

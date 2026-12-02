@@ -1,0 +1,8 @@
+@@ -0,0 +1,8 @@
++create table if not exists "public"."invoices" (
++  id uuid primary key
++);
++alter table "public"."invoices" enable row level security;
++
++create policy "own invoices" on "public"."invoices"
++  for select using (auth.uid() = user_id);

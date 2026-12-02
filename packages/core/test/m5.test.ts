@@ -1,0 +1,252 @@
+import { describe, expect, it } from "vitest";
+import { runAnalyzers } from "../src/runner.js";
+import { conclusion, score } from "../src/score.js";
+import {
+  MARKER,
+  commentBody,
+  renderErrorSummary,
+  renderSummary,
+  toAnnotations,
+  toReviewComments,
+} from "../src/render.js";
+import { findingId } from "../src/id.js";
+import type { Analyzer, Config, Finding } from "../src/types.js";
+import { defaultConfig } from "../src/config.js";
+import { contextWith, fileWithLines } from "./utils.js";
+
+let counter = 0;
+function mk(overrides: Partial<Finding> = {}): Finding {
+  counter += 1;
+  return {
+    id: counter.toString(16).padStart(16, "0"),
+    rule: "secrets/aws-access-key",
+    severity: "critical",
+    file: "src/config.ts",
+    line: 4,
+    title: "AWS access key id committed",
+    explanation: "Rotate the key in IAM, then load it from a secret manager.",
+    source: "secrets",
+    ...overrides,
+  };
+}
+
+const config = (over: Partial<Config> = {}): Config => ({ ...defaultConfig(), ...over });
+
+describe("score", () => {
+  it("starts at 100 and subtracts weights", () => {
+    expect(score([])).toBe(100);
+    expect(score([mk({ severity: "critical" })])).toBe(75);
+    expect(score([mk({ severity: "critical" }), mk({ severity: "high" })])).toBe(65);
+    expect(score([mk({ severity: "medium" }), mk({ severity: "low" })])).toBe(96);
+    expect(score(Array.from({ length: 10 }, () => mk({ severity: "critical" })))).toBe(0);
+  });
+});
+
+describe("conclusion", () => {
+  const sets: Record<string, Finding[]> = {
+    none: [],
+    low: [mk({ severity: "low" })],
+    medium: [mk({ severity: "medium" })],
+    high: [mk({ severity: "high" })],
+    critical: [mk({ severity: "critical" })],
+  };
+
+  it.each([
+    ["critical", "none", "success"],
+    ["critical", "low", "neutral"],
+    ["critical", "medium", "neutral"],
+    ["critical", "high", "neutral"],
+    ["critical", "critical", "failure"],
+    ["high", "none", "success"],
+    ["high", "medium", "neutral"],
+    ["high", "high", "failure"],
+    ["high", "critical", "failure"],
+    ["never", "critical", "success"],
+    ["never", "none", "success"],
+  ] as Array<[Config["failOn"], keyof typeof sets, string]>)(
+    "failOn=%s with %s findings -> %s",
+    (failOn, set, expected) => {
+      expect(conclusion(sets[set] ?? [], failOn)).toBe(expected);
+    },
+  );
+});
+
+describe("runAnalyzers", () => {
+  const analyzer = (name: Finding["source"], run: Analyzer["run"]): Analyzer => ({ name, run });
+
+  it("merges results, dedupes by id and sorts by severity", async () => {
+    const shared = mk({ severity: "low" });
+    const analyzers = [
+      analyzer("secrets", async () => [shared, mk({ severity: "critical", file: "b.ts" })]),
+      analyzer("supabase", async () => [shared, mk({ severity: "high", file: "a.ts" })]),
+    ];
+
+    const { findings } = await runAnalyzers(contextWith([]), analyzers);
+    expect(findings.map((f) => f.severity)).toEqual(["critical", "high", "low"]);
+    expect(findings.filter((f) => f.id === shared.id)).toHaveLength(1);
+  });
+
+  it("drops ignored paths and suppressed ids", async () => {
+    const suppressed = mk();
+    const analyzers = [
+      analyzer("secrets", async () => [
+        mk({ file: "src/generated/schema.ts" }),
+        suppressed,
+        mk({ file: "src/ok.ts" }),
+      ]),
+    ];
+
+    const { findings } = await runAnalyzers(
+      contextWith([], {
+        config: config({ ignorePaths: ["src/generated/**"] }),
+        ignores: new Set([suppressed.id]),
+      }),
+      analyzers,
+    );
+    expect(findings.map((f) => f.file)).toEqual(["src/ok.ts"]);
+  });
+
+  it("keeps going when an analyzer fails and records a note", async () => {
+    const analyzers = [
+      analyzer("secrets", async () => [mk()]),
+      analyzer("deps", async () => {
+        throw new Error("OSV responded 503");
+      }),
+      analyzer("ai", async () => {
+        throw "model unavailable";
+      }),
+    ];
+
+    const { findings, notes } = await runAnalyzers(contextWith([]), analyzers);
+    expect(findings).toHaveLength(1);
+    expect(notes).toEqual([
+      "Dependency check unavailable: OSV responded 503",
+      "AI review unavailable: model unavailable",
+    ]);
+  });
+
+  it("collects notes from analyzers that return them", async () => {
+    const analyzers: Analyzer[] = [
+      { name: "deps", run: async () => ({ findings: [mk()], notes: ["Dependency check skipped"] }) },
+    ];
+    const { notes } = await runAnalyzers(contextWith([]), analyzers);
+    expect(notes).toEqual(["Dependency check skipped"]);
+  });
+
+  it("runs analyzers even when there are no files", async () => {
+    const { findings } = await runAnalyzers(contextWith([]), []);
+    expect(findings).toEqual([]);
+  });
+
+  it("works end to end with real analyzers on a real diff", async () => {
+    const { secretsAnalyzer } = await import("../src/analyzers/secrets.js");
+    const file = fileWithLines("src/config.ts", ['const key = "AKIAIOSFODNN7EXAMPLE";']);
+    const { findings } = await runAnalyzers(contextWith([file]), [secretsAnalyzer]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.id).toBe(await findingId("secrets/aws-access-key", "src/config.ts", file.additions[0]?.text ?? ""));
+  });
+});
+
+describe("annotations", () => {
+  it("chunks at 50 per request", () => {
+    expect(toAnnotations([])).toEqual([]);
+    expect(toAnnotations(Array.from({ length: 50 }, () => mk())).map((c) => c.length)).toEqual([50]);
+    expect(toAnnotations(Array.from({ length: 51 }, () => mk())).map((c) => c.length)).toEqual([50, 1]);
+    expect(toAnnotations(Array.from({ length: 120 }, () => mk())).map((c) => c.length)).toEqual([50, 50, 20]);
+  });
+
+  it("maps severities to annotation levels and is stable for sorting", () => {
+    const chunks = toAnnotations([
+      mk({ severity: "low", id: "1".padStart(16, "0") }),
+      mk({ severity: "critical", id: "2".padStart(16, "0") }),
+      mk({ severity: "medium", id: "3".padStart(16, "0") }),
+      mk({ severity: "high", id: "4".padStart(16, "0") }),
+    ]);
+    expect(chunks[0]?.map((a) => a.annotation_level)).toEqual(["failure", "failure", "warning", "notice"]);
+    expect(chunks[0]?.[0]).toMatchObject({ path: "src/config.ts", start_line: 4, end_line: 4 });
+  });
+});
+
+describe("review comments", () => {
+  it("includes the marker, the id and a suggestion block", () => {
+    const finding = mk({
+      severity: "high",
+      rule: "deps/osv",
+      title: "Vulnerable dependency: lodash@4.17.20",
+      explanation: "Upgrade lodash.",
+      fix: { replacement: '    "lodash": "^4.17.21",' },
+    });
+    const body = commentBody(finding);
+
+    expect(body.startsWith(MARKER)).toBe(true);
+    expect(body).toContain("`deps/osv`");
+    expect(body).toContain("```suggestion");
+    expect(body).toContain('"lodash": "^4.17.21",');
+    expect(body).toContain(`/prdoctor ignore ${finding.id}`);
+  });
+
+  it("caps at 30 comments, highest severity first, and never emits a multi-line suggestion", () => {
+    const findings = Array.from({ length: 40 }, (_, index) =>
+      mk({ severity: index % 2 === 0 ? "low" : "critical", line: index + 1, fix: { replacement: "a\nb" } }),
+    );
+    const comments = toReviewComments(findings);
+
+    expect(comments).toHaveLength(30);
+    expect(comments[0]?.body).not.toContain("a\nb");
+    expect(comments[0]?.side).toBe("RIGHT");
+  });
+});
+
+describe("renderSummary", () => {
+  it("matches the expected shape", () => {
+    const summary = renderSummary({
+      score: 62,
+      findings: [
+        mk({ severity: "critical", rule: "supabase/rls-missing", file: "supabase/migrations/0001.sql", line: 12 }),
+        mk({ severity: "high", rule: "deps/osv", file: "package.json", line: 3, title: "Vulnerable dependency: lodash@4.17.20" }),
+      ],
+      notes: ["Dependency check unavailable: timeout"],
+      failOn: "critical",
+      conclusion: "failure",
+    });
+
+    expect(summary).toContain("## PR Doctor — 62/100 · blocked");
+    expect(summary).toContain("| Critical | 1 |");
+    expect(summary).toContain("| High | 1 |");
+    expect(summary).toContain("### Notes");
+    expect(summary).toContain("/prdoctor ignore");
+    expect(summary).toMatchSnapshot();
+  });
+
+  it("celebrates a clean pull request", () => {
+    const summary = renderSummary({
+      score: 100,
+      findings: [],
+      notes: [],
+      failOn: "critical",
+      conclusion: "success",
+      stats: { filesReviewed: 4, filesTotal: 4, notes: ["AI review skipped: no API key"] },
+    });
+    expect(summary).toContain("No findings on the added lines.");
+    expect(summary).toContain("Reviewed **4 of 4** changed files");
+    expect(summary).toContain("AI review skipped");
+  });
+
+  it("summarizes the rest when there are many findings", () => {
+    const summary = renderSummary({
+      score: 0,
+      findings: Array.from({ length: 9 }, (_, i) => mk({ line: i + 1 })),
+      notes: [],
+      failOn: "high",
+      conclusion: "failure",
+    });
+    expect(summary).toContain("…and 4 more");
+  });
+
+  it("renders a crash summary without leaking anything", () => {
+    const summary = renderErrorSummary("boom: connection reset");
+    expect(summary).toContain("## PR Doctor — review failed");
+    expect(summary).toContain("boom: connection reset");
+    expect(summary).toContain("/prdoctor rerun");
+  });
+});

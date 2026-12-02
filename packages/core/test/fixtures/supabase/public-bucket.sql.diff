@@ -1,0 +1,5 @@
+@@ -0,0 +1,4 @@
++insert into storage.buckets (id, name, public)
++values ('avatars', 'avatars', true);
++insert into storage.buckets (id, name, public)
++values ('private-docs', 'private-docs', false);

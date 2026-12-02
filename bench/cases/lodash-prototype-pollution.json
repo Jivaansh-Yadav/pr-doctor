@@ -1,0 +1,27 @@
+{
+  "name": "lodash-prototype-pollution",
+  "suite": "deps",
+  "files": [
+    {
+      "path": "package.json",
+      "status": "modified",
+      "patch": "@@ -6,2 +6,3 @@\n   \"dependencies\": {\n+    \"lodash\": \"4.17.20\","
+    }
+  ],
+  "expect": [
+    {
+      "rule": "deps/osv",
+      "path": "package.json"
+    }
+  ],
+  "osv": {
+    "lodash@4.17.20": [
+      {
+        "id": "GHSA-35jh-r3h4-6jhm",
+        "severity": "high",
+        "summary": "Command injection in lodash",
+        "fixed": "4.17.21"
+      }
+    ]
+  }
+}

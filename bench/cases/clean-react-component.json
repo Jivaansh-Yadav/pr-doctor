@@ -1,0 +1,12 @@
+{
+  "name": "clean-react-component",
+  "suite": "clean",
+  "files": [
+    {
+      "path": "src/components/Badge.tsx",
+      "status": "added",
+      "patch": "@@ -0,0 +1,6 @@\n+export function Badge({ label }: { label: string }) {\n+  return (\n+    <span className=\"badge\">{label}</span>\n+  );\n+}\n+"
+    }
+  ],
+  "expect": []
+}

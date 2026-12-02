@@ -1,0 +1,11 @@
+# Copy to .dev.vars for `wrangler dev`. Placeholders only — never commit real values.
+# Names must match apps/worker/src/env.ts.
+GITHUB_APP_ID="123456"
+# PKCS#8 PEM, newlines escaped as \n in .dev.vars
+GITHUB_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nREPLACE_ME\n-----END PRIVATE KEY-----"
+GITHUB_WEBHOOK_SECRET="replace-me-with-a-random-string"
+LLM_MODEL="gpt-4o-mini"
+LLM_API_KEY=""
+SUPABASE_URL="https://example.supabase.co"
+SUPABASE_SERVICE_KEY=""
+DASHBOARD_ORIGIN="http://localhost:3000"

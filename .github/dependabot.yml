@@ -1,0 +1,28 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for the whole toolchain keeps the noise down without hiding advisories.
+      dev-dependencies:
+        dependency-type: development
+      production-minor:
+        dependency-type: production
+        update-types: [minor, patch]
+    ignore:
+      # Majors of the runtime-facing packages are deliberate, not automatic.
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
