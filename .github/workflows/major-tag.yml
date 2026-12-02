@@ -1,0 +1,51 @@
+name: Major tag
+
+# Keeps `v1` — the tag every consumer pins — on the newest release. Without this the tag would rot at
+# whatever version it was created for, and the docs would be advertising a pin that ships old code.
+#
+# The trigger is `release: published`, not a push to a tag, because the release is what the
+# documentation promises. `workflow_dispatch` exists as the repair path: if `v1` is ever wrong, point
+# it by hand without publishing a release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to point v1 at, for example v0.2.4"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: major-tag
+  cancel-in-progress: false
+
+jobs:
+  move:
+    name: Move v1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The release tag has to exist locally to point at it.
+          fetch-depth: 0
+          # The default token is what pushes the tag back; `contents: write` above allows it.
+          persist-credentials: true
+
+      - name: Point v1 at the release
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            v[0-9]*) ;;
+            *) echo "::notice::Skipping $TAG — not a vX.Y.Z release tag"; exit 0 ;;
+          esac
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git tag -f v1 "$TAG^{commit}"
+          git push --force origin refs/tags/v1
+          echo "v1 now points at $TAG ($(git rev-parse --short 'v1^{commit}'))"

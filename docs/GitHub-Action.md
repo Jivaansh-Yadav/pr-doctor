@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Jivaansh-Yadav/pr-doctor/packages/action@main
+      - uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
         with:
           ai-review: "false"
 ```
@@ -49,7 +49,7 @@ job usable as a normal CI step and costs a few seconds.
 
 ```yaml
 - id: doctor
-  uses: Jivaansh-Yadav/pr-doctor/packages/action@main
+  uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
 - if: steps.doctor.outputs.conclusion == 'failure'
   run: echo "PR Doctor found ${{ steps.doctor.outputs.findings }} issue(s)"
 ```
@@ -117,12 +117,20 @@ silently ships old rules to every consumer.
 ## Pinning a version
 
 ```yaml
-- uses: Jivaansh-Yadav/pr-doctor/packages/action@v0.2.0 # a release tag
-- uses: Jivaansh-Yadav/pr-doctor/packages/action@main # latest
+- uses: Jivaansh-Yadav/pr-doctor/packages/action@v1      # moving major tag, follows every release
+- uses: Jivaansh-Yadav/pr-doctor/packages/action@v0.2.4 # exact release, immutable
 ```
 
-Releases are cut by `release-please` from conventional commits, tagged `vX.Y.Z`. Pin the tag, not the
-branch, if you want reproducibility — `main` moves.
+Releases are cut by `release-please` from conventional commits, tagged `vX.Y.Z`. `v1` is a tag, not a
+branch: `.github/workflows/major-tag.yml` force-moves it onto each published release, so `@v1`
+picks up fixes without you editing the workflow. Pin `@vX.Y.Z` when you want the bytes to stay
+identical until you choose to move.
+
+Never point the step at `@main`. A branch is whatever was pushed last, including a half-finished
+change, and `uses:` resolves it at job start with no record of what you got.
+
+The project is still `0.x`, so `v1` currently moves with `0.x` releases. The inputs and outputs on
+this page are nonetheless the stable interface the tag promises, which is why it exists.
 
 Using the Action from the same repository does not need a tag at all:
 

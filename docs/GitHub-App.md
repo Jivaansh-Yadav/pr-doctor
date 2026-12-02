@@ -7,7 +7,8 @@ a dashboard.
 
 ## Create the App
 
-GitHub → Settings → Developer settings → **New GitHub App**.
+GitHub → Settings → Developer settings → **New GitHub App** —
+[github.com/settings/apps/new](https://github.com/settings/apps/new).
 
 | Field                                  | Value                                                           |
 | -------------------------------------- | --------------------------------------------------------------- |

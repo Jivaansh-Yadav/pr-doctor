@@ -16,9 +16,9 @@ pull request reaches a model before secrets have been redacted.
 [wiki](https://github.com/Jivaansh-Yadav/pr-doctor/wiki).
 
 ```
-src/config.ts:12  critical  secrets/aws-access-key        AWS access key committed
-supabase/migrations/0003_orders.sql:1  high  supabase/rls-missing  Table without RLS
-package.json:14   high     deps/osv                        axios@1.6.0 has 1 advisory
+src/config.ts:12                       critical  secrets/aws-access-key     AWS access key committed
+supabase/migrations/0003_orders.sql:1  critical  supabase/rls-missing       Table without RLS
+package.json:14                        high      deps/osv                    axios@1.6.0 has 1 advisory
 ```
 
 ## Two ways to run it
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Jivaansh-Yadav/pr-doctor/packages/action@main
+      - uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
         with:
           ai-review: "false"
 ```
@@ -69,6 +69,10 @@ Pull requests opened from a fork receive a read-only `GITHUB_TOKEN`, so the chec
 comment cannot be posted. Use the App, or a GitHub App installation token, for those.
 
 ### App
+
+Create the GitHub App itself first — Settings → Developer settings → **New GitHub App**
+([direct link](https://github.com/settings/apps/new)); [GitHub App](docs/GitHub-App.md) lists the six
+fields it needs, and the private key it gives you becomes `GITHUB_PRIVATE_KEY`. Then deploy the worker:
 
 ```bash
 pnpm install

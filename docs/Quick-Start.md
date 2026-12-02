@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Jivaansh-Yadav/pr-doctor/packages/action@main
+      - uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
         with:
           ai-review: "false"
 ```
@@ -75,6 +75,10 @@ with:
 Prerequisites: a Cloudflare account, Node 22, pnpm 9, and a GitHub account that can create a GitHub
 App.
 
+Create the App before the secrets below: Settings → Developer settings → **New GitHub App**
+([direct link](https://github.com/settings/apps/new)). [GitHub App](GitHub-App.md) lists every field;
+the App ID and the private key it gives you are the first two secrets.
+
 ```bash
 pnpm install
 cd apps/worker
@@ -91,7 +95,7 @@ pnpm exec wrangler secret put LLM_API_KEY         # optional: enables the AI pas
 pnpm deploy
 ```
 
-Then, in the GitHub App settings:
+Then, in the settings of the App you just created:
 
 | Setting                | Value                                                               |
 | ---------------------- | ------------------------------------------------------------------- |
