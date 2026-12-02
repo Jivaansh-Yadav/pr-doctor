@@ -111,6 +111,10 @@ readable and writable by anyone holding the public key — which is everyone usi
 The explanation admits the honest caveat: a migration outside the pull request might already enable
 RLS, in which case the finding should be ignored.
 
+Matching happens on SQL that actually runs: string literals, `$tag$` function bodies and comments are
+blanked first, so a `create table` inside a log message is not a finding, and an
+`enable row level security` inside a helper function does not silence one.
+
 ```sql
 create table public.invoices ( … );                                  -- fires
 alter table public.invoices enable row level security;               -- does not fire

@@ -39,6 +39,9 @@ job usable as a normal CI step and costs a few seconds.
 | `llm-base-url` | `https://api.openai.com/v1` | Point it at a gateway, Azure, OpenRouter, a local vLLM.                   |
 | `osv`          | `true`                      | Query OSV for dependency advisories. `false` makes the run fully offline. |
 
+An input value that is not understood — `fail-on: severe`, `osv: no` — is never silently ignored: the
+workflow gets a warning annotation and the check summary says which value was used instead.
+
 ## Outputs
 
 | Output       | Example   | Use                                                   |

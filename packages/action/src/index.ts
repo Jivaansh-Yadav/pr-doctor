@@ -5,7 +5,6 @@
 
 import { readFileSync } from "node:fs";
 import * as core from "@actions/core";
-import { Octokit } from "octokit";
 import {
   CONFIG_PATH,
   aiAnalyzer,
@@ -29,6 +28,7 @@ import {
 } from "@prdoctor/core";
 import {
   createOctokitClient,
+  createOctokitClientFrom,
   getFileAtRef,
   getPullRequest,
   listPullFiles,
@@ -54,12 +54,28 @@ function readPullNumber(): number {
   return number;
 }
 
-function applyInputs(config: Config): Config {
-  const failOn = (core.getInput("fail-on") || "").trim();
-  if (failOn === "critical" || failOn === "high" || failOn === "never") config.failOn = failOn;
+/**
+ * Action inputs win over `.prdoctor.yml`, but a typo must not silently do nothing: an unknown
+ * `fail-on` or a boolean nobody can read becomes a note in the check summary.
+ */
+function applyInputs(config: Config, warnings: string[]): Config {
+  const failOn = (core.getInput("fail-on") || "").trim().toLowerCase();
+  if (failOn === "critical" || failOn === "high" || failOn === "never") {
+    config.failOn = failOn;
+  } else if (failOn !== "") {
+    warnings.push(`fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never — using ${config.failOn}.`);
+  }
 
-  if (core.getInput("ai-review") === "false") config.rules.aiReview.enabled = false;
-  if (core.getInput("osv") === "false") config.rules.dependencies.enabled = false;
+  const readFlag = (name: string): boolean => {
+    const raw = (core.getInput(name) || "").trim().toLowerCase();
+    if (raw === "" || raw === "true") return true;
+    if (raw === "false") return false;
+    warnings.push(`${name}: \`${raw.slice(0, 20)}\` is not true or false — using true.`);
+    return true;
+  };
+
+  if (!readFlag("ai-review")) config.rules.aiReview.enabled = false;
+  if (!readFlag("osv")) config.rules.dependencies.enabled = false;
   return config;
 }
 
@@ -70,7 +86,7 @@ async function main(): Promise<void> {
   if (!owner || !repo) throw new Error("GITHUB_REPOSITORY is not set");
 
   const pullNumber = readPullNumber();
-  const client = createOctokitClient(new Octokit({ auth: token }));
+  const client = createOctokitClient(createOctokitClientFrom(token));
   const ref = { owner, repo, pullNumber };
 
   const pull = await getPullRequest(client, ref);
@@ -79,7 +95,10 @@ async function main(): Promise<void> {
   const { files, notes: fileNotes } = await listPullFiles(client, ref);
   const configText = await getFileAtRef(client, { owner, repo, path: CONFIG_PATH, ref: pull.baseRef });
   const parsed = configText === null ? { config: defaultConfig(), warnings: [] } : parseConfig(configText);
-  const config = applyInputs(parsed.config);
+  const inputWarnings: string[] = [];
+  const config = applyInputs(parsed.config, inputWarnings);
+  const configWarnings = [...parsed.warnings, ...inputWarnings];
+  for (const warning of configWarnings) core.warning(warning);
   core.info(describeConfig(config));
 
   const apiKey = core.getInput("llm-api-key");
@@ -119,7 +138,7 @@ async function main(): Promise<void> {
         score: value,
         conclusion: verdict,
         findings,
-        notes: [...parsed.warnings, ...fileNotes, ...runNotes],
+        notes: [...configWarnings, ...fileNotes, ...runNotes],
         commands: false,
       }),
       comments: toReviewComments(findings, undefined, { commands: false }),
@@ -133,7 +152,7 @@ async function main(): Promise<void> {
   }
   for (const note of reviewNotes) core.info(`PR Doctor note: ${note}`);
 
-  const notes = [...parsed.warnings, ...fileNotes, ...runNotes, ...reviewNotes];
+  const notes = [...configWarnings, ...fileNotes, ...runNotes, ...reviewNotes];
   const summary = renderSummary({
     score: value,
     findings,

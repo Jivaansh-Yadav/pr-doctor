@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeSupabase, isClientFile } from "../src/analyzers/supabase.js";
 import { parsePatch } from "../src/diff.js";
-import { parseTableName, splitSql } from "../src/sql.js";
+import { maskSql, parseTableName, splitSql } from "../src/sql.js";
 import { dbConfig } from "./config-fixture.js";
 import { contextWith, fileWithLines, readFixture } from "./utils.js";
 
@@ -36,6 +36,28 @@ describe("splitSql", () => {
     });
     expect(parseTableName("Orders")).toMatchObject({ key: "public.orders" });
     expect(parseTableName("auth.users")).toMatchObject({ schema: "auth", name: "users" });
+  });
+});
+
+describe("maskSql", () => {
+  it("blanks strings, dollar-quoted bodies and comments without moving anything", () => {
+    const source = [
+      "-- create table fake (id int);",
+      "insert into log (m) values ('create table fake (id int)');",
+      "create function f() returns void as $body$",
+      "  alter table users enable row level security;",
+      "$body$ language plpgsql;",
+      "create table real (id int); /* create table hidden (id int); */",
+    ].join("\n");
+
+    const masked = maskSql(source);
+    expect(masked).toHaveLength(source.length);
+    expect(masked.match(/create table/g)).toHaveLength(1);
+    expect(masked).toContain("create table real");
+    expect(masked).not.toContain("fake");
+    expect(masked).not.toContain("enable row level security");
+    // Quoted identifiers are preserved: they name objects, not text.
+    expect(maskSql('create table "public"."Orders" (id int)')).toContain('"public"."Orders"');
   });
 });
 
@@ -165,6 +187,31 @@ describe("supabase: service keys in client code", () => {
     expect(isClientFile("src/lib/db.ts", [])).toBe(false);
     expect(isClientFile("app/api/webhook/route.ts", [])).toBe(false);
     expect(isClientFile("packages/server/keys.ts", [])).toBe(false);
+  });
+
+  it("ignores SQL that only looks like a table or a policy", async () => {
+    const file = fileWithLines("supabase/migrations/0002_log.sql", [
+      "insert into audit_log (message) values ('create table leaks (id uuid)');",
+      "create function noop() returns void as $body$",
+      "  alter table orders enable row level security;",
+      "$body$ language plpgsql;",
+      "create table orders (id uuid);",
+    ]);
+
+    const findings = await analyzeSupabase(contextWith([file]));
+    expect(findings.map((finding) => finding.rule)).toEqual(["supabase/rls-missing"]);
+    expect(findings[0]?.explanation).toContain("public.orders");
+  });
+
+  it("does not accept RLS enabled inside a comment or a body for a real table", async () => {
+    const file = fileWithLines("supabase/migrations/0003_orders.sql", [
+      "create table orders (id uuid);",
+      "-- alter table orders enable row level security;",
+      "insert into notes (body) values ('alter table orders enable row level security');",
+    ]);
+
+    const findings = await analyzeSupabase(contextWith([file]));
+    expect(findings.map((finding) => finding.rule)).toEqual(["supabase/rls-missing"]);
   });
 
   it("respects ignorePaths and the enabled flag", async () => {

@@ -122,6 +122,57 @@ export function splitSql(additions: readonly AddedLine[]): SqlChunk {
   };
 }
 
+/**
+ * Blank out the parts of a statement that PostgreSQL never executes: string literals,
+ * dollar-quoted bodies and comments. Patterns run against the masked text so a `create table`
+ * inside a log message or a migration helper function is not mistaken for a real one, and an
+ * `enable row level security` buried in a function body does not silence a missing one.
+ * Quoted identifiers survive, since they name objects, and the length is unchanged so every
+ * offset from a match still points at the same place in the original text.
+ */
+export function maskSql(text: string): string {
+  const out = text.split("");
+
+  const blank = (from: number, to: number) => {
+    for (let i = from; i < to && i < out.length; i += 1) {
+      if (out[i] !== "\n") out[i] = " ";
+    }
+  };
+
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+
+    if (char === "-" && text[i + 1] === "-") {
+      const end = text.indexOf("\n", i);
+      const stop = end === -1 ? text.length : end;
+      blank(i, stop);
+      i = stop;
+    } else if (char === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      const stop = end === -1 ? text.length : end + 2;
+      blank(i, stop);
+      i = stop;
+    } else if (char === "'") {
+      const stop = skipString(text, i, "'");
+      blank(i, stop);
+      i = stop;
+    } else if (char === "$") {
+      const stop = skipDollarQuote(text, i);
+      if (stop === i + 1) {
+        i += 1; // a lone `$`, e.g. inside a parameter name
+      } else {
+        blank(i, stop);
+        i = stop;
+      }
+    } else {
+      i += 1;
+    }
+  }
+
+  return out.join("");
+}
+
 export interface TableName {
   schema: string;
   name: string;

@@ -60,38 +60,51 @@ interface PreviousArtifacts {
   reviewIds: number[];
 }
 
+const MAX_PAGES = 10;
+
+/** Every page of a list endpoint, so a long pull request does not hide our own old comments. */
+async function listAll(
+  client: GhClient,
+  route: string,
+  args: Record<string, unknown>,
+): Promise<unknown[]> {
+  const collected: unknown[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const response = await client.request<unknown[]>(route, { ...args, per_page: PER_PAGE, page });
+    if (response.status >= 400) throw new Error(`listing failed (${response.status})`);
+    const items = Array.isArray(response.data) ? response.data : [];
+    collected.push(...items);
+    if (items.length < PER_PAGE) break;
+  }
+  return collected;
+}
+
 /** List the inline comments and reviews we left on the pull request in earlier runs. */
 async function readPrevious(
   client: GhClient,
   args: PullRef & { marker: string },
 ): Promise<PreviousArtifacts> {
-  const comments = await client.request<unknown[]>("GET /repos/{owner}/{repo}/pulls/{pull_number}/comments", {
+  const comments = await listAll(client, "GET /repos/{owner}/{repo}/pulls/{pull_number}/comments", {
     owner: args.owner,
     repo: args.repo,
     pull_number: args.pullNumber,
-    per_page: PER_PAGE,
   });
 
-  if (comments.status >= 400) throw new Error(`listing review comments failed (${comments.status})`);
-
   const commentIds: number[] = [];
-  for (const entry of Array.isArray(comments.data) ? comments.data : []) {
+  for (const entry of comments) {
     const comment = entry as ReviewCommentPayload;
     if (typeof comment.id !== "number" || !comment.body?.includes(args.marker)) continue;
     commentIds.push(comment.id);
   }
 
-  const reviews = await client.request<unknown[]>("GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
+  const reviews = await listAll(client, "GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
     owner: args.owner,
     repo: args.repo,
     pull_number: args.pullNumber,
-    per_page: PER_PAGE,
   });
 
-  if (reviews.status >= 400) throw new Error(`listing reviews failed (${reviews.status})`);
-
   const reviewIds: number[] = [];
-  for (const entry of Array.isArray(reviews.data) ? reviews.data : []) {
+  for (const entry of reviews) {
     const review = entry as ReviewPayload;
     if (typeof review.id !== "number") continue;
     if (!review.body?.includes(args.marker)) continue;

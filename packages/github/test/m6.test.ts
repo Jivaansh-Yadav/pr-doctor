@@ -4,6 +4,7 @@ import { completeCheck, publishCheck, startCheck } from "../src/checks.js";
 import { postIssueComment, publishReview } from "../src/reviews.js";
 import { getPermission, hasWriteAccess } from "../src/permissions.js";
 import { retryDelayMs, withRetry } from "../src/retry.js";
+import { GITHUB_REQUEST_TIMEOUT_MS, withTimeout } from "../src/auth.js";
 import { parsePatch } from "@prdoctor/core";
 import type { ReviewComment } from "@prdoctor/core";
 import { callsTo, fakeGh } from "./fake.js";
@@ -224,6 +225,27 @@ describe("publishReview", () => {
     expect(result.notes).toEqual([]);
   });
 
+  it("finds its own old comments past the first page", async () => {
+    const page = (index: number) =>
+      Array.from({ length: 100 }, (_, offset) => ({
+        id: index * 100 + offset,
+        body: index === 1 && offset === 7 ? "<!-- pr-doctor --> old" : "human comment",
+      }));
+
+    const client = fakeGh((route, params) => {
+      if (route.startsWith("GET /repos/{owner}/{repo}/pulls/{pull_number}/comments")) {
+        const pageNumber = Number(params?.page ?? 1);
+        return { data: pageNumber <= 2 ? page(pageNumber) : [] };
+      }
+      return { data: [] };
+    });
+
+    await publishReview(client, { ...ref, commitId: "sha", body: "summary", comments: [comment(2)], files });
+
+    const deletions = callsTo(client, "/pulls/comments/");
+    expect(deletions.map((call) => call.params?.comment_id)).toEqual([107]);
+  });
+
   it("folds comments that cannot be anchored to the diff into the body", async () => {
     const client = fakeGh(() => ({ data: {} }));
     const result = await publishReview(client, {
@@ -382,5 +404,33 @@ describe("retry", () => {
     expect(retryDelayMs({ "x-ratelimit-reset": String(now / 1000 + 30) }, now)).toBe(30_000);
     expect(retryDelayMs({}, now)).toBe(1000);
     expect(retryDelayMs({ "retry-after": "oh-no" }, now)).toBe(1000);
+  });
+});
+
+describe("request deadline", () => {
+  it("attaches an abort signal so a hung GitHub call cannot hold the job open", async () => {
+    const seen: Array<AbortSignal | undefined> = [];
+    const fakeFetch = (async (_input: unknown, init?: RequestInit) => {
+      seen.push(init?.signal ?? undefined);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    await withTimeout(fakeFetch, GITHUB_REQUEST_TIMEOUT_MS)("https://api.github.com/user");
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toBeInstanceOf(AbortSignal);
+    expect(seen[0]?.aborted).toBe(false);
+  });
+
+  it("keeps a caller's own signal", async () => {
+    const controller = new AbortController();
+    let received: AbortSignal | undefined;
+    const fakeFetch = (async (_input: unknown, init?: RequestInit) => {
+      received = init?.signal ?? undefined;
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    await withTimeout(fakeFetch, 10)("https://api.github.com/user", { signal: controller.signal });
+    expect(received).toBe(controller.signal);
   });
 });
