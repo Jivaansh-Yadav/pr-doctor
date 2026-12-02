@@ -5,6 +5,7 @@ import {
   MARKER,
   commentBody,
   renderErrorSummary,
+  renderReviewBody,
   renderSummary,
   toAnnotations,
   toReviewComments,
@@ -216,6 +217,21 @@ describe("renderSummary", () => {
     expect(summary).toContain("### Notes");
     expect(summary).toContain("/prdoctor ignore");
     expect(summary).toMatchSnapshot();
+  });
+
+  it("drops the App-only slash commands when rendered from the action", () => {
+    const input = {
+      score: 62,
+      findings: [mk({ severity: "critical", rule: "supabase/rls-missing" })],
+      notes: [],
+      failOn: "critical" as const,
+      conclusion: "failure" as const,
+      commands: false,
+    };
+
+    expect(renderSummary(input)).not.toContain("/prdoctor");
+    expect(renderReviewBody(input)).not.toContain("/prdoctor");
+    expect(renderSummary({ ...input, commands: true })).toContain("/prdoctor");
   });
 
   it("celebrates a clean pull request", () => {

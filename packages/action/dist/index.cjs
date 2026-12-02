@@ -40492,7 +40492,7 @@ function renderSummary(input) {
   lines.push(
     "",
     "---",
-    `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\` \xB7 ignore a finding with \`/prdoctor ignore <id>\` \xB7 rerun with \`/prdoctor rerun\`</sub>`
+    input.commands === false ? `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\`</sub>` : `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\` \xB7 ignore a finding with \`/prdoctor ignore <id>\` \xB7 rerun with \`/prdoctor rerun\`</sub>`
   );
   return truncate(lines.join("\n"), MAX_SUMMARY);
 }
@@ -40569,7 +40569,7 @@ function renderReviewBody(input) {
   }
   lines.push(
     "",
-    "<sub>PR Doctor reviews added lines only. `/prdoctor rerun`, `/prdoctor explain <id>` and `/prdoctor ignore <id>` are available to maintainers.</sub>"
+    input.commands === false ? "<sub>PR Doctor reviews the lines this pull request adds. Open the `PR Doctor` check for the full report and fixes.</sub>" : "<sub>PR Doctor reviews added lines only. `/prdoctor rerun`, `/prdoctor explain <id>` and `/prdoctor ignore <id>` are available to maintainers.</sub>"
   );
   return lines.join("\n");
 }
@@ -41195,7 +41195,8 @@ async function main() {
     notes,
     failOn: config.failOn,
     conclusion: verdict,
-    stats: { filesReviewed: files.length, filesTotal: files.length, notes }
+    stats: { filesReviewed: files.length, filesTotal: files.length, notes },
+    commands: false
   });
   await publishCheck(client, {
     ...ref,
@@ -41209,7 +41210,7 @@ async function main() {
     await publishReview(client, {
       ...ref,
       commitId: pull.headSha,
-      body: renderReviewBody({ score: value, conclusion: verdict, findings, notes }),
+      body: renderReviewBody({ score: value, conclusion: verdict, findings, notes, commands: false }),
       comments: toReviewComments(findings),
       files
     });
