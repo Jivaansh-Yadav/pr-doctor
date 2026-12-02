@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.5](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.4...v0.2.5) (2026-12-02)
+
+
+### Documentation
+
+* correct the severity example, add the App creation step, pin the Action to v1 ([#21](https://github.com/Jivaansh-Yadav/pr-doctor/issues/21)) ([b3a7444](https://github.com/Jivaansh-Yadav/pr-doctor/commit/b3a7444095026aa323e78b0e793f83382c9d64d1))
+* record why the profile display name matches the commit identity ([#20](https://github.com/Jivaansh-Yadav/pr-doctor/issues/20)) ([b879e83](https://github.com/Jivaansh-Yadav/pr-doctor/commit/b879e83744b29e238749e5edb96fda30d8abd6bc))
+
 ## [0.2.4](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.3...v0.2.4) (2026-12-02)
 
 
