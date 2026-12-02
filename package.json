@@ -1,6 +1,6 @@
 {
   "name": "pr-doctor",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "type": "module",
   "description": "Security review for pull request diffs: secrets, Supabase/SQL, vulnerable dependencies and AI-assisted review.",
