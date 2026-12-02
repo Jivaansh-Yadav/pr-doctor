@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.1...v0.2.2) (2026-12-02)
+
+
+### Fixes
+
+* **reviews:** retire the previous review instead of asking GitHub to dismiss it ([#11](https://github.com/Jivaansh-Yadav/pr-doctor/issues/11)) ([cb312a9](https://github.com/Jivaansh-Yadav/pr-doctor/commit/cb312a964d1eacdbce9fb74043475ebcb7d6a786))
+
 ## [0.2.1](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.0...v0.2.1) (2026-12-02)
 
 
