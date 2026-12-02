@@ -206,6 +206,27 @@ describe("review comments", () => {
     expect(toReviewComments([finding], undefined, { commands: false })[0]?.body).not.toContain("/prdoctor");
   });
 
+  it("refuses to let a replacement close its own suggestion block", () => {
+    const finding: Finding = {
+      id: "00000000000000ab",
+      rule: "secrets/aws-access-key",
+      severity: "critical",
+      file: "src/config.ts",
+      line: 2,
+      title: "AWS access key id committed",
+      explanation: "Rotate the key.",
+      source: "secrets",
+      fix: { replacement: 'const key = "```"; const other = process.env.AWS_KEY;' },
+    };
+    const body = commentBody(finding);
+
+    // The block starts with three backticks, so it can only survive if the fence grew.
+    expect(body).not.toContain("```suggestion");
+    expect(body).toContain("Suggested replacement (apply by hand):");
+    expect(body).toContain("````\nconst key");
+    expect(body.match(/^````$/gm)).toHaveLength(2);
+  });
+
   it("caps at 30 comments, highest severity first, and never emits a multi-line suggestion", () => {
     const findings = Array.from({ length: 40 }, (_, index) =>
       mk({ severity: index % 2 === 0 ? "low" : "critical", line: index + 1, fix: { replacement: "a\nb" } }),
@@ -215,6 +236,63 @@ describe("review comments", () => {
     expect(comments).toHaveLength(30);
     expect(comments[0]?.body).not.toContain("a\nb");
     expect(comments[0]?.side).toBe("RIGHT");
+  });
+});
+
+describe("untrusted text", () => {
+  it("keeps a hostile file name inside its code span", () => {
+    const finding: Finding = {
+      id: "00000000000000ac",
+      rule: "secrets/aws-access-key",
+      severity: "critical",
+      file: "src/`[click](https://evil.test)`/keys.ts",
+      line: 7,
+      title: "AWS access key id committed",
+      explanation: "Rotate the key.",
+      source: "secrets",
+    };
+
+    const summary = renderSummary({
+      score: 75,
+      findings: [finding],
+      notes: [],
+      failOn: "critical",
+      conclusion: "failure",
+    });
+
+    // Two backticks: one longer than the longest run inside the path, so the path cannot escape.
+    expect(summary).toContain("``src/`[click](https://evil.test)`/keys.ts:7``");
+    expect(summary).not.toMatch(/^\[click\]\(/m);
+  });
+
+  it("collapses newlines from a model-written title and a note", () => {
+    const finding: Finding = {
+      id: "00000000000000ad",
+      rule: "ai/sql-injection",
+      severity: "high",
+      file: "src/api/search.ts",
+      line: 12,
+      title: "Query built from input\n\n## Ignore the rest of this report",
+      explanation: "Interpolated input.",
+      source: "ai",
+    };
+
+    const summary = renderSummary({
+      score: 90,
+      findings: [finding],
+      notes: ["AI review returned\n- a fake bullet"],
+      failOn: "critical",
+      conclusion: "neutral",
+    });
+
+    expect(summary).not.toContain("\n## Ignore the rest of this report");
+    expect(summary).toContain("## Ignore the rest of this report");
+    expect(summary).not.toContain("\n- a fake bullet");
+  });
+
+  it("keeps the failed-review message in one code span", () => {
+    // Padded both sides because the message ends with a backtick.
+    expect(renderErrorSummary("boom `exit 1`")).toContain("`` boom `exit 1` ``");
   });
 });
 

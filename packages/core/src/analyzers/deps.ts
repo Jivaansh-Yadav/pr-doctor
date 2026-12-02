@@ -21,6 +21,8 @@ import {
 } from "../dependencies.js";
 
 const MAX_PACKAGES = 50;
+const OSV_CONCURRENCY = 6;
+const MAX_OSV_FAILURES = 3;
 
 function sortedBySeverity(vulns: OsvVuln[]): OsvVuln[] {
   return [...vulns].sort(
@@ -75,15 +77,40 @@ export async function analyzeDependencies(ctx: AnalyzerContext): Promise<Analyze
 
   const minSeverity = ctx.config.rules.dependencies.minSeverity;
   let failure: string | null = null;
+  let failedQueries = 0;
+  let abandoned = false;
+  const osv = ctx.osv;
 
-  for (const dep of entries) {
-    let vulns: OsvVuln[];
+  // A handful at a time: fifty packages one after another is a workflow that can time out, and an
+  // OSV outage must not become fifty timeouts. The breaker stops asking after a few failures.
+  const query = async (dep: ResolvedEntry): Promise<OsvVuln[] | null> => {
+    if (abandoned) return null;
     try {
-      vulns = await ctx.osv.query({ name: dep.name, version: dep.version, ecosystem: "npm" });
+      return await osv.query({ name: dep.name, version: dep.version, ecosystem: "npm" });
     } catch (error) {
       failure ??= error instanceof Error ? error.message : String(error);
-      continue;
+      failedQueries += 1;
+      if (failedQueries >= MAX_OSV_FAILURES) abandoned = true;
+      return null;
     }
+  };
+
+  const answers = new Array<OsvVuln[] | null>(entries.length).fill(null);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      const index = next;
+      next += 1;
+      if (index >= entries.length) return;
+      const dep = entries[index];
+      if (dep) answers[index] = await query(dep);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(OSV_CONCURRENCY, entries.length) }, worker));
+
+  for (const [index, dep] of entries.entries()) {
+    const vulns = answers[index];
+    if (!vulns) continue;
 
     const relevant = sortedBySeverity(
       vulns.filter((vuln) => SEVERITY_RANK[vuln.severity] <= SEVERITY_RANK[minSeverity]),
@@ -131,7 +158,15 @@ export async function analyzeDependencies(ctx: AnalyzerContext): Promise<Analyze
     findings.push(finding);
   }
 
-  if (failure) notes.push(`Dependency check unavailable: ${failure}`);
+  if (failure) {
+    notes.push(`Dependency check unavailable: ${failure}`);
+    if (abandoned) {
+      notes.push(
+        `Dependency check stopped after ${MAX_OSV_FAILURES} failed OSV requests; ` +
+          "remaining packages were not checked.",
+      );
+    }
+  }
   return { findings, notes };
 }
 

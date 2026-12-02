@@ -109,12 +109,19 @@ export async function analyzeSecrets(ctx: AnalyzerContext): Promise<Finding[]> {
   for (const file of ctx.files) {
     if (!isSecretScannableFile(file.path, ctx.config.ignorePaths)) continue;
 
-    const history: string[] = [];
+    // Only the last ten lines matter to the markdown-example check. Keeping every line of the file
+    // here made this loop quadratic on large additions.
+    const recent: string[] = [];
+    const remember = (text: string) => {
+      recent.push(text);
+      if (recent.length > 10) recent.shift();
+    };
+
     for (const addition of file.additions) {
       const line = addition.text;
-      history.push(line);
-
-      if (isMarkdownExample(file.path, line, history.slice(0, -1))) continue;
+      const isExample = isMarkdownExample(file.path, line, recent);
+      remember(line);
+      if (isExample) continue;
 
       let matched = false;
       for (const rule of SECRET_RULES) {

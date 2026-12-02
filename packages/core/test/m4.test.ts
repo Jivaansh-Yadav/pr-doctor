@@ -163,6 +163,53 @@ describe("analyzeDependencies", () => {
     expect(notes[0]).toContain("Dependency check unavailable");
   });
 
+  it("stops asking OSV after a few failures instead of timing out on every package", async () => {
+    const lines = [" {", '   "dependencies": {'];
+    for (let i = 0; i < 12; i += 1) lines.push(`+    "pkg-${i}": "1.0.0",`);
+    const patch = ["@@ -1,2 +1,14 @@", ...lines].join("\n");
+
+    const calls: string[] = [];
+    const osv: OsvClient = {
+      async query(pkg) {
+        calls.push(pkg.name);
+        throw new Error("connect ETIMEDOUT");
+      },
+    };
+
+    const { findings, notes } = await analyzeDependencies(
+      contextWith([parsePatch("package.json", "modified", patch)], { osv }),
+    );
+
+    expect(findings).toEqual([]);
+    // Six queries may already be in flight when the third failure trips the breaker; the rest of
+    // the packages are never asked about.
+    expect(calls.length).toBeLessThan(12);
+    expect(calls.length).toBeLessThanOrEqual(9);
+    expect(notes[0]).toContain("Dependency check unavailable: connect ETIMEDOUT");
+    expect(notes[1]).toContain("stopped after 3 failed OSV requests");
+  });
+
+  it("asks OSV a few packages at a time rather than one after another", async () => {
+    const lines = [" {", '   "dependencies": {'];
+    for (let i = 0; i < 6; i += 1) lines.push(`+    "pkg-${i}": "1.0.0",`);
+    const patch = ["@@ -1,2 +1,8 @@", ...lines].join("\n");
+
+    let inFlight = 0;
+    let peak = 0;
+    const osv: OsvClient = {
+      async query() {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight -= 1;
+        return [];
+      },
+    };
+
+    await analyzeDependencies(contextWith([parsePatch("package.json", "modified", patch)], { osv }));
+    expect(peak).toBeGreaterThan(1);
+  });
+
   it("notes when no OSV client is configured", async () => {
     const { findings, notes } = await analyzeDependencies(contextWith([packageJson()]));
     expect(findings).toEqual([]);

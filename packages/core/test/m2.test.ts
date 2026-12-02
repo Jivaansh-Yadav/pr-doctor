@@ -154,6 +154,34 @@ describe("secrets: negatives", () => {
     expect(await analyzeSecrets(contextWith([md]))).toEqual([]);
   });
 
+  it("only looks ten lines back for a documentation context", async () => {
+    const filler = Array.from({ length: 11 }, (_, index) => `Paragraph ${index}.`);
+    const md = fileWithLines("docs/setup.md", [
+      "### Example configuration",
+      ...filler,
+      'export const awsKey = "AKIA3J7QK2M5XWZ8YV4T";',
+    ]);
+
+    // Far enough below the heading that it is prose, not an example block.
+    expect((await analyzeSecrets(contextWith([md]))).map((finding) => finding.rule)).toEqual([
+      "secrets/aws-access-key",
+    ]);
+  });
+
+  it("stays linear on a large file", async () => {
+    const lines = Array.from({ length: 4000 }, (_, index) => `const value${index} = ${index};`);
+    lines.push('const awsKey = "AKIAIOSFODNN7EXAMPLE";');
+    const file = fileWithLines("src/generated.ts", lines);
+
+    const started = performance.now();
+    const findings = await analyzeSecrets(contextWith([file]));
+    const elapsed = performance.now() - started;
+
+    expect(findings).toHaveLength(1);
+    // Generous: this took over a second per thousand lines before the history buffer was bounded.
+    expect(elapsed).toBeLessThan(1500);
+  });
+
   it("still flags a connection string whose host merely says example", async () => {
     const md = fileWithLines("README.md", [
       "## Setup",

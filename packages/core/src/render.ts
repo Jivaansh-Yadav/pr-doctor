@@ -21,6 +21,40 @@ function truncate(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }
 
+/**
+ * One line of text from a pull request or a model: newlines and control characters are collapsed so
+ * a filename or an AI-written title cannot break the layout of the summary it lands in.
+ */
+function inline(text: string, max = 200): string {
+  let cleaned = "";
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    cleaned += code < 0x20 || code === 0x7f ? " " : char;
+  }
+  return truncate(cleaned.trim(), max);
+}
+
+/**
+ * A code span that cannot be escaped by its own content. A path may legally contain backticks, so
+ * the fence is always longer than the longest run inside it, and it is padded when the value starts
+ * or ends with one (a CommonMark requirement for those code spans).
+ */
+function code(text: string, max = 200): string {
+  const value = inline(text, max);
+  let longest = 0;
+  for (const run of value.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
+  const fence = "`".repeat(longest + 1);
+  const pad = value.startsWith("`") || value.endsWith("`") ? " " : "";
+  return `${fence}${pad}${value}${pad}${fence}`;
+}
+
+/** Fence long enough to hold `text`: a replacement containing ``` must not end its own block. */
+function fenceFor(text: string): string {
+  let longest = 0;
+  for (const run of text.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
+  return "`".repeat(Math.max(3, longest + 1));
+}
+
 export interface SummaryInput {
   score: number;
   findings: readonly Finding[];
@@ -44,8 +78,8 @@ function findingsSection(findings: readonly Finding[], max: number): string[] {
 
   shown.forEach((finding, index) => {
     lines.push(
-      `${index + 1}. **${SEVERITY_LABEL[finding.severity]}** — ${finding.title}`,
-      `   \`${finding.file}:${finding.line}\` · \`${finding.rule}\` · id \`${finding.id}\``,
+      `${index + 1}. **${SEVERITY_LABEL[finding.severity]}** — ${inline(finding.title, 240)}`,
+      `   ${code(`${finding.file}:${finding.line}`, 300)} · ${code(finding.rule, 80)} · id ${code(finding.id, 64)}`,
     );
   });
 
@@ -87,7 +121,7 @@ export function renderSummary(input: SummaryInput): string {
   if (notes.length > 0) {
     blankLine(lines);
     lines.push("### Notes", "");
-    for (const note of notes) lines.push(`- ${note}`);
+    for (const note of notes) lines.push(`- ${inline(note, 500)}`);
   }
 
   blankLine(lines);
@@ -107,7 +141,7 @@ export function renderErrorSummary(message: string): string {
   return [
     "## PR Doctor — review failed",
     "",
-    `The review did not finish: \`${truncate(message, 400)}\``,
+    `The review did not finish: ${code(message, 400)}`,
     "",
     "No conclusion was drawn about this pull request. Re-run the check with `/prdoctor rerun`.",
   ].join("\n");
@@ -160,20 +194,28 @@ export interface ReviewComment {
 export function commentBody(finding: Finding, options: { commands?: boolean } = {}): string {
   const parts = [
     MARKER,
-    `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** · \`${finding.rule}\``,
+    `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** · ${code(finding.rule, 80)}`,
     "",
     truncate(finding.explanation, 1500),
   ];
 
   if (finding.fix) {
-    parts.push("", "```suggestion", finding.fix.replacement.replace(/\n/g, " "), "```");
+    const replacement = finding.fix.replacement.replace(/[\r\n]+/g, " ").trimEnd();
+    // GitHub ends a suggestion block at the first line holding only three backticks, so a
+    // replacement that contains a fence cannot be offered as a one-click suggestion.
+    if (replacement.includes("```")) {
+      const fence = fenceFor(replacement);
+      parts.push("", "Suggested replacement (apply by hand):", "", fence, replacement, fence);
+    } else {
+      parts.push("", "```suggestion", replacement, "```");
+    }
   }
 
   parts.push(
     "",
     options.commands === false
-      ? `<sub>Finding \`${finding.id}\` · fix it on the added line above</sub>`
-      : `<sub>Finding \`${finding.id}\` · \`/prdoctor ignore ${finding.id}\` to suppress it</sub>`,
+      ? `<sub>Finding ${code(finding.id, 64)} · fix it on the added line above</sub>`
+      : `<sub>Finding ${code(finding.id, 64)} · ${code(`/prdoctor ignore ${finding.id}`, 80)} to suppress it</sub>`,
   );
   return parts.join("\n");
 }
@@ -232,7 +274,8 @@ export function renderReviewBody(input: ReviewBodyInput): string {
     );
     for (const [index, finding] of findings.slice(0, maxFindings).entries()) {
       lines.push(
-        `${index + 1}. **${SEVERITY_LABEL[finding.severity].toUpperCase()}** · \`${finding.rule}\` at \`${finding.file}:${finding.line}\` · id \`${finding.id}\``,
+        `${index + 1}. **${SEVERITY_LABEL[finding.severity].toUpperCase()}** · ${code(finding.rule, 80)} at ` +
+        `${code(`${finding.file}:${finding.line}`, 300)} · id ${code(finding.id, 64)}`,
       );
     }
     if (findings.length > maxFindings) {
@@ -241,7 +284,14 @@ export function renderReviewBody(input: ReviewBodyInput): string {
   }
 
   if (input.notes.length > 0) {
-    lines.push("", "<details><summary>Review notes</summary>", "", ...input.notes.map((note) => `- ${note}`), "", "</details>");
+    lines.push(
+      "",
+      "<details><summary>Review notes</summary>",
+      "",
+      ...input.notes.map((note) => `- ${inline(note, 500)}`),
+      "",
+      "</details>",
+    );
   }
 
   lines.push(

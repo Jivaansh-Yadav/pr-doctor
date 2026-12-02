@@ -7,7 +7,7 @@
 import type { Analyzer, AnalyzerContext, AddedLine, DiffFile, Finding } from "../types.js";
 import { findingId } from "../id.js";
 import { isIgnored } from "../globs.js";
-import { SQL_PATTERNS, parseTableName, splitSql, type TableName } from "../sql.js";
+import { SQL_PATTERNS, maskSql, parseTableName, splitSql, type TableName } from "../sql.js";
 
 const SERVER_PATH =
   /(^|\/)(server|api|actions|middleware|jobs|workers)\/|\.server\.[cm]?[jt]sx?$|\/(route|middleware)\.[cm]?[jt]sx?$/i;
@@ -62,11 +62,14 @@ export async function analyzeSupabase(ctx: AnalyzerContext): Promise<Finding[]> 
 
     for (const statement of chunk.statements) {
       const text = statement.text;
+      // Literals, dollar-quoted bodies and comments are not executed: matching inside them would
+      // invent findings (a `create table` in a log message) or hide real ones.
+      const sql = maskSql(text);
 
-      const rls = SQL_PATTERNS.enableRls.exec(text);
+      const rls = SQL_PATTERNS.enableRls.exec(sql);
       if (rls?.[1]) rlsEnabled.add(parseTableName(rls[1]).key);
 
-      const created = SQL_PATTERNS.createTable.exec(text);
+      const created = SQL_PATTERNS.createTable.exec(sql);
       if (created?.[1]) {
         createdTables.push({
           file,
@@ -76,8 +79,8 @@ export async function analyzeSupabase(ctx: AnalyzerContext): Promise<Finding[]> 
         });
       }
 
-      const policy = SQL_PATTERNS.createPolicy.exec(text);
-      if (policy?.[1] && SQL_PATTERNS.openPolicy.test(text)) {
+      const policy = SQL_PATTERNS.createPolicy.exec(sql);
+      if (policy?.[1] && SQL_PATTERNS.openPolicy.test(sql)) {
         openPolicies.push({
           file,
           line: chunk.lineAt(statement.offset + policy.index),
@@ -86,7 +89,7 @@ export async function analyzeSupabase(ctx: AnalyzerContext): Promise<Finding[]> 
         });
       }
 
-      const grant = SQL_PATTERNS.grant.exec(text);
+      const grant = SQL_PATTERNS.grant.exec(sql);
       if (grant) {
         const privileges = grant[1] ?? "";
         const grantees = grant[3] ?? "";
@@ -97,7 +100,7 @@ export async function analyzeSupabase(ctx: AnalyzerContext): Promise<Finding[]> 
         }
       }
 
-      if (SQL_PATTERNS.bucketInsert.test(text) && /\bpublic\b/i.test(text) && /\btrue\b/i.test(text)) {
+      if (SQL_PATTERNS.bucketInsert.test(sql) && /\bpublic\b/i.test(sql) && /\btrue\b/i.test(sql)) {
         publicBuckets.push({ file, line: chunk.lineAt(statement.offset), text });
       }
     }

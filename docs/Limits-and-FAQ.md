@@ -29,6 +29,9 @@ different tool — probably a SAST engine with a build of your program.
 | AI: timeout                      | 30 s                           | note, not an error                                            |
 | AI: retries on unparsable output | 1                              | then note, no findings                                        |
 | OSV: timeout per query           | 8 s                            | note, not an error                                            |
+| OSV: queries in flight           | 6                              | the rest queue behind them                                    |
+| OSV: failures before giving up   | 3                              | note; remaining packages are not checked                      |
+| GitHub API: request timeout      | 15 s                           | the review fails with a check run that says why               |
 | dashboard history                | last 30 reviews per repository | older rows still exist                                        |
 
 ### Suppression
