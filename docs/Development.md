@@ -107,6 +107,20 @@ Two operational notes worth knowing before you rely on it:
    `POST /repos/{owner}/{repo}/actions/runs/{id}/approve`) and CI and PR Doctor will run on it. This is
    GitHub protecting you from a workflow that a workflow just wrote.
 
+## The wiki
+
+`docs/` is the source. `pnpm wiki` copies the pages to `.wiki/` (git-ignored) renaming the index to
+`Home.md` and dropping the `.md` from links, because that is how the wiki resolves them. Push with:
+
+```bash
+pnpm wiki
+WIKI_REMOTE=https://github.com/<owner>/<repo>.wiki.git pnpm wiki --push
+```
+
+The wiki repository does not exist until somebody saves the first page in the browser (Settings →
+Wiki, or `/wiki/new`); the API has no endpoint for it, and `git push` answers `Repository not found`
+until then.
+
 ## Dependencies
 
 `.github/dependabot.yml`: weekly, grouped. Development dependencies arrive as one pull request, minor
