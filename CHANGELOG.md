@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.2...v0.2.3) (2026-12-02)
+
+
+### Documentation
+
+* add a wiki sync script so docs/ renders twice from one source ([#15](https://github.com/Jivaansh-Yadav/pr-doctor/issues/15)) ([cacb28c](https://github.com/Jivaansh-Yadav/pr-doctor/commit/cacb28c956f74fe8249dfc53b246a1033164a33c))
+* **core:** tighten the summary spacing and document how reviews are retired ([#13](https://github.com/Jivaansh-Yadav/pr-doctor/issues/13)) ([5dc061c](https://github.com/Jivaansh-Yadav/pr-doctor/commit/5dc061c314d278b5986abbde55bf0d9b1b883284))
+
 ## [0.2.2](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.1...v0.2.2) (2026-12-02)
 
 
