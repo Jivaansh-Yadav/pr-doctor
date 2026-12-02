@@ -18,13 +18,16 @@ concurrency:
 jobs:
   review:
     name: security review
-    if: github.event.pull_request.draft == false
+    # Dependabot pull requests get a read-only GITHUB_TOKEN, so the check run and the review comment
+    # cannot be posted; forks have the same problem. Both are documented in the README.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # Pull requests from forks get a read-only GITHUB_TOKEN, so the check run and the review
-      # comment cannot be posted. Point this at a GitHub App installation instead.
       - uses: ./packages/action
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
