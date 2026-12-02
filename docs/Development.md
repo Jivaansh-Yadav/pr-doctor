@@ -146,6 +146,10 @@ is what PR #5 in this repository did for esbuild `0.28.2`.
 
 ## Repository conventions
 
+- Every commit is authored and committed as `Jivaansh-Yadav <jivaanshyadav@gmail.com>`:
+  `git config --global user.name Jivaansh-Yadav` and `user.email jivaanshyadav@gmail.com`. The history
+  was rewritten once to this identity, so commits that release-please and Dependabot wrote now carry
+  it as well; commits those bots make from now on keep their own.
 - `main` is protected by review, not by force: PR Doctor runs on every pull request, including its
   own.
 - Commit messages are conventional, because the changelog is generated.
