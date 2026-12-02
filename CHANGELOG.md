@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.6](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.5...v0.2.6) (2026-12-02)
+
+
+### Fixes
+
+* cap the webhook body before it is buffered ([#27](https://github.com/Jivaansh-Yadav/pr-doctor/issues/27)) ([91dd49f](https://github.com/Jivaansh-Yadav/pr-doctor/commit/91dd49f2ebaf46ccdd3d8949ef1a26825a9f3c88))
+* harden what the reviewers put on the page and what they ask for ([#26](https://github.com/Jivaansh-Yadav/pr-doctor/issues/26)) ([53e5cd3](https://github.com/Jivaansh-Yadav/pr-doctor/commit/53e5cd3499b648352d020f30739ac06cc257139f))
+* move the v1 tag with a maintainer command ([#25](https://github.com/Jivaansh-Yadav/pr-doctor/issues/25)) ([b3d7377](https://github.com/Jivaansh-Yadav/pr-doctor/commit/b3d73770bc0ddf0f31076dae3430c1c7b654aa91))
+* trigger the major tag workflow from the Release workflow ([#23](https://github.com/Jivaansh-Yadav/pr-doctor/issues/23)) ([75c38d3](https://github.com/Jivaansh-Yadav/pr-doctor/commit/75c38d3c8a3554502fafb37feeb8584ef24d58c6))
+
 ## [0.2.5](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.4...v0.2.5) (2026-12-02)
 
 
