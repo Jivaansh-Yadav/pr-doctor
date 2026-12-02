@@ -27,6 +27,8 @@ secrets in it have been redacted.
 
 Both paths run the same engine from `@prdoctor/core`, so a finding on one is a finding on the other.
 
+These pages are also published as a wiki: <https://github.com/Jivaansh-Yadav/pr-doctor/wiki>.
+
 ## Start here
 
 - **[Quick Start](Quick-Start.md)** — the Action in five minutes, the App in twenty.
@@ -47,7 +49,7 @@ Everything below is produced by the workflows in `.github/workflows`, not by han
 
 | Signal                                                | Where it comes from                                 |
 | ----------------------------------------------------- | --------------------------------------------------- |
-| `211` unit and integration tests                      | `pnpm test` — `CI` workflow                         |
+| `216` unit and integration tests                      | `pnpm test` — `CI` workflow                         |
 | `23` benchmark diffs, precision `100%`, recall `100%` | `pnpm bench` — fails below 90% / 85%                |
 | Action bundle reproducible                            | `git diff --exit-code -- packages/action/dist`      |
 | Workflows linted                                      | `actionlint` job                                    |

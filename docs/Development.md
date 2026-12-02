@@ -31,7 +31,7 @@ design can be reviewed without deploying anything.
 
 ## Tests
 
-211 tests across twelve files. The split follows the module boundaries:
+216 tests across twelve files. The split follows the module boundaries:
 
 | File                        | Covers                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |
@@ -109,17 +109,26 @@ Two operational notes worth knowing before you rely on it:
 
 ## The wiki
 
-`docs/` is the source. `pnpm wiki` copies the pages to `.wiki/` (git-ignored) renaming the index to
-`Home.md` and dropping the `.md` from links, because that is how the wiki resolves them. Push with:
+`docs/` is the source; <https://github.com/Jivaansh-Yadav/pr-doctor/wiki> is the same text rendered by
+GitHub. `pnpm wiki` writes `.wiki/` (git-ignored), renaming the index to `Home.md` and dropping the
+`.md` from links, because that is how the wiki resolves them. To publish:
 
 ```bash
 pnpm wiki
+git config --global credential.helper store    # once, pointing at a wiki-capable token
 WIKI_REMOTE=https://github.com/<owner>/<repo>.wiki.git pnpm wiki --push
 ```
+
+The `git push` that `pnpm wiki --push` runs inherits your global git configuration, which is why the
+credential helper is configured rather than passed as a flag. Any helper works; a token in the remote
+URL also works and is a worse idea, because it ends up in `git log` output and shell history.
 
 The wiki repository does not exist until somebody saves the first page in the browser (Settings →
 Wiki, or `/wiki/new`); the API has no endpoint for it, and `git push` answers `Repository not found`
 until then.
+
+The push is a force-push on purpose: the wiki is generated from `docs/`, so a page deleted here should
+disappear there too. Edit `docs/`, never the wiki — a direct wiki edit is overwritten by the next sync.
 
 ## Dependencies
 
