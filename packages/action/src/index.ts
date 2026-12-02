@@ -104,10 +104,36 @@ async function main(): Promise<void> {
     dependenciesAnalyzer,
     aiAnalyzer,
   ]);
-  const notes = [...parsed.warnings, ...fileNotes, ...runNotes];
 
   const value = scoreFindings(findings);
   const verdict = decideConclusion(findings, config.failOn);
+
+  // The review goes first so anything it could not do — an unanchorable comment, a review that
+  // would not update — shows up in the check summary instead of only in the job log.
+  const reviewNotes: string[] = [];
+  try {
+    const review = await publishReview(client, {
+      ...ref,
+      commitId: pull.headSha,
+      body: renderReviewBody({
+        score: value,
+        conclusion: verdict,
+        findings,
+        notes: [...parsed.warnings, ...fileNotes, ...runNotes],
+        commands: false,
+      }),
+      comments: toReviewComments(findings, undefined, { commands: false }),
+      files,
+    });
+    reviewNotes.push(...review.notes);
+  } catch (error) {
+    reviewNotes.push(
+      `Review comments could not be posted: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  for (const note of reviewNotes) core.info(`PR Doctor note: ${note}`);
+
+  const notes = [...parsed.warnings, ...fileNotes, ...runNotes, ...reviewNotes];
   const summary = renderSummary({
     score: value,
     findings,
@@ -129,18 +155,6 @@ async function main(): Promise<void> {
     summary,
     annotations: toAnnotations(findings),
   });
-
-  try {
-    await publishReview(client, {
-      ...ref,
-      commitId: pull.headSha,
-      body: renderReviewBody({ score: value, conclusion: verdict, findings, notes, commands: false }),
-      comments: toReviewComments(findings, undefined, { commands: false }),
-      files,
-    });
-  } catch (error) {
-    core.warning(`review comments could not be posted: ${error instanceof Error ? error.message : String(error)}`);
-  }
 
   core.setOutput("score", String(value));
   core.setOutput("conclusion", verdict);

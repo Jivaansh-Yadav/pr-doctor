@@ -185,7 +185,7 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
     });
 
     try {
-      await publishReview(deps.client, {
+      const review = await publishReview(deps.client, {
         ...ref,
         commitId: pull.headSha,
         body: renderReviewBody({
@@ -197,6 +197,7 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
         comments: toReviewComments(collection.findings),
         files: collection.files,
       });
+      collection.notes.push(...review.notes);
     } catch (error) {
       // The check run already carries the result; a comment failure must not undo the review.
       collection.notes.push(`Review comments could not be posted: ${errorMessage(error)}`);

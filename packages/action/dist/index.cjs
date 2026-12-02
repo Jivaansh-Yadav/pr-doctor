@@ -19744,10 +19744,10 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       (0, command_1.issueCommand)("error", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
     }
     exports2.error = error;
-    function warning2(message, properties = {}) {
+    function warning(message, properties = {}) {
       (0, command_1.issueCommand)("warning", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
     }
-    exports2.warning = warning2;
+    exports2.warning = warning;
     function notice(message, properties = {}) {
       (0, command_1.issueCommand)("notice", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
     }
@@ -22877,12 +22877,12 @@ var require_log = __commonJS({
       if (logLevel === "debug")
         console.log(...messages);
     }
-    function warn(logLevel, warning2) {
+    function warn(logLevel, warning) {
       if (logLevel === "debug" || logLevel === "warn") {
         if (typeof node_process.emitWarning === "function")
-          node_process.emitWarning(warning2);
+          node_process.emitWarning(warning);
         else
-          console.warn(warning2);
+          console.warn(warning);
       }
     }
     exports2.debug = debug;
@@ -26352,9 +26352,9 @@ var require_composer = __commonJS({
         this.prelude = [];
         this.errors = [];
         this.warnings = [];
-        this.onError = (source, code, message, warning2) => {
+        this.onError = (source, code, message, warning) => {
           const pos = getErrorPos(source);
-          if (warning2)
+          if (warning)
             this.warnings.push(new errors.YAMLWarning(pos, code, message));
           else
             this.errors.push(new errors.YAMLParseError(pos, code, message));
@@ -26427,10 +26427,10 @@ ${cb}` : comment;
           console.dir(token, { depth: null });
         switch (token.type) {
           case "directive":
-            this.directives.add(token.source, (offset, message, warning2) => {
+            this.directives.add(token.source, (offset, message, warning) => {
               const pos = getErrorPos(token);
               pos[0] += offset;
-              this.onError(pos, "BAD_DIRECTIVE", message, warning2);
+              this.onError(pos, "BAD_DIRECTIVE", message, warning);
             });
             this.prelude.push(token.source);
             this.atDirectives = true;
@@ -28472,7 +28472,7 @@ var require_public_api = __commonJS({
       const doc = parseDocument(src, options);
       if (!doc)
         return null;
-      doc.warnings.forEach((warning2) => log.warn(doc.options.logLevel, warning2));
+      doc.warnings.forEach((warning) => log.warn(doc.options.logLevel, warning));
       if (doc.errors.length > 0) {
         if (doc.options.logLevel !== "silent")
           throw doc.errors[0];
@@ -40488,7 +40488,7 @@ function renderSummary(input) {
   }
   lines.push("");
   lines.push(...findingsSection(findings, maxFindings));
-  const notes = [...input.notes, ...input.stats?.notes ?? []];
+  const notes = [.../* @__PURE__ */ new Set([...input.notes, ...input.stats?.notes ?? []])];
   if (notes.length > 0) {
     lines.push("", "### Notes", "");
     for (const note of notes) lines.push(`- ${note}`);
@@ -41087,19 +41087,18 @@ async function cleanupStale(client, args, previous, notes) {
   }
   for (const reviewId of previous.reviewIds) {
     try {
-      await client.request(
-        "PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals",
-        {
-          owner: args.owner,
-          repo: args.repo,
-          pull_number: args.pullNumber,
-          review_id: reviewId,
-          message: "Superseded by a newer PR Doctor review.",
-          event: "DISMISS"
-        }
-      );
+      await client.request("PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}", {
+        owner: args.owner,
+        repo: args.repo,
+        pull_number: args.pullNumber,
+        review_id: reviewId,
+        body: `${args.marker}
+## PR Doctor \u2014 superseded
+
+A newer PR Doctor review replaces this one.`
+      });
     } catch {
-      notes.push("Could not dismiss an earlier review.");
+      notes.push("Could not supersede an earlier review.");
     }
   }
 }
@@ -41212,9 +41211,31 @@ async function main() {
     dependenciesAnalyzer,
     aiAnalyzer
   ]);
-  const notes = [...parsed.warnings, ...fileNotes, ...runNotes];
   const value = score(findings);
   const verdict = conclusion(findings, config.failOn);
+  const reviewNotes = [];
+  try {
+    const review = await publishReview(client, {
+      ...ref,
+      commitId: pull.headSha,
+      body: renderReviewBody({
+        score: value,
+        conclusion: verdict,
+        findings,
+        notes: [...parsed.warnings, ...fileNotes, ...runNotes],
+        commands: false
+      }),
+      comments: toReviewComments(findings, void 0, { commands: false }),
+      files
+    });
+    reviewNotes.push(...review.notes);
+  } catch (error) {
+    reviewNotes.push(
+      `Review comments could not be posted: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  for (const note of reviewNotes) core.info(`PR Doctor note: ${note}`);
+  const notes = [...parsed.warnings, ...fileNotes, ...runNotes, ...reviewNotes];
   const summary = renderSummary({
     score: value,
     findings,
@@ -41232,17 +41253,6 @@ async function main() {
     summary,
     annotations: toAnnotations(findings)
   });
-  try {
-    await publishReview(client, {
-      ...ref,
-      commitId: pull.headSha,
-      body: renderReviewBody({ score: value, conclusion: verdict, findings, notes, commands: false }),
-      comments: toReviewComments(findings, void 0, { commands: false }),
-      files
-    });
-  } catch (error) {
-    core.warning(`review comments could not be posted: ${error instanceof Error ? error.message : String(error)}`);
-  }
   core.setOutput("score", String(value));
   core.setOutput("conclusion", verdict);
   core.setOutput("findings", String(findings.length));

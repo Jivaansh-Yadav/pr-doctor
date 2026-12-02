@@ -217,8 +217,9 @@ describe("publishReview", () => {
 
     const deletions = callsTo(client, "/pulls/comments/");
     expect(deletions.map((call) => call.params?.comment_id)).toEqual([1]);
-    const dismissals = client.calls.filter((call) => call.route.includes("dismissals"));
-    expect(dismissals.map((call) => call.params?.review_id)).toEqual([10]);
+    const superseded = client.calls.filter((call) => call.route === "PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}");
+    expect(superseded.map((call) => call.params?.review_id)).toEqual([10]);
+    expect(String(superseded[0]?.params?.body)).toContain("superseded");
     expect(result.posted).toBe(1);
     expect(result.notes).toEqual([]);
   });
@@ -277,7 +278,7 @@ describe("publishReview", () => {
     const result = await publishReview(client, { ...ref, commitId: "sha", body: "summary", comments: [], files });
 
     expect(client.calls.filter((call) => call.route.startsWith("POST "))).toEqual([]);
-    expect(client.calls.filter((call) => call.route.includes("dismissals"))).toEqual([]);
+    expect(client.calls.filter((call) => call.route.startsWith("PUT "))).toEqual([]);
     expect(result.posted).toBe(0);
     expect(result.notes[0]).toContain("earlier passing review");
   });
@@ -295,7 +296,11 @@ describe("publishReview", () => {
 
     const result = await publishReview(client, { ...ref, commitId: "sha", body: "summary", comments: [], files });
 
-    expect(client.calls.filter((call) => call.route.includes("dismissals")).map((call) => call.params?.review_id)).toEqual([21]);
+    expect(
+      client.calls
+        .filter((call) => call.route === "PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}")
+        .map((call) => call.params?.review_id),
+    ).toEqual([21]);
     expect(client.calls.filter((call) => call.route.startsWith("POST "))).toHaveLength(1);
     expect(result.posted).toBe(0);
   });
