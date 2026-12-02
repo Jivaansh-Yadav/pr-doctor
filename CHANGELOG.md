@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.7...v0.2.8) (2026-12-02)
+
+
+### Documentation
+
+* write the comparison for the agents that open the pull requests ([#30](https://github.com/Jivaansh-Yadav/pr-doctor/issues/30)) ([3ec5b56](https://github.com/Jivaansh-Yadav/pr-doctor/commit/3ec5b56b812ea714c0e43d0beb6a8f5f2685727d))
+
 ## [0.2.7](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.6...v0.2.7) (2026-12-02)
 
 
