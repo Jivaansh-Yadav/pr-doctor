@@ -40522,7 +40522,7 @@ Rule: ${finding.rule} \xB7 Finding: ${finding.id}`, 4e3)
   }
   return chunks;
 }
-function commentBody(finding) {
+function commentBody(finding, options = {}) {
   const parts = [
     MARKER,
     `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** \xB7 \`${finding.rule}\``,
@@ -40532,15 +40532,18 @@ function commentBody(finding) {
   if (finding.fix) {
     parts.push("", "```suggestion", finding.fix.replacement.replace(/\n/g, " "), "```");
   }
-  parts.push("", `<sub>Finding \`${finding.id}\` \xB7 \`/prdoctor ignore ${finding.id}\` to suppress it</sub>`);
+  parts.push(
+    "",
+    options.commands === false ? `<sub>Finding \`${finding.id}\` \xB7 fix it on the added line above</sub>` : `<sub>Finding \`${finding.id}\` \xB7 \`/prdoctor ignore ${finding.id}\` to suppress it</sub>`
+  );
   return parts.join("\n");
 }
-function toReviewComments(findings, max = MAX_REVIEW_COMMENTS) {
+function toReviewComments(findings, max = MAX_REVIEW_COMMENTS, options = {}) {
   return sortFindings(findings).slice(0, max).map((finding) => ({
     path: finding.file,
     line: finding.line,
     side: "RIGHT",
-    body: commentBody(finding)
+    body: commentBody(finding, options)
   }));
 }
 function renderReviewBody(input) {
@@ -41215,7 +41218,7 @@ async function main() {
       ...ref,
       commitId: pull.headSha,
       body: renderReviewBody({ score: value, conclusion: verdict, findings, notes, commands: false }),
-      comments: toReviewComments(findings),
+      comments: toReviewComments(findings, void 0, { commands: false }),
       files
     });
   } catch (error) {

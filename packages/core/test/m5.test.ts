@@ -186,6 +186,26 @@ describe("review comments", () => {
     expect(body).toContain(`/prdoctor ignore ${finding.id}`);
   });
 
+  it("drops the App-only ignore command from inline comments when rendered by the action", () => {
+    // Built by hand: this test must not consume an id from the counter the snapshot test depends on.
+    const finding: Finding = {
+      id: "00000000000000aa",
+      rule: "deps/osv",
+      severity: "high",
+      file: "package.json",
+      line: 3,
+      title: "Vulnerable dependency: lodash@4.17.20",
+      explanation: "Upgrade lodash.",
+      source: "deps",
+    };
+    const action = commentBody(finding, { commands: false });
+
+    expect(action.startsWith(MARKER)).toBe(true);
+    expect(action).not.toContain("/prdoctor");
+    expect(action).toContain(finding.id);
+    expect(toReviewComments([finding], undefined, { commands: false })[0]?.body).not.toContain("/prdoctor");
+  });
+
   it("caps at 30 comments, highest severity first, and never emits a multi-line suggestion", () => {
     const findings = Array.from({ length: 40 }, (_, index) =>
       mk({ severity: index % 2 === 0 ? "low" : "critical", line: index + 1, fix: { replacement: "a\nb" } }),

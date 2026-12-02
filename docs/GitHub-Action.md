@@ -1,0 +1,152 @@
+# GitHub Action
+
+The Action packages the same engine as the App: fetch the diff, run the analyzers, publish a check
+run and a review, exit non-zero when `failOn` is met. No server, no database, no queue.
+
+## Workflow
+
+```yaml
+name: PR Doctor
+on: pull_request
+
+permissions:
+  contents: read # read the diff and .prdoctor.yml
+  pull-requests: write # post the review and inline comments
+  checks: write # publish the check run
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Jivaansh-Yadav/pr-doctor/packages/action@main
+        with:
+          ai-review: "false"
+```
+
+The checkout step is optional (the Action talks to the API, not the working tree), but it keeps the
+job usable as a normal CI step and costs a few seconds.
+
+## Inputs
+
+| Input          | Default                     | Meaning                                                                   |
+| -------------- | --------------------------- | ------------------------------------------------------------------------- |
+| `github-token` | `${{ github.token }}`       | Needs `contents: read`, `pull-requests: write`, `checks: write`.          |
+| `fail-on`      | from `.prdoctor.yml`        | `critical`, `high` or `never`. Overrides the config file.                 |
+| `ai-review`    | `true`                      | Run the model pass. Ignored when `llm-api-key` is empty.                  |
+| `llm-api-key`  | empty                       | Any OpenAI-compatible chat completions endpoint.                          |
+| `llm-model`    | `gpt-4o-mini`               | Model name.                                                               |
+| `llm-base-url` | `https://api.openai.com/v1` | Point it at a gateway, Azure, OpenRouter, a local vLLM.                   |
+| `osv`          | `true`                      | Query OSV for dependency advisories. `false` makes the run fully offline. |
+
+## Outputs
+
+| Output       | Example   | Use                                                   |
+| ------------ | --------- | ----------------------------------------------------- |
+| `score`      | `75`      | Gate a later step, or publish it as a badge.          |
+| `conclusion` | `failure` | `success` / `neutral` / `failure`, same as the check. |
+| `findings`   | `1`       | Count of findings.                                    |
+
+```yaml
+- id: doctor
+  uses: Jivaansh-Yadav/pr-doctor/packages/action@main
+- if: steps.doctor.outputs.conclusion == 'failure'
+  run: echo "PR Doctor found ${{ steps.doctor.outputs.findings }} issue(s)"
+```
+
+## What the job log shows
+
+```
+version: 1
+failOn: critical
+ignorePaths: [bench/cases/**, packages/**/test/fixtures/**, apps/dashboard/src/mock.ts]
+secrets: on
+supabaseRls: on (public: none)
+dependencies: on (min high)
+aiReview: off (max 15 files)
+PR Doctor: 75/100 (failure), 1 finding(s)
+##[error]PR Doctor blocked this pull request: 1 finding(s) at or above critical
+```
+
+The first four lines are the resolved configuration — the file as it was actually read, after defaults
+and after action inputs. When a run surprises you, look there first.
+
+## When the job fails
+
+`failOn` controls both the check conclusion and the process exit code. That is deliberate: a check
+that says "failure" without failing the job cannot block a merge through branch protection.
+
+| You want                                    | Set                                                    |
+| ------------------------------------------- | ------------------------------------------------------ |
+| Block merges on critical only (default)     | nothing                                                |
+| Block merges on high and above              | `fail-on: high`                                        |
+| Report without ever blocking                | `fail-on: never`                                       |
+| Never fail the _job_, keep the check honest | `fail-on: never` + branch protection on the check name |
+
+## Permissions and forks
+
+A `pull_request` from a fork gets a **read-only** `GITHUB_TOKEN`. The Action can read the diff, run
+every analyzer and print the score, but the check run and the review call fail with `403`. The Action
+treats that as a warning, not an error, and the job still reports the score. Dependabot PRs are the
+same story.
+
+Three ways out:
+
+1. Use the App — it authenticates as an installation, not as the PR author.
+2. Use `pull_request_target` with a checkout of the base branch. This runs with write permissions and
+   the _base_ code; never check out and execute the head branch under `pull_request_target`.
+3. Accept the log-only result for forks.
+
+## Runtime and bundle
+
+`action.yml` declares `runs.using: node24` and a single `dist/index.cjs` (~1.5 MB) built by esbuild
+from the workspace packages. There is no install step at runtime: the Action works on a runner with no
+`node_modules`, which is why the bundle is committed.
+
+CI enforces the bundle:
+
+```yaml
+- run: pnpm build
+- run: git diff --exit-code -- packages/action/dist
+```
+
+If you change anything in `packages/core`, `packages/github` or `packages/action`, run `pnpm build`
+and commit the regenerated bundle, or the build job fails. That check exists because a stale bundle
+silently ships old rules to every consumer.
+
+## Pinning a version
+
+```yaml
+- uses: Jivaansh-Yadav/pr-doctor/packages/action@v0.2.0 # a release tag
+- uses: Jivaansh-Yadav/pr-doctor/packages/action@main # latest
+```
+
+Releases are cut by `release-please` from conventional commits, tagged `vX.Y.Z`. Pin the tag, not the
+branch, if you want reproducibility — `main` moves.
+
+Using the Action from the same repository does not need a tag at all:
+
+```yaml
+- uses: ./packages/action
+```
+
+That is what this repository's own `pr-doctor.yml` does, so every pull request here is reviewed by the
+code in the pull request.
+
+## Cost
+
+- Runner: one `ubuntu-latest` job, ~30 seconds.
+- OSV: one HTTPS request per changed dependency, 8 s timeout, cached for the run.
+- Model: only when `llm-api-key` is set and `ai-review` is on. 15 files, 12k characters each, one
+  retry on unparsable output.
+- Nothing else leaves the runner.
+
+## Troubleshooting
+
+| Symptom                                  | Cause                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| `Resource not accessible by integration` | permissions block missing `checks: write` / `pull-requests: write`           |
+| No check run appears, job passes         | fork PR with a read-only token; look at the log                              |
+| Score is always 100                      | `pull_request` event only sees the diff — confirm the PR actually adds lines |
+| `Dependency check unavailable` note      | OSV unreachable or `osv: "false"`; the run continues by design               |
+| Bundle drift in CI                       | `pnpm build` not run before committing                                       |
