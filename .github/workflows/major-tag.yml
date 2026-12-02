@@ -3,10 +3,15 @@ name: Major tag
 # Keeps `v1` — the tag every consumer pins — on the newest release. Without this the tag would rot at
 # whatever version it was created for, and the docs would be advertising a pin that ships old code.
 #
-# The trigger is `workflow_run`, not `release: published`. release-please publishes the release with
-# `GITHUB_TOKEN`, and GitHub does not start workflows from events that token caused — a release
-# trigger here would compile and never fire once. A workflow finishing is an Actions-internal event,
-# so it does fire, and the newest release tag is read from the tags instead of from the event.
+# Two things about this file are load-bearing and both were found by watching it fail:
+#
+# 1. The trigger is `workflow_run`, not `release: published`. release-please publishes the release with
+#    `GITHUB_TOKEN`, and GitHub does not start a workflow from an event that token caused, so a release
+#    trigger compiles, looks right, and never fires.
+# 2. The pointer is moved by deleting and re-creating the ref, not by pushing it. Updating a tag whose
+#    old and new commits differ in `.github/workflows/` is refused for the built-in token with
+#    "refusing to allow a GitHub App to create or update workflow ... without `workflows` permission" —
+#    and every release crosses a change to this very file. Creating a ref is not that operation.
 #
 # `workflow_dispatch` is the repair path: point `v1` by hand without publishing a release.
 on:
@@ -37,13 +42,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The release tag has to exist locally to point at it.
+          # The release tag has to exist locally to read its commit.
           fetch-depth: 0
-          # The default token is what pushes the tag back; `contents: write` above allows it.
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Point v1 at the newest release
         env:
+          GH_TOKEN: ${{ github.token }}
           EXPLICIT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
@@ -61,13 +66,31 @@ jobs:
 
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           TARGET="$(git rev-parse "$TAG^{commit}")"
-          CURRENT="$(git rev-parse -q --verify 'refs/tags/v1^{commit}' || true)"
+
+          CURRENT="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1" --jq .object.sha 2>/dev/null || true)"
+          # An annotated tag's ref points at the tag object; the commit is one level down.
+          if [ -n "$CURRENT" ]; then
+            CURRENT="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$CURRENT" --jq .object.sha 2>/dev/null || echo "$CURRENT")"
+          fi
 
           if [ "$CURRENT" = "$TARGET" ]; then
             echo "v1 already points at $TAG ($(git rev-parse --short "$TARGET"))"
             exit 0
           fi
 
-          git tag -f v1 "$TARGET"
-          git push --force origin refs/tags/v1
-          echo "v1 moved from ${CURRENT:-nothing} to $TAG ($(git rev-parse --short "$TARGET"))"
+          echo "moving v1 from ${CURRENT:-nothing} to $TAG ($(git rev-parse --short "$TARGET"))"
+
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/v1" >/dev/null 2>&1 || true
+
+          if ! gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
+                 -f ref=refs/tags/v1 -f sha="$TARGET" >/dev/null; then
+            # Never leave consumers without a tag: put the old one back before failing.
+            if [ -n "$CURRENT" ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
+                -f ref=refs/tags/v1 -f sha="$CURRENT" >/dev/null || true
+            fi
+            echo "::error::Could not point v1 at $TAG"
+            exit 1
+          fi
+
+          echo "v1 now points at $TAG ($(git rev-parse --short "$TARGET"))"

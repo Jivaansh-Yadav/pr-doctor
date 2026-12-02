@@ -108,6 +108,13 @@ is an Actions-internal event, so it does fire. The job then reads the newest `vX
 pre-releases, and exits early when `v1` already points there. Run it manually with a `tag` input to
 repair the pointer without publishing a release.
 
+The move is a delete and a create of the ref through the API, not a `git push --force`. Updating a tag
+whose old and new commits differ in `.github/workflows/` is refused for `GITHUB_TOKEN` —
+`refusing to allow a GitHub App to create or update workflow … without workflows permission` — and every
+release crosses a change to the workflow that moves the tag. Creating a ref is a different operation
+and is allowed. If the create ever fails, the workflow puts the previous commit back before exiting
+red, so consumers are never left without a `v1`.
+
 Two operational notes worth knowing before you rely on it:
 
 1. **Actions must be allowed to open pull requests.** Settings → Actions → General → _Workflow
