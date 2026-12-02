@@ -92,9 +92,10 @@ cold runner.
 | `docs:`, `test:`, `chore:`     | no release (still in the changelog only when visible) |
 | `feat!:` or `BREAKING CHANGE:` | major bump                                            |
 
-It keeps one open pull request titled `chore(main): release pr-doctor X.Y.Z`. Merging it writes
-`CHANGELOG.md`, bumps `package.json`, `apps/worker/wrangler.toml` and `packages/action/action.yml`, and
-creates tag `vX.Y.Z`.
+It keeps one open pull request titled `chore(main): release X.Y.Z`. Merging it writes `CHANGELOG.md`,
+bumps `package.json` and the worker's reported version (`apps/worker/src/index.ts`, which carries an
+`x-release-please-version` marker), and creates tag `vX.Y.Z` — `include-component-in-tag: false`
+keeps the tag free of the package-name prefix, so `uses: …/packages/action@v1.2.3` is the pin.
 
 Two operational notes worth knowing before you rely on it:
 
