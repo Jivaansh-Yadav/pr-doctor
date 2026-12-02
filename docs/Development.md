@@ -130,6 +130,11 @@ until then.
 The push is a force-push on purpose: the wiki is generated from `docs/`, so a page deleted here should
 disappear there too. Edit `docs/`, never the wiki — a direct wiki edit is overwritten by the next sync.
 
+The `Wiki` workflow does the same thing from the Actions tab (`workflow_dispatch`) once a `WIKI_TOKEN`
+secret exists: a fine-grained token with wiki write access, because the run's own `GITHUB_TOKEN` is
+scoped to the repository and cannot reach `<repo>.wiki.git`. Without the secret the workflow prints a
+notice and exits green rather than failing, the same way `Deploy` treats its missing credentials.
+
 ## Dependencies
 
 `.github/dependabot.yml`: weekly, grouped. Development dependencies arrive as one pull request, minor

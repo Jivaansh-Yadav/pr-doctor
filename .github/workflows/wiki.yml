@@ -1,0 +1,55 @@
+name: Wiki
+
+# Publishes docs/ to the repository wiki. The wiki is public, so reading it needs no credential, but
+# writing to it does: `GITHUB_TOKEN` is scoped to the repository and cannot push to `<repo>.wiki.git`,
+# so this needs a fine-grained personal access token with wiki write access in `WIKI_TOKEN`. Without
+# the secret the job explains itself and exits green, like the deploy workflow does.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
+  WIKI_REMOTE: https://github.com/${{ github.repository }}.wiki.git
+
+jobs:
+  sync:
+    name: docs/ → wiki
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # `pnpm wiki --push` runs a plain `git push`, so the credential has to live in git's own
+      # configuration rather than in the command line, where it would be visible in the process list.
+      - name: Store the credential
+        if: env.WIKI_TOKEN != ''
+        run: |
+          git config --global credential.helper store
+          printf 'https://x-access-token:%s@github.com\n' "$WIKI_TOKEN" > "$HOME/.git-credentials"
+          chmod 600 "$HOME/.git-credentials"
+
+      - name: Render and push
+        if: env.WIKI_TOKEN != ''
+        run: pnpm wiki --push
+
+      - name: Explain the skip
+        if: env.WIKI_TOKEN == ''
+        run: |
+          echo "::notice title=Wiki not synced::Add a WIKI_TOKEN secret (fine-grained token with wiki write access) and run this workflow again."
