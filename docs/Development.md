@@ -97,6 +97,12 @@ bumps `package.json` and the worker's reported version (`apps/worker/src/index.t
 `x-release-please-version` marker), and creates tag `vX.Y.Z` — `include-component-in-tag: false`
 keeps the tag free of the package-name prefix, so `uses: …/packages/action@v1.2.3` is the pin.
 
+The `Major tag` workflow (`.github/workflows/major-tag.yml`) reacts to a published release by
+force-moving `v1` onto that tag. `v1` is what the documentation tells consumers to write; the workflow
+is what keeps it from rotting at whatever release it was created for. A tag pushed by hand moves
+nothing, because the trigger is the release, not the tag. Run the workflow manually with a `tag`
+input to repair the pointer without publishing a release.
+
 Two operational notes worth knowing before you rely on it:
 
 1. **Actions must be allowed to open pull requests.** Settings → Actions → General → _Workflow
