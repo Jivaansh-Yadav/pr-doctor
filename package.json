@@ -23,7 +23,8 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm bench && pnpm build",
     "dev": "pnpm --filter @prdoctor/dashboard dev",
     "dev:worker": "pnpm --filter @prdoctor/worker dev",
-    "start": "pnpm --filter @prdoctor/dashboard preview"
+    "start": "pnpm --filter @prdoctor/dashboard preview",
+    "wiki": "node scripts/wiki.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
