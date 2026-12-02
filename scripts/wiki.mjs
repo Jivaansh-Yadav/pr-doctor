@@ -42,7 +42,7 @@ async function push() {
   if (!remote) throw new Error("set WIKI_REMOTE to the wiki git URL before using --push");
   await run("git", ["init", "-q", "-b", "master"], { cwd: OUT });
   await run("git", ["add", "-A"], { cwd: OUT });
-  await run("git", ["-c", "user.name=PR Doctor", "-c", "user.email=prdoctor@users.noreply.github.com", "commit", "-q", "-m", "docs: sync the wiki from docs/"], { cwd: OUT });
+  await run("git", ["-c", "user.name=Jivaansh-Yadav", "-c", "user.email=jivaanshyadav@gmail.com", "commit", "-q", "-m", "docs: sync the wiki from docs/"], { cwd: OUT });
   await run("git", ["push", "-q", "-f", remote, "master"], { cwd: OUT });
 }
 

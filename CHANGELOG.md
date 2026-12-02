@@ -5,44 +5,44 @@
 
 ### Documentation
 
-* link the live wiki and correct the test count ([#16](https://github.com/Jivaansh-Yadav/pr-doctor/issues/16)) ([71e563f](https://github.com/Jivaansh-Yadav/pr-doctor/commit/71e563ff464b260b4e16167bc9513b46b6d8ae0c))
+* link the live wiki and correct the test count ([#16](https://github.com/Jivaansh-Yadav/pr-doctor/issues/16)) ([71e563f](https://github.com/Jivaansh-Yadav/pr-doctor/commit/8b633bbafbe2de94ba00f4f0f9d1975fe29f3efd))
 
 ## [0.2.3](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.2...v0.2.3) (2026-12-02)
 
 
 ### Documentation
 
-* add a wiki sync script so docs/ renders twice from one source ([#15](https://github.com/Jivaansh-Yadav/pr-doctor/issues/15)) ([cacb28c](https://github.com/Jivaansh-Yadav/pr-doctor/commit/cacb28c956f74fe8249dfc53b246a1033164a33c))
-* **core:** tighten the summary spacing and document how reviews are retired ([#13](https://github.com/Jivaansh-Yadav/pr-doctor/issues/13)) ([5dc061c](https://github.com/Jivaansh-Yadav/pr-doctor/commit/5dc061c314d278b5986abbde55bf0d9b1b883284))
+* add a wiki sync script so docs/ renders twice from one source ([#15](https://github.com/Jivaansh-Yadav/pr-doctor/issues/15)) ([cacb28c](https://github.com/Jivaansh-Yadav/pr-doctor/commit/75e6e679edd4d5bd30230673f1103c1a49fa0287))
+* **core:** tighten the summary spacing and document how reviews are retired ([#13](https://github.com/Jivaansh-Yadav/pr-doctor/issues/13)) ([5dc061c](https://github.com/Jivaansh-Yadav/pr-doctor/commit/872324cb13d7f6095aef22d66ab6108d7abc898b))
 
 ## [0.2.2](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.1...v0.2.2) (2026-12-02)
 
 
 ### Fixes
 
-* **reviews:** retire the previous review instead of asking GitHub to dismiss it ([#11](https://github.com/Jivaansh-Yadav/pr-doctor/issues/11)) ([cb312a9](https://github.com/Jivaansh-Yadav/pr-doctor/commit/cb312a964d1eacdbce9fb74043475ebcb7d6a786))
+* **reviews:** retire the previous review instead of asking GitHub to dismiss it ([#11](https://github.com/Jivaansh-Yadav/pr-doctor/issues/11)) ([cb312a9](https://github.com/Jivaansh-Yadav/pr-doctor/commit/f338b466ddb3bcc9e20c7bac0aaf361cb9676c82))
 
 ## [0.2.1](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.0...v0.2.1) (2026-12-02)
 
 
 ### Fixes
 
-* **reviews:** stop stacking identical passing reviews on every push ([#9](https://github.com/Jivaansh-Yadav/pr-doctor/issues/9)) ([6de08d6](https://github.com/Jivaansh-Yadav/pr-doctor/commit/6de08d619ecc64310e1f211fc4f6c0ffb3ff040b))
+* **reviews:** stop stacking identical passing reviews on every push ([#9](https://github.com/Jivaansh-Yadav/pr-doctor/issues/9)) ([6de08d6](https://github.com/Jivaansh-Yadav/pr-doctor/commit/cc5a5a29315401acb221bf58b92d63df025715c4))
 
 ## [0.2.0](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
 ### Features
 
-* PR Doctor — security review for pull request diffs ([35e5606](https://github.com/Jivaansh-Yadav/pr-doctor/commit/35e5606c631cc07b0651613635171c23f2918a35))
+* PR Doctor — security review for pull request diffs ([35e5606](https://github.com/Jivaansh-Yadav/pr-doctor/commit/46d84572a5751a43086d14177bdfaaebf36a1743))
 
 
 ### Fixes
 
-* **action:** run on node24 and stop promising App-only slash commands ([f98316d](https://github.com/Jivaansh-Yadav/pr-doctor/commit/f98316de1bb5263a0b06e25eaf3a1647d6c892eb))
-* **release:** put the version marker where release-please actually looks ([#8](https://github.com/Jivaansh-Yadav/pr-doctor/issues/8)) ([4aa889e](https://github.com/Jivaansh-Yadav/pr-doctor/commit/4aa889ea78fe72717cf021f2c556b85bc3be1fc3))
+* **action:** run on node24 and stop promising App-only slash commands ([f98316d](https://github.com/Jivaansh-Yadav/pr-doctor/commit/d7c415eb7c6d0c8122930f2b0b57526ef5bde664))
+* **release:** put the version marker where release-please actually looks ([#8](https://github.com/Jivaansh-Yadav/pr-doctor/issues/8)) ([4aa889e](https://github.com/Jivaansh-Yadav/pr-doctor/commit/cca4e4e69487da8ea7d2e0737aede980935591d7))
 
 
 ### Documentation
 
-* add the full documentation set ([#6](https://github.com/Jivaansh-Yadav/pr-doctor/issues/6)) ([b125979](https://github.com/Jivaansh-Yadav/pr-doctor/commit/b125979123ab05d9a33da6fa753b1ee1163dee78))
+* add the full documentation set ([#6](https://github.com/Jivaansh-Yadav/pr-doctor/issues/6)) ([b125979](https://github.com/Jivaansh-Yadav/pr-doctor/commit/2ac761750989ff8fe9b6495a0ede1b092b3c0f91))
