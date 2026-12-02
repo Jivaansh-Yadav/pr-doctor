@@ -89,6 +89,12 @@ No, and it does not try to. Each of those answers a question about the repositor
 about the diff in front of you — whether these lines may merge. Keep them, and read
 [Comparison](Comparison.md) for what each one covers and where this one is weaker.
 
+**Can an agent act on a finding without a human?**
+That is the intended shape: the comment sits on the line, names the rule, orders by severity, carries a
+`suggestion` block when the fix is one line, and its id survives a rebase. The check conclusion is a
+boolean gate and the Action exposes `score`, `conclusion` and `findings` as outputs. See
+[Comparison § What an agent receives](Comparison.md#what-an-agent-receives).
+
 **Can I run it without any network?**
 `osv: "false"` (or `rules.dependencies.enabled: false`) and no LLM key. The rest of the engine is
 pure: regex, SQL splitting, scoring, rendering.

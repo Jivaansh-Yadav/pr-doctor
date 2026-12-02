@@ -122,16 +122,25 @@ For a URL, only the password decides — `db.example.com` is an ordinary host.
 
 ## How it differs
 
-The tools it overlaps with answer questions about the **repository**. This one answers a question
-about the **pull request**: should these lines merge?
+Most pull requests on an AI-built project are written by an agent, so a review is only useful if it
+comes back as an instruction the agent can execute: a file, a line, the rule that fired, and — where
+the fix is mechanical — the exact line to write instead. That is the whole design.
 
 | Tool | What it does | Where this differs |
 |---|---|---|
+| **Agent reviewers** (CodeRabbit, Greptile, Copilot code review) | A model reads the whole diff and writes prose | Rules decide first and alone can fail the check; the model is optional, sees redacted text only, and its lines are verified against the diff. A mechanical fix arrives as a `suggestion` block, not a paragraph |
+| **Lint, typecheck, tests** | Everything a compiler can decide, before the push | Runs after those are green, and asks the one question they cannot: is this line safe to merge |
 | **Dependabot** | Watches the dependency graph, opens upgrade pull requests, alerts on advisories | `deps/osv` checks the versions *this* pull request adds (up to 50 packages) and fails the check. It opens no fix pull request and keeps no graph |
-| **CodeQL / code scanning** | Dataflow and taint tracking over whole languages | Seventeen line-level rules, no dataflow — shallower, but it speaks at merge time and offers a one-click suggestion where the fix is mechanical |
+| **CodeQL / code scanning** | Dataflow and taint tracking over whole languages | Seventeen line-level rules, no dataflow — shallower, but it speaks in the diff, where the edit happens |
 | **Secret scanning / push protection** | Full history, known token formats, blocks a push before it lands | Added lines only, and it catches what format matching misses: a `service_role` JWT, a Supabase key in client code, a database URL where only the password matters |
 | **Snyk / Semgrep / SonarQube** | Platforms: rule packs, SBOM, licence, IaC, dashboards, seats | One workflow file or webhook, no server, no stored code, a rule set you can read in one sitting |
-| **AI review bots** | A model reads the diff and comments | Rules run first and own the verdict; the model is optional, sees redacted text only, and its lines are verified against the diff |
+
+What comes back on the pull request, on the added line, in the same order every time: `file:line` as
+the anchor, the severity (highest first), the rule id, a 16-hex finding id that survives a rebase, an
+instruction written as one, and a `suggestion` block when the fix is a single line — the env-var
+swap, the version bump, the model's replacement after it was checked against the real diff. The
+check conclusion `failure` is the gate; the Action also exposes `score`, `conclusion` and `findings`
+as outputs, and `/prdoctor explain <id>` answers in a comment when an agent has no checkout.
 
 It was built for one stack: AI-generated Next.js apps with Supabase behind them, where the recurring
 mistake is a migration with RLS off or a service-role key in a client component — SQL that every
