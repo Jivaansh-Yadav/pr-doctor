@@ -16,6 +16,9 @@ jobs:
   check:
     name: lint · typecheck · test · bench · build
     runs-on: ubuntu-latest
+    # A hung step must fail instead of blocking the pull request. The whole job takes about a
+    # minute; ten is already pathological.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -43,6 +46,11 @@ jobs:
 
       - name: Build worker, dashboard and action bundles
         run: pnpm build
+        env:
+          # Wrangler phones home on a dry run; a stuck POST must not hang the build.
+          WRANGLER_SEND_METRICS: "false"
+          CI: "true"
+        timeout-minutes: 5
 
       - name: Verify the committed Action bundle is up to date
         run: git diff --exit-code -- packages/action/dist
@@ -50,6 +58,7 @@ jobs:
   workflows:
     name: actionlint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: raven-actions/actionlint@v2

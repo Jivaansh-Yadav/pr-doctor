@@ -1,0 +1,132 @@
+# Architecture
+
+A pnpm monorepo with one rule: the engine has no I/O, and everything that talks to the network sits
+outside it. That single constraint is what makes 211 tests run in under a second and the benchmark
+reproducible offline.
+
+```
+packages/core      rules, diff model, scoring, renderers          (no network, no fs, no clock)
+packages/github    Octokit wrappers: pulls, checks, reviews, auth  (network)
+packages/action    the Action entry point + esbuild bundle
+apps/worker        Hono app: webhook, queue consumer, public API   (network, KV, queue)
+apps/dashboard     React + Vite dashboard                          (browser)
+bench/             benchmark cases + runner                        (stub network)
+supabase/          migrations
+```
+
+Dependency direction is one-way:
+
+```
+apps/worker ─┐
+apps/dashboard│
+packages/action ──▶ packages/github ──▶ packages/core
+```
+
+`core` never imports from `github`, and nothing in `core` imports `node:*` beyond types. It is
+importable from a Worker, a Node action and a test file without a polyfill.
+
+## The engine, in four steps
+
+1. **Diff → files.** `parseDiff` turns unified patch text into `DiffFile[]`, each with the added lines
+   and their real new-file line numbers. Deleting a line is not evidence of anything, so it is not
+   represented. Binary files, renamed files without hunks, and patches beyond the 300-file cap are
+   counted but not analysed.
+2. **Analyzers.** Each analyzer is `(ctx) => Promise<Finding[]>` and receives the same
+   `AnalyzerContext`: files, config, the set of ignored finding ids, and injected `osv` / `llm`
+   clients. Four analyzers run: `secrets`, `supabase`, `dependencies`, `ai`.
+3. **Score and conclusion.** `score = max(0, 100 − Σ weight)` with weights 25/10/3/1.
+   `conclusion` compares the highest severity against `failOn`.
+4. **Render.** The same `Finding[]` is turned into a check summary, a review body, annotations and
+   inline comments by pure functions in `render.ts`.
+
+Because step 4 is pure, the exact text posted to GitHub is asserted in tests —
+`renderSummary` has a snapshot, and the review body is checked for its table, its links and the
+absence of duplicates.
+
+## The interfaces that make it testable
+
+```ts
+interface OsvClient {
+  query(input: OsvQuery): Promise<OsvVuln[]>;
+} // real: packages/core/src/osv.ts
+interface LlmClient {
+  complete(input: LlmInput): Promise<string>;
+} // real: packages/core/src/llm.ts
+```
+
+The analyzers only ever see these two interfaces. The benchmark passes stubs that read from JSON files
+next to the diff, so "the OSV lookup succeeded and reported GHSA-x" is a fixture, not a live request.
+A live request in a test would be a flake generator; the only place `fetch` is called is inside the
+two clients.
+
+## Where each concern lives
+
+| Concern                                  | File                                               |
+| ---------------------------------------- | -------------------------------------------------- |
+| Which lines count as added               | `packages/core/src/diff.ts`                        |
+| Rule registry and regexes                | `packages/core/src/secret-rules.ts`, `analyzers/*` |
+| Tolerant SQL statement splitting         | `packages/core/src/sql.ts`                         |
+| Fingerprints / finding ids               | `packages/core/src/id.ts`                          |
+| Placeholder detection, masking, entropy  | `packages/core/src/entropy.ts`                     |
+| `.prdoctor.yml` parsing and warnings     | `packages/core/src/config.ts`                      |
+| Score and conclusion                     | `packages/core/src/score.ts`                       |
+| Everything rendered for GitHub           | `packages/core/src/render.ts`                      |
+| Octokit, retries, pagination             | `packages/github/src/*`                            |
+| Webhook decision table                   | `apps/worker/src/webhook.ts`                       |
+| Command parsing and authorization        | `apps/worker/src/commands.ts`                      |
+| Review orchestration and error reporting | `apps/worker/src/review.ts`                        |
+| Dedupe, rate limit, routing              | `apps/worker/src/index.ts`                         |
+| Persistence (optional)                   | `apps/worker/src/supabase-store.ts`                |
+
+## The worker
+
+Hono, four routes:
+
+| Route                                | Purpose                              |
+| ------------------------------------ | ------------------------------------ |
+| `POST /webhook`                      | verify HMAC, dedupe, decide, enqueue |
+| `GET /healthz`                       | `{ ok, version }`                    |
+| `GET /api/public/repos`              | repositories with public visibility  |
+| `GET /api/public/repos/:owner/:repo` | one repository, last 30 reviews      |
+
+The webhook handler is intentionally thin: verify, dedupe, and call a **pure** `decide(event, payload,
+deliveryId)` that returns what to do. Every branch of that function — draft, bot, unhandled action,
+command without argument, non-PR comment — is a unit test with no Worker runtime involved.
+
+Queue consumption is one job per message, batch 3, 3 retries, then the DLQ. The consumer builds its
+dependencies (installation Octokit, OSV client, optional LLM client, store) per message so a failure
+cannot poison the next.
+
+## Storage
+
+Optional, and metadata only:
+
+```sql
+repositories(id, owner, name, full_name, installation_id, is_private, is_public, created_at, updated_at)
+reviews(id, repository_id, installation_id, owner, repo, pull_number, head_sha,
+        score, conclusion, counts, findings, created_at)
+ignores(repository_id, finding_id, actor, created_at)
+```
+
+`reviews` has `unique (repository_id, pull_number, head_sha)`: a redelivered webhook or a rerun updates
+the same row instead of adding a second one.
+
+No column can hold source code: paths and line numbers, never line text. RLS is enabled on all three
+tables with no policy for `anon` or `authenticated`, plus `revoke` grants as defence in depth — the
+dashboard reads through the worker with the service key, and the public API is the only surface.
+
+## Why a check run _and_ a review
+
+They answer different questions. The check run is what branch protection understands, and it is where
+the full report lives (annotations, notes, the configuration that was used). The review is what the
+author reads in the conversation, with inline comments where the fix is one line. Writing both from
+the same `Finding[]` keeps them from disagreeing.
+
+## Scaling notes
+
+- One review = one diff + four analyzers + at most `n` OSV calls (`n` = changed dependencies, each
+  cached for the invocation).
+- The heavy part is GitHub API: listing files (paginated, 300 cap), posting annotations (50 per call),
+  posting comments (30 max).
+- CPU is dominated by regex over added lines only, so a 5000-line PR is roughly as expensive as a
+  500-line one with the same number of additions.

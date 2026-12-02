@@ -26,6 +26,7 @@ jobs:
   migrations:
     name: database migrations
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: production
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +44,7 @@ jobs:
     name: worker
     needs: migrations
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     steps:
       - uses: actions/checkout@v7
@@ -70,6 +72,7 @@ jobs:
     name: dashboard
     needs: worker
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     steps:
       - uses: actions/checkout@v7
@@ -99,6 +102,7 @@ jobs:
     needs: [worker, dashboard]
     if: vars.API_BASE_URL != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 

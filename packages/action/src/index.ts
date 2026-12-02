@@ -135,7 +135,7 @@ async function main(): Promise<void> {
       ...ref,
       commitId: pull.headSha,
       body: renderReviewBody({ score: value, conclusion: verdict, findings, notes, commands: false }),
-      comments: toReviewComments(findings),
+      comments: toReviewComments(findings, undefined, { commands: false }),
       files,
     });
   } catch (error) {
