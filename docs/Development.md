@@ -1,0 +1,136 @@
+# Development
+
+Node 22 (or 20), pnpm 9.15.9 — the version comes from `packageManager`, not from a workflow input.
+
+```bash
+git clone https://github.com/Jivaansh-Yadav/pr-doctor
+cd pr-doctor
+pnpm install
+pnpm check        # the same five steps CI runs
+```
+
+## Scripts
+
+| Command                        | What it does                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `pnpm check`                   | lint → typecheck → test → bench → build. The one command to run before pushing. |
+| `pnpm lint`                    | ESLint 9 with typescript-eslint                                                 |
+| `pnpm format` / `format:check` | Prettier                                                                        |
+| `pnpm typecheck`               | `tsc --noEmit` in every package, in parallel                                    |
+| `pnpm test`                    | Vitest, all workspaces, ~1 second                                               |
+| `pnpm test:watch`              | Vitest in watch mode                                                            |
+| `pnpm test:coverage`           | Vitest with coverage                                                            |
+| `pnpm bench`                   | the 23-case benchmark, rewrites `bench/RESULTS.md`                              |
+| `pnpm build`                   | dashboard, worker (dry run) and the Action bundle                               |
+| `pnpm dev`                     | dashboard on `http://localhost:3000` with the demo dataset                      |
+| `pnpm dev:worker`              | worker on `http://localhost:8787`, needs `apps/worker/.dev.vars`                |
+| `pnpm smoke`                   | check a deployed instance (`SMOKE_URL=…`)                                       |
+
+The dashboard needs no backend: with no `VITE_API_BASE` it renders `src/mock.ts`, which is how the
+design can be reviewed without deploying anything.
+
+## Tests
+
+211 tests across twelve files. The split follows the module boundaries:
+
+| File                        | Covers                                                                   |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `packages/core/test/m1..m5` | diff parsing, secrets, SQL/Supabase, dependencies, scoring and rendering |
+| `apps/worker/test/m7..m14`  | webhook decisions, commands, queue retries, review lifecycle, API        |
+| `packages/github/test/m6`   | Octokit wrappers against a fake client                                   |
+| `apps/dashboard/test`       | the dashboard with a mocked API                                          |
+
+Three rules that keep the suite fast and honest:
+
+1. **No network in tests.** The only `fetch` calls in `core` are inside `osv.ts` and `llm.ts`, and both
+   are constructor-injected. Tests pass stubs.
+2. **No sleeping.** Retries and timeouts are tested with a fake clock or by asserting the call count,
+   never with `setTimeout`.
+3. **Rendered output is asserted, not approximated.** `renderSummary` has a snapshot; the review body
+   is checked for the table, the ids and the footer. If a change alters what people see on GitHub, a
+   test says so.
+
+## The bundle
+
+`packages/action/dist/index.cjs` is committed because a GitHub Action cannot install dependencies at
+runtime. It is generated:
+
+```bash
+pnpm --filter @prdoctor/action build
+```
+
+CI fails if regenerating produces a diff:
+
+```yaml
+- run: pnpm build
+- run: git diff --exit-code -- packages/action/dist
+```
+
+Any change in `packages/core`, `packages/github` or `packages/action` therefore needs a rebuild and the
+regenerated bundle in the same commit. A dependency bump that changes the bundler output (esbuild
+`0.28` added more `/* @__PURE__ */` markers) shows up here, which is the guard working as intended.
+
+## CI
+
+| Job                                       | Steps                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| `lint · typecheck · test · bench · build` | install, lint, typecheck, test, bench, build, bundle drift check         |
+| `actionlint`                              | `raven-actions/actionlint` over `.github/workflows`                      |
+| `PR Doctor`                               | this repository reviewing its own pull requests with `./packages/action` |
+
+`concurrency` cancels superseded runs on the same ref. The whole pipeline is under two minutes on a
+cold runner.
+
+## Releasing
+
+[release-please](https://github.com/googleapis/release-please) reads conventional commits on `main`:
+
+| Prefix                         | Effect                                                |
+| ------------------------------ | ----------------------------------------------------- |
+| `feat:`                        | minor bump                                            |
+| `fix:`, `perf:`, `refactor:`   | patch bump                                            |
+| `docs:`, `test:`, `chore:`     | no release (still in the changelog only when visible) |
+| `feat!:` or `BREAKING CHANGE:` | major bump                                            |
+
+It keeps one open pull request titled `chore(main): release pr-doctor X.Y.Z`. Merging it writes
+`CHANGELOG.md`, bumps `package.json`, `apps/worker/wrangler.toml` and `packages/action/action.yml`, and
+creates tag `vX.Y.Z`.
+
+Two operational notes worth knowing before you rely on it:
+
+1. **Actions must be allowed to open pull requests.** Settings → Actions → General → _Workflow
+   permissions_ → allow GitHub Actions to create and approve pull requests. Without it the Release
+   workflow fails with `GitHub Actions is not permitted to create or approve pull requests`.
+2. **The bot's pull request needs approval before its workflows run.** A run created by
+   `github-actions[bot]` starts as `action_required`; approve it in the Actions tab (or via
+   `POST /repos/{owner}/{repo}/actions/runs/{id}/approve`) and CI and PR Doctor will run on it. This is
+   GitHub protecting you from a workflow that a workflow just wrote.
+
+## Dependencies
+
+`.github/dependabot.yml`: weekly, grouped. Development dependencies arrive as one pull request, minor
+and patch production updates as another, and **majors are ignored on purpose** — a major of a
+runtime-facing package is a decision, not an update.
+
+When a bump touches the bundler, expect a bundle diff and regenerate it in the same pull request. That
+is what PR #5 in this repository did for esbuild `0.28.2`.
+
+## Repository conventions
+
+- `main` is protected by review, not by force: PR Doctor runs on every pull request, including its
+  own.
+- Commit messages are conventional, because the changelog is generated.
+- `.prdoctor.yml` ignores benchmark cases and fixtures — they are fake credentials by design.
+- No file may contain a credential-shaped string. Use the `{{PLACEHOLDER}}` convention from
+  `bench/README.md`; GitHub push protection is the backstop, and it will block a push.
+
+## Working on a rule
+
+1. Reproduce it as a case in `bench/cases/` (or a unit test if it is a parsing detail).
+2. Change the analyzer.
+3. `pnpm test && pnpm bench` — the case now passes, and no clean case regressed.
+4. If the change is user-visible, update [Rules](Rules.md) and the README table.
+5. `pnpm build` to refresh the Action bundle if `core` changed.
+
+That order matters: the case is the specification, and it stops the next change from quietly undoing
+this one.

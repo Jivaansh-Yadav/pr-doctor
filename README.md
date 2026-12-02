@@ -7,6 +7,13 @@ review with inline comments, and a dashboard.
 Everything is computed from **added lines only**. No source code is stored, and nothing from the
 pull request reaches a model before secrets have been redacted.
 
+**Documentation:** [Quick Start](docs/Quick-Start.md) · [Rules](docs/Rules.md) ·
+[Configuration](docs/Configuration.md) · [GitHub Action](docs/GitHub-Action.md) ·
+[GitHub App](docs/GitHub-App.md) · [Architecture](docs/Architecture.md) ·
+[Deployment](docs/Deployment.md) · [Security Model](docs/Security-Model.md) ·
+[Benchmark](docs/Benchmark.md) · [Development](docs/Development.md) ·
+[Limits and FAQ](docs/Limits-and-FAQ.md)
+
 ```
 src/config.ts:12  critical  secrets/aws-access-key        AWS access key committed
 supabase/migrations/0003_orders.sql:1  high  supabase/rls-missing  Table without RLS
