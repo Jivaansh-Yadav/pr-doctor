@@ -1,0 +1,13 @@
+node_modules/
+dist/
+!packages/action/dist/
+!packages/action/dist/**
+coverage/
+*.tsbuildinfo
+.dev.vars
+.env
+.env.*
+!.env.example
+.wrangler/
+.DS_Store
+*.log

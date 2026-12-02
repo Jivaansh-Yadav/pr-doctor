@@ -1,0 +1,12 @@
+{
+  "name": "clean-test-fixture",
+  "suite": "clean",
+  "files": [
+    {
+      "path": "src/lib/token.test.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,4 @@\n+const token = \"test_placeholder_token\";\n+it(\"keeps the token\", () => {\n+  expect(token).toBeDefined();\n+});"
+    }
+  ],
+  "expect": []
+}

@@ -1,0 +1,12 @@
+{
+  "name": "clean-lockfile-update",
+  "suite": "clean",
+  "files": [
+    {
+      "path": "package-lock.json",
+      "status": "modified",
+      "patch": "@@ -120,3 +120,4 @@\n       \"node_modules/lodash\": {\n         \"version\": \"4.17.21\",\n+        \"resolved\": \"https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz\",\n         \"license\": \"MIT\""
+    }
+  ],
+  "expect": []
+}

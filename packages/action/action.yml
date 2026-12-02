@@ -1,0 +1,48 @@
+name: "PR Doctor"
+description: "Review a pull request diff for leaked secrets, unsafe Supabase/SQL, vulnerable dependencies and risky code."
+author: "PR Doctor"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  github-token:
+    description: "Token with `checks: write` and `pull-requests: write`."
+    required: true
+    default: ${{ github.token }}
+  fail-on:
+    description: "Fail the job on this severity or above: `critical`, `high` or `never`. Overrides .prdoctor.yml."
+    required: false
+    default: ""
+  ai-review:
+    description: "Run the AI review. Needs `llm-api-key`; ignored when it is empty."
+    required: false
+    default: "true"
+  llm-api-key:
+    description: "API key for an OpenAI-compatible chat completions endpoint."
+    required: false
+    default: ""
+  llm-model:
+    description: "Model name for the AI review."
+    required: false
+    default: "gpt-4o-mini"
+  llm-base-url:
+    description: "Base URL of the chat completions endpoint."
+    required: false
+    default: "https://api.openai.com/v1"
+  osv:
+    description: "Query OSV for dependency vulnerabilities."
+    required: false
+    default: "true"
+
+outputs:
+  score:
+    description: "Health score from 0 to 100."
+  conclusion:
+    description: "`success`, `neutral` or `failure`."
+  findings:
+    description: "Number of findings."
+
+runs:
+  using: "node20"
+  main: "dist/index.cjs"

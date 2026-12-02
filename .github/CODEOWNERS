@@ -1,0 +1,12 @@
+# Every change gets the maintainer's review. Add team slugs here as the project grows.
+*                       @Jivaansh-Yadav
+
+/packages/core/         @Jivaansh-Yadav
+/packages/github/       @Jivaansh-Yadav
+/apps/worker/           @Jivaansh-Yadav
+/apps/dashboard/        @Jivaansh-Yadav
+/supabase/migrations/   @Jivaansh-Yadav
+
+# Workflows, CODEOWNERS and the security rules deserve a second pair of eyes.
+/.github/               @Jivaansh-Yadav
+/packages/core/src/secret-rules.ts @Jivaansh-Yadav

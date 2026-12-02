@@ -1,0 +1,256 @@
+# PR Doctor
+
+Security review for pull request diffs. It reads the added lines of a pull request and reports
+leaked secrets, unsafe Supabase/SQL, vulnerable dependencies and risky code, as a check run, a
+review with inline comments, and a dashboard.
+
+Everything is computed from **added lines only**. No source code is stored, and nothing from the
+pull request reaches a model before secrets have been redacted.
+
+```
+src/config.ts:12  critical  secrets/aws-access-key        AWS access key committed
+supabase/migrations/0003_orders.sql:1  high  supabase/rls-missing  Table without RLS
+package.json:14   high     deps/osv                        axios@1.6.0 has 1 advisory
+```
+
+## Two ways to run it
+
+| | GitHub App | GitHub Action |
+|---|---|---|
+| Install | Hosted worker + webhook | One workflow file |
+| Needs | GitHub App credentials, a queue, optional database | Nothing but a token |
+| Slash commands | Yes | No |
+| Dashboard | Yes | No |
+| Retries and dedupe | Yes | Workflow-level |
+
+Use the App for a whole organisation, the Action for a single repository or a quick trial. Both run
+exactly the same engine from `@prdoctor/core`.
+
+### Action
+
+```yaml
+name: PR Doctor
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Jivaansh-Yadav/pr-doctor/packages/action@main
+        with:
+          ai-review: "false"
+```
+
+| Input | Default | Meaning |
+|---|---|---|
+| `github-token` | `${{ github.token }}` | Needs `checks: write` and `pull-requests: write`. |
+| `fail-on` | from `.prdoctor.yml` | `critical`, `high` or `never`. Overrides the config file. |
+| `ai-review` | `true` | Adds the model pass. Ignored without `llm-api-key`. |
+| `llm-api-key` | empty | Any OpenAI-compatible chat completions endpoint. |
+| `llm-model` | `gpt-4o-mini` | Model name. |
+| `llm-base-url` | `https://api.openai.com/v1` | Point it at your own gateway if you have one. |
+| `osv` | `true` | Query OSV for dependency advisories. |
+
+Outputs: `score` (0–100), `conclusion` (`success` / `neutral` / `failure`), `findings` (count).
+
+Pull requests opened from a fork receive a read-only `GITHUB_TOKEN`, so the check run and the review
+comment cannot be posted. Use the App, or a GitHub App installation token, for those.
+
+### App
+
+```bash
+pnpm install
+cd apps/worker
+wrangler kv namespace create DEDUPE       # paste the id into wrangler.toml
+wrangler queues create prdoctor-review
+wrangler queues create prdoctor-review-dlq
+wrangler secret put GITHUB_APP_ID
+wrangler secret put GITHUB_PRIVATE_KEY    # the .pem, newlines included
+wrangler secret put GITHUB_WEBHOOK_SECRET
+wrangler secret put LLM_API_KEY           # optional
+wrangler secret put SUPABASE_URL          # optional, enables the dashboard
+wrangler secret put SUPABASE_SERVICE_KEY
+wrangler deploy
+```
+
+Point the GitHub App's webhook at `https://<worker>/webhook` and subscribe to
+*Pull request*, *Issue comment* and *Ping*. Repository permissions: **Contents: read**,
+**Pull requests: write**, **Checks: write**, **Metadata: read**. No other permission is requested.
+
+## What it finds
+
+| Rule | Severity | Fires on |
+|---|---|---|
+| `secrets/aws-access-key` | critical | `AKIA…` access key IDs in an added line |
+| `secrets/github-token` | critical | `ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_` tokens |
+| `secrets/private-key` | critical | `-----BEGIN … PRIVATE KEY-----` blocks |
+| `secrets/slack-token` | critical | `xox[baprs]-…` tokens |
+| `secrets/stripe-live-key` | critical | `sk_live_…` keys |
+| `secrets/google-api-key` | critical | `AIza…` keys |
+| `secrets/supabase-secret-key` | critical | `sb_secret_…` keys |
+| `secrets/supabase-service-role` | critical | A JWT whose `role` claim is `service_role` |
+| `secrets/db-url-with-password` | high | `postgres://user:password@host` and friends |
+| `secrets/jwt-in-secret-variable` | high | A JWT assigned to a secret-named variable |
+| `secrets/high-entropy` | high | A random-looking string assigned to a secret-named variable |
+| `supabase/rls-missing` | critical | `create table public.…` with no `enable row level security` |
+| `supabase/policy-open` | high | A policy that `using (true)` can satisfy |
+| `supabase/anon-grant` | high | `grant insert/update/delete … to anon` |
+| `supabase/public-bucket` | medium | A storage bucket created with `public = true` |
+| `supabase/service-key-client` | critical | A service key inside browser code |
+| `deps/osv` | per advisory | An added dependency version with a known advisory |
+| `ai/*` | high | A risky pattern the model found **and** the diff confirms |
+
+Placeholders (`your_key_here`, `xxxxxxxx`, `changeme`, `<token>`) and Markdown examples are skipped.
+For a URL, only the password decides — `db.example.com` is an ordinary host.
+
+## Configuration
+
+`.prdoctor.yml` in the repository root, read from the **base** ref of the pull request, so a pull
+request cannot relax its own rules. Every problem degrades to a default and is reported as a note in
+the check summary.
+
+```yaml
+version: 1
+failOn: critical            # critical | high | never
+ignorePaths:
+  - "bench/cases/**"
+rules:
+  secrets:
+    enabled: true
+  supabaseRls:
+    enabled: true
+    publicTables: []        # extra table names to treat as public
+  dependencies:
+    enabled: true
+    minSeverity: high       # critical | high | medium | low
+  aiReview:
+    enabled: true
+    maxFiles: 15            # riskiest files first
+```
+
+## Slash commands
+
+Comment on a pull request (author must have write access):
+
+```
+/prdoctor rerun            re-review the current head commit
+/prdoctor explain <id>     explain one finding, with the fix
+/prdoctor ignore <id>      dismiss a finding for this pull request
+/prdoctor help             list the commands
+```
+
+## Score and conclusion
+
+`score = 100 − Σ weight`, floored at zero, with weights `critical 25`, `high 10`, `medium 3`,
+`low 1`. The conclusion follows `failOn`: a finding at or above the threshold is `failure`, any
+other finding is `neutral`, nothing is `success`.
+
+## How it works
+
+```
+GitHub webhook ─► verify HMAC ─► dedupe by delivery id ─► queue
+                                                            │
+                              ┌─────────────────────────────┘
+                              ▼
+                    read PR + files (added lines only)
+                              │
+        ┌───────────┬─────────┴────────┬──────────────┐
+        ▼           ▼                  ▼              ▼
+     secrets     supabase           deps(osv)     ai(redacted)
+        └───────────┴─────────┬────────┴──────────────┘
+                              ▼
+                   score + conclusion + summary
+                              │
+                  ┌───────────┴───────────┐
+                  ▼                       ▼
+            check run (≤50           review with inline
+            annotations/call)        comments + metadata
+```
+
+The dependency direction is one-way: `apps/*` and `packages/action` → `packages/github` →
+`packages/core`. `core` has no network and no I/O, which is why every rule is testable in
+milliseconds.
+
+## Benchmark
+
+`pnpm bench` runs 23 hand-written pull request diffs — 6 secrets, 6 Supabase, 3 dependency, 2 AI and
+6 clean cases — and fails when recall drops below 85%, precision below 90%, or any clean case
+produces a finding.
+
+```
+suite     cases  tp   fp   fn   clean
+ai        2      2    0    0    0
+clean     6      0    0    0    0
+deps      3      3    0    0    0
+secrets   6      6    0    0    0
+supabase  6      6    0    0    0
+all       23     17   0    0    0
+
+precision 100.0%  recall 100.0%
+```
+
+`bench/RESULTS.md` is rewritten on every run, so the committed numbers are the last real ones.
+A benchmark case is a JSON file with a diff and the findings it must produce; adding one is the
+cheapest way to prove a new rule works.
+
+## Limits
+
+- **Added lines only.** Deleted and untouched code is never inspected, so a secret that already
+  exists in the repository is not reported again.
+- **300 files per pull request.** Beyond that the review is truncated and says so.
+- **AI review:** 12k characters per file, 60k total, 15 files (`maxFiles`), 30 s timeout, one retry
+  on unparsable output. Any failure is a note, not an error.
+- **Check runs** hold at most 50 annotations per call; larger sets are chunked, and anything past
+  GitHub's per-run ceiling is folded into the summary.
+- **Not a scanner.** No data-flow analysis, no cross-file reasoning, no taint tracking. It finds
+  patterns that are wrong on their own line, plus a model pass that is verified line by line.
+- **No baseline suppression** beyond `/prdoctor ignore`, which is per pull request.
+
+## Security model
+
+1. The webhook HMAC is verified before the body is parsed.
+2. Deliveries are deduplicated by `X-GitHub-Delivery`, so a retry never posts twice.
+3. No source code, diff text or line content is stored — only metadata (rule, severity, path, line).
+4. Secrets are redacted before anything is sent to a model.
+5. Pull request content is untrusted data: the prompt says so, and the model's output is verified
+   against the real diff before it is published.
+6. Configuration comes from the base ref, never from the pull request head.
+7. The App requests the smallest permission set that lets it publish a check and a review.
+8. Slash commands require write access on the repository.
+9. Both tables have RLS enabled with no policy for `anon` or `authenticated`; the dashboard reads
+   through the worker with the service key.
+10. No secret is committed. `.dev.vars` is git-ignored and `.dev.vars.example` lists the names only.
+
+Found a vulnerability? Open a private advisory rather than an issue.
+
+## Development
+
+```bash
+pnpm install
+pnpm check        # lint · typecheck · test · bench · build
+pnpm dev          # dashboard on http://localhost:3000
+pnpm dev:worker   # worker on http://localhost:8787 (needs .dev.vars)
+pnpm bench        # rewrite bench/RESULTS.md
+pnpm smoke        # check a deployed instance (SMOKE_URL=…)
+```
+
+```
+packages/core      rules, diff parsing, scoring, renderers — no I/O
+packages/github    Octokit wrappers: pulls, checks, reviews, permissions
+packages/action    the GitHub Action entry point + esbuild bundle
+apps/worker        Hono app, webhook, queue consumer, public API
+apps/dashboard     React + Vite dashboard
+bench/             the benchmark cases and the runner
+supabase/          migrations
+```
+
+The dashboard ships with a bundled demo dataset: with no `SUPABASE_URL` it renders an example
+repository instead of an empty page, and the query string is what selects which repository to show.
+
+## License
+
+MIT

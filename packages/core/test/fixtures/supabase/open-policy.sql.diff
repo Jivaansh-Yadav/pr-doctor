@@ -1,0 +1,6 @@
+@@ -0,0 +1,6 @@
++create table if not exists documents (
++  id uuid primary key
++);
++alter table documents enable row level security;
++create policy "anyone can read" on documents for select using (true);

@@ -1,0 +1,12 @@
+{
+  "name": "clean-workflow-step",
+  "suite": "clean",
+  "files": [
+    {
+      "path": ".github/workflows/test.yml",
+      "status": "modified",
+      "patch": "@@ -3,3 +3,4 @@\n     steps:\n       - uses: actions/checkout@v4\n+      - run: pnpm test --filter @acme/core"
+    }
+  ],
+  "expect": []
+}

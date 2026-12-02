@@ -1,0 +1,32 @@
+# Dogfooding: PR Doctor reviews its own pull requests with the action in this repository.
+# The bundle in packages/action/dist is committed, so no build step is needed here.
+name: PR Doctor
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+concurrency:
+  group: prdoctor-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: security review
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pull requests from forks get a read-only GITHUB_TOKEN, so the check run and the review
+      # comment cannot be posted. Point this at a GitHub App installation instead.
+      - uses: ./packages/action
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          ai-review: "false"
+          fail-on: critical

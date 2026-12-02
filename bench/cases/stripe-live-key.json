@@ -1,0 +1,18 @@
+{
+  "name": "stripe-live-key",
+  "suite": "secrets",
+  "files": [
+    {
+      "path": "src/billing.ts",
+      "status": "modified",
+      "patch": "@@ -1 +1,2 @@\n export const publishable = \"pk_test_51H8xQ2\";\n+export const secret = \"{{STRIPE_LIVE_KEY}}\";"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "secrets/stripe-live-key",
+      "path": "src/billing.ts",
+      "line": 2
+    }
+  ]
+}

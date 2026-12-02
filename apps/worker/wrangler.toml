@@ -1,0 +1,46 @@
+name = "prdoctor-worker"
+main = "src/index.ts"
+compatibility_date = "2024-12-05"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# Delivery-id dedupe and command rate limits. Create with:
+#   wrangler kv namespace create DEDUPE
+[[kv_namespaces]]
+binding = "DEDUPE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# One review per message. Retries are bounded, then the message goes to the dead-letter queue.
+[[queues.producers]]
+binding = "REVIEW_QUEUE"
+queue = "prdoctor-review"
+
+[[queues.consumers]]
+queue = "prdoctor-review"
+max_batch_size = 3
+max_batch_timeout = 10
+max_retries = 3
+dead_letter_queue = "prdoctor-review-dlq"
+
+[observability]
+enabled = true
+
+# Optional, off by default: create the dataset first, then uncomment. Reviews write one data point
+# each (outcome, conclusion, score, findings, duration) from src/metrics.ts.
+#   wrangler analytics-engine dataset create prdoctor_reviews
+# [[analytics_engine_datasets]]
+# binding = "ANALYTICS"
+# dataset = "prdoctor_reviews"
+
+[vars]
+ENVIRONMENT = "development"
+DASHBOARD_ORIGIN = "http://localhost:3000"
+LLM_MODEL = "gpt-4o-mini"
+
+# Secrets, never committed:
+#   wrangler secret put GITHUB_APP_ID
+#   wrangler secret put GITHUB_PRIVATE_KEY
+#   wrangler secret put GITHUB_WEBHOOK_SECRET
+#   wrangler secret put LLM_API_KEY          (optional: enables the AI review)
+#   wrangler secret put SUPABASE_URL         (optional: enables the dashboard)
+#   wrangler secret put SUPABASE_SERVICE_KEY
