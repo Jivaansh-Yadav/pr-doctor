@@ -115,6 +115,7 @@ async function main(): Promise<void> {
     failOn: config.failOn,
     conclusion: verdict,
     stats: { filesReviewed: files.length, filesTotal: files.length, notes },
+    commands: false,
   });
 
   await publishCheck(client, {
@@ -133,7 +134,7 @@ async function main(): Promise<void> {
     await publishReview(client, {
       ...ref,
       commitId: pull.headSha,
-      body: renderReviewBody({ score: value, conclusion: verdict, findings, notes }),
+      body: renderReviewBody({ score: value, conclusion: verdict, findings, notes, commands: false }),
       comments: toReviewComments(findings),
       files,
     });

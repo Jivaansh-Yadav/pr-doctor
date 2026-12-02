@@ -29,6 +29,8 @@ export interface SummaryInput {
   conclusion: Conclusion;
   stats?: ReviewStats;
   maxFindings?: number;
+  /** False when rendering from the action, where the /prdoctor App commands are unavailable. */
+  commands?: boolean;
 }
 
 function findingsSection(findings: readonly Finding[], max: number): string[] {
@@ -86,8 +88,10 @@ export function renderSummary(input: SummaryInput): string {
   lines.push(
     "",
     "---",
-    `<sub>Analyzed added lines only · \`failOn: ${input.failOn}\` · ` +
-      "ignore a finding with `/prdoctor ignore <id>` · rerun with `/prdoctor rerun`</sub>",
+    input.commands === false
+      ? `<sub>Analyzed added lines only · \`failOn: ${input.failOn}\`</sub>`
+      : `<sub>Analyzed added lines only · \`failOn: ${input.failOn}\` · ` +
+        "ignore a finding with `/prdoctor ignore <id>` · rerun with `/prdoctor rerun`</sub>",
   );
 
   return truncate(lines.join("\n"), MAX_SUMMARY);
@@ -190,6 +194,8 @@ export interface ReviewBodyInput {
   findings: readonly Finding[];
   notes: readonly string[];
   maxFindings?: number;
+  /** False when rendering from the action, where the /prdoctor App commands are unavailable. */
+  commands?: boolean;
 }
 
 /**
@@ -229,7 +235,9 @@ export function renderReviewBody(input: ReviewBodyInput): string {
 
   lines.push(
     "",
-    "<sub>PR Doctor reviews added lines only. `/prdoctor rerun`, `/prdoctor explain <id>` and `/prdoctor ignore <id>` are available to maintainers.</sub>",
+    input.commands === false
+      ? "<sub>PR Doctor reviews the lines this pull request adds. Open the `PR Doctor` check for the full report and fixes.</sub>"
+      : "<sub>PR Doctor reviews added lines only. `/prdoctor rerun`, `/prdoctor explain <id>` and `/prdoctor ignore <id>` are available to maintainers.</sub>",
   );
   return lines.join("\n");
 }
