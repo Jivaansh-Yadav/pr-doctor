@@ -79,7 +79,7 @@ export function renderSummary(input: SummaryInput): string {
 
   lines.push(...findingsSection(findings, maxFindings));
 
-  const notes = [...input.notes, ...(input.stats?.notes ?? [])];
+  const notes = [...new Set([...input.notes, ...(input.stats?.notes ?? [])])];
   if (notes.length > 0) {
     lines.push("", "### Notes", "");
     for (const note of notes) lines.push(`- ${note}`);

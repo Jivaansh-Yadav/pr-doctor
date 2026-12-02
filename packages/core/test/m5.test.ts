@@ -268,6 +268,18 @@ describe("renderSummary", () => {
     expect(summary).toContain("AI review skipped");
   });
 
+  it("does not repeat a note passed both on its own and through the stats", () => {
+    const summary = renderSummary({
+      score: 100,
+      findings: [],
+      notes: ["AI review skipped: no API key"],
+      failOn: "critical",
+      conclusion: "success",
+      stats: { filesReviewed: 4, filesTotal: 4, notes: ["AI review skipped: no API key"] },
+    });
+    expect(summary.split("AI review skipped: no API key")).toHaveLength(2);
+  });
+
   it("summarizes the rest when there are many findings", () => {
     const summary = renderSummary({
       score: 0,

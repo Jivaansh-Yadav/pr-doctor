@@ -102,7 +102,7 @@ async function readPrevious(
   return { commentIds, reviewIds };
 }
 
-/** Delete our previous inline comments and dismiss our previous reviews. */
+/** Delete our previous inline comments and retire our previous reviews. */
 async function cleanupStale(
   client: GhClient,
   args: PullRef & { marker: string },
@@ -123,19 +123,18 @@ async function cleanupStale(
 
   for (const reviewId of previous.reviewIds) {
     try {
-      await client.request(
-        "PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals",
-        {
-          owner: args.owner,
-          repo: args.repo,
-          pull_number: args.pullNumber,
-          review_id: reviewId,
-          message: "Superseded by a newer PR Doctor review.",
-          event: "DISMISS",
-        },
-      );
+      // GitHub refuses to dismiss a review posted with event COMMENT, which is how every PR Doctor
+      // review is posted (422). Rewriting the body retires the old verdict instead of leaving a
+      // stale score and stale findings on the pull request forever.
+      await client.request("PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}", {
+        owner: args.owner,
+        repo: args.repo,
+        pull_number: args.pullNumber,
+        review_id: reviewId,
+        body: `${args.marker}\n## PR Doctor — superseded\n\nA newer PR Doctor review replaces this one.`,
+      });
     } catch {
-      notes.push("Could not dismiss an earlier review.");
+      notes.push("Could not supersede an earlier review.");
     }
   }
 }
