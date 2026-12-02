@@ -20,6 +20,7 @@ import { createStore, type Store } from "./store.js";
 import { verifySignature } from "./verify.js";
 import { decide } from "./webhook.js";
 
+// x-release-please-version
 const VERSION = "0.1.0";
 const DELIVERY_TTL_SECONDS = 24 * 60 * 60;
 
