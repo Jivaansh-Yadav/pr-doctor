@@ -265,6 +265,41 @@ describe("publishReview", () => {
     expect(result.notes[0]).toContain("Could not read earlier reviews");
   });
 
+  it("does not stack an identical passing review on top of an earlier one", async () => {
+    const client = fakeGh((route) => {
+      if (route === "GET /repos/{owner}/{repo}/pulls/{pull_number}/comments") return { data: [] };
+      if (route === "GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews") {
+        return { data: [{ id: 20, body: "<!-- pr-doctor -->\n## PR Doctor — 100/100 · passed", state: "COMMENTED" }] };
+      }
+      return { data: {} };
+    });
+
+    const result = await publishReview(client, { ...ref, commitId: "sha", body: "summary", comments: [], files });
+
+    expect(client.calls.filter((call) => call.route.startsWith("POST "))).toEqual([]);
+    expect(client.calls.filter((call) => call.route.includes("dismissals"))).toEqual([]);
+    expect(result.posted).toBe(0);
+    expect(result.notes[0]).toContain("earlier passing review");
+  });
+
+  it("still posts when the earlier review had inline comments to clear", async () => {
+    const client = fakeGh((route) => {
+      if (route === "GET /repos/{owner}/{repo}/pulls/{pull_number}/comments") {
+        return { data: [{ id: 7, body: "<!-- pr-doctor --> fixed finding" }] };
+      }
+      if (route === "GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews") {
+        return { data: [{ id: 21, body: "<!-- pr-doctor --> old", state: "COMMENTED" }] };
+      }
+      return { data: {} };
+    });
+
+    const result = await publishReview(client, { ...ref, commitId: "sha", body: "summary", comments: [], files });
+
+    expect(client.calls.filter((call) => call.route.includes("dismissals")).map((call) => call.params?.review_id)).toEqual([21]);
+    expect(client.calls.filter((call) => call.route.startsWith("POST "))).toHaveLength(1);
+    expect(result.posted).toBe(0);
+  });
+
   it("posts a plain issue comment for slash commands", async () => {
     const client = fakeGh(() => ({ status: 201 }));
     expect(await postIssueComment(client, { ...ref, body: "hello" })).toBe(true);

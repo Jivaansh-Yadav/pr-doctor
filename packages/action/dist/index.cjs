@@ -41042,7 +41042,7 @@ function addedLines(files) {
   }
   return map;
 }
-async function cleanupStale(client, args, notes) {
+async function readPrevious(client, args) {
   const comments = await client.request("GET /repos/{owner}/{repo}/pulls/{pull_number}/comments", {
     owner: args.owner,
     repo: args.repo,
@@ -41050,18 +41050,11 @@ async function cleanupStale(client, args, notes) {
     per_page: PER_PAGE2
   });
   if (comments.status >= 400) throw new Error(`listing review comments failed (${comments.status})`);
+  const commentIds = [];
   for (const entry of Array.isArray(comments.data) ? comments.data : []) {
     const comment = entry;
     if (typeof comment.id !== "number" || !comment.body?.includes(args.marker)) continue;
-    try {
-      await client.request("DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}", {
-        owner: args.owner,
-        repo: args.repo,
-        comment_id: comment.id
-      });
-    } catch {
-      notes.push("Could not remove an earlier inline comment.");
-    }
+    commentIds.push(comment.id);
   }
   const reviews = await client.request("GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
     owner: args.owner,
@@ -41070,11 +41063,29 @@ async function cleanupStale(client, args, notes) {
     per_page: PER_PAGE2
   });
   if (reviews.status >= 400) throw new Error(`listing reviews failed (${reviews.status})`);
+  const reviewIds = [];
   for (const entry of Array.isArray(reviews.data) ? reviews.data : []) {
     const review = entry;
     if (typeof review.id !== "number") continue;
     if (!review.body?.includes(args.marker)) continue;
     if (review.state === "DISMISSED" || review.state === "PENDING") continue;
+    reviewIds.push(review.id);
+  }
+  return { commentIds, reviewIds };
+}
+async function cleanupStale(client, args, previous, notes) {
+  for (const commentId of previous.commentIds) {
+    try {
+      await client.request("DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}", {
+        owner: args.owner,
+        repo: args.repo,
+        comment_id: commentId
+      });
+    } catch {
+      notes.push("Could not remove an earlier inline comment.");
+    }
+  }
+  for (const reviewId of previous.reviewIds) {
     try {
       await client.request(
         "PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals",
@@ -41082,7 +41093,7 @@ async function cleanupStale(client, args, notes) {
           owner: args.owner,
           repo: args.repo,
           pull_number: args.pullNumber,
-          review_id: review.id,
+          review_id: reviewId,
           message: "Superseded by a newer PR Doctor review.",
           event: "DISMISS"
         }
@@ -41095,14 +41106,22 @@ async function cleanupStale(client, args, notes) {
 async function publishReview(client, input) {
   const notes = [];
   const marker = input.marker ?? DEFAULT_MARKER;
-  try {
-    await cleanupStale(client, { ...input, marker }, notes);
-  } catch {
-    notes.push("Could not read earlier reviews; continuing with a fresh review.");
-  }
   const anchorable = addedLines(input.files);
   const inline = input.files ? input.comments.filter((comment) => anchorable.get(comment.path)?.has(comment.line) === true) : input.comments;
   const folded = input.comments.filter((comment) => !inline.includes(comment));
+  let previous;
+  try {
+    previous = await readPrevious(client, { ...input, marker });
+  } catch {
+    notes.push("Could not read earlier reviews; continuing with a fresh review.");
+  }
+  if (previous && previous.commentIds.length === 0 && previous.reviewIds.length > 0 && input.comments.length === 0) {
+    notes.push("Nothing to fix, and the earlier passing review still covers this pull request.");
+    return { posted: 0, foldedIntoBody: 0, notes };
+  }
+  if (previous) {
+    await cleanupStale(client, { ...input, marker }, previous, notes);
+  }
   let body = input.body.includes(marker) ? input.body : `${marker}
 ${input.body}`;
   if (folded.length > 0) {
