@@ -1,7 +1,9 @@
 /**
  * Review comments with hygiene: comments from earlier runs are removed before the new review is
  * posted, so a PR does not accumulate a pile of stale suggestions. Comments that cannot be anchored
- * to the diff (GitHub 422s the whole review otherwise) are folded into the review body.
+ * to the diff (GitHub 422s the whole review otherwise) are folded into the review body. A pull
+ * request that stays clean does not collect one identical review per push: the earlier passing
+ * review stands and the check run carries the verdict.
  */
 
 import type { ReviewComment, DiffFile } from "@prdoctor/core";
@@ -53,12 +55,16 @@ function addedLines(files: readonly DiffFile[] | undefined): Map<string, Set<num
   return map;
 }
 
-/** Delete our previous inline comments and dismiss our previous reviews. */
-async function cleanupStale(
+interface PreviousArtifacts {
+  commentIds: number[];
+  reviewIds: number[];
+}
+
+/** List the inline comments and reviews we left on the pull request in earlier runs. */
+async function readPrevious(
   client: GhClient,
   args: PullRef & { marker: string },
-  notes: string[],
-): Promise<void> {
+): Promise<PreviousArtifacts> {
   const comments = await client.request<unknown[]>("GET /repos/{owner}/{repo}/pulls/{pull_number}/comments", {
     owner: args.owner,
     repo: args.repo,
@@ -68,18 +74,11 @@ async function cleanupStale(
 
   if (comments.status >= 400) throw new Error(`listing review comments failed (${comments.status})`);
 
+  const commentIds: number[] = [];
   for (const entry of Array.isArray(comments.data) ? comments.data : []) {
     const comment = entry as ReviewCommentPayload;
     if (typeof comment.id !== "number" || !comment.body?.includes(args.marker)) continue;
-    try {
-      await client.request("DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}", {
-        owner: args.owner,
-        repo: args.repo,
-        comment_id: comment.id,
-      });
-    } catch {
-      notes.push("Could not remove an earlier inline comment.");
-    }
+    commentIds.push(comment.id);
   }
 
   const reviews = await client.request<unknown[]>("GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
@@ -91,11 +90,38 @@ async function cleanupStale(
 
   if (reviews.status >= 400) throw new Error(`listing reviews failed (${reviews.status})`);
 
+  const reviewIds: number[] = [];
   for (const entry of Array.isArray(reviews.data) ? reviews.data : []) {
     const review = entry as ReviewPayload;
     if (typeof review.id !== "number") continue;
     if (!review.body?.includes(args.marker)) continue;
     if (review.state === "DISMISSED" || review.state === "PENDING") continue;
+    reviewIds.push(review.id);
+  }
+
+  return { commentIds, reviewIds };
+}
+
+/** Delete our previous inline comments and dismiss our previous reviews. */
+async function cleanupStale(
+  client: GhClient,
+  args: PullRef & { marker: string },
+  previous: PreviousArtifacts,
+  notes: string[],
+): Promise<void> {
+  for (const commentId of previous.commentIds) {
+    try {
+      await client.request("DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}", {
+        owner: args.owner,
+        repo: args.repo,
+        comment_id: commentId,
+      });
+    } catch {
+      notes.push("Could not remove an earlier inline comment.");
+    }
+  }
+
+  for (const reviewId of previous.reviewIds) {
     try {
       await client.request(
         "PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals",
@@ -103,7 +129,7 @@ async function cleanupStale(
           owner: args.owner,
           repo: args.repo,
           pull_number: args.pullNumber,
-          review_id: review.id,
+          review_id: reviewId,
           message: "Superseded by a newer PR Doctor review.",
           event: "DISMISS",
         },
@@ -121,17 +147,29 @@ export async function publishReview(
   const notes: string[] = [];
   const marker = input.marker ?? DEFAULT_MARKER;
 
-  try {
-    await cleanupStale(client, { ...input, marker }, notes);
-  } catch {
-    notes.push("Could not read earlier reviews; continuing with a fresh review.");
-  }
-
   const anchorable = addedLines(input.files);
   const inline = input.files
     ? input.comments.filter((comment) => anchorable.get(comment.path)?.has(comment.line) === true)
     : input.comments;
   const folded = input.comments.filter((comment) => !inline.includes(comment));
+
+  let previous: PreviousArtifacts | undefined;
+  try {
+    previous = await readPrevious(client, { ...input, marker });
+  } catch {
+    notes.push("Could not read earlier reviews; continuing with a fresh review.");
+  }
+
+  // Nothing to point at and the earlier review already says so: a second identical review would
+  // only add timeline noise, so the check run stays the single source of truth for the verdict.
+  if (previous && previous.commentIds.length === 0 && previous.reviewIds.length > 0 && input.comments.length === 0) {
+    notes.push("Nothing to fix, and the earlier passing review still covers this pull request.");
+    return { posted: 0, foldedIntoBody: 0, notes };
+  }
+
+  if (previous) {
+    await cleanupStale(client, { ...input, marker }, previous, notes);
+  }
 
   let body = input.body.includes(marker) ? input.body : `${marker}\n${input.body}`;
   if (folded.length > 0) {
