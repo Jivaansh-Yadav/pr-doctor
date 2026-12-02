@@ -19,6 +19,10 @@ if (!(await verifySignature(secret, rawBody, header)))
 An unauthenticated caller cannot make the worker do work, cannot make it post a comment, and cannot
 use the error messages to probe what a valid payload looks like.
 
+One exception, on purpose: the size check runs before the signature check, so a body over 10 MB is
+rejected with a 413 without being buffered or parsed. The alternative — signing a 100 MB POST first —
+is an out-of-memory bug waiting to happen. Nothing about the payload is echoed back.
+
 ## 2. A delivery is processed once
 
 `X-GitHub-Delivery` is written to KV. A redelivery — GitHub retries failed deliveries — is dropped

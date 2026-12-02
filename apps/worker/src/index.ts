@@ -22,6 +22,8 @@ import { decide } from "./webhook.js";
 
 const VERSION = "0.2.5"; // x-release-please-version
 const DELIVERY_TTL_SECONDS = 24 * 60 * 60;
+/** GitHub's largest pull_request payloads are a few hundred KB; anything far past that is abuse. */
+const MAX_WEBHOOK_BYTES = 10 * 1024 * 1024;
 
 export interface AppDeps {
   /** Installation-scoped client. Injected so the webhook can be tested without a GitHub App. */
@@ -56,7 +58,20 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
   app.get("/healthz", (c) => c.json({ ok: true, version: VERSION }));
 
   app.post("/webhook", async (c) => {
+    // Refuse a huge body before it is buffered: this endpoint is public and unauthenticated until
+    // the signature is checked, so the size check has to come first.
+    const declared = Number(c.req.header("content-length") ?? Number.NaN);
+    if (Number.isFinite(declared) && declared > MAX_WEBHOOK_BYTES) {
+      log("warn", "rejected webhook", { reason: "too large", bytes: declared });
+      return c.json({ error: "payload too large" }, 413);
+    }
+
     const raw = await c.req.text();
+    if (raw.length > MAX_WEBHOOK_BYTES) {
+      log("warn", "rejected webhook", { reason: "too large", bytes: raw.length });
+      return c.json({ error: "payload too large" }, 413);
+    }
+
     const secret = c.env.GITHUB_WEBHOOK_SECRET ?? "";
     const signature = c.req.header("x-hub-signature-256") ?? null;
 
