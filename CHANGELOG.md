@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.0...v0.2.1) (2026-12-02)
+
+
+### Fixes
+
+* **reviews:** stop stacking identical passing reviews on every push ([#9](https://github.com/Jivaansh-Yadav/pr-doctor/issues/9)) ([6de08d6](https://github.com/Jivaansh-Yadav/pr-doctor/commit/6de08d619ecc64310e1f211fc4f6c0ffb3ff040b))
+
 ## [0.2.0](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
