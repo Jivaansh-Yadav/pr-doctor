@@ -122,6 +122,13 @@ the full report lives (annotations, notes, the configuration that was used). The
 author reads in the conversation, with inline comments where the fix is one line. Writing both from
 the same `Finding[]` keeps them from disagreeing.
 
+A pull request keeps exactly one live review. Inline comments from the previous run are deleted, and
+the previous review body is rewritten to "superseded". Dismissing it is not an option: GitHub only
+dismisses reviews in the `APPROVED` or `CHANGES_REQUESTED` state, and PR Doctor always posts
+`COMMENT`, so the dismissal endpoint answers `422` every time. A push that finds nothing to fix and
+follows an already passing review posts nothing at all — otherwise a clean pull request collects one
+identical review per push.
+
 ## Scaling notes
 
 - One review = one diff + four analyzers + at most `n` OSV calls (`n` = changed dependencies, each

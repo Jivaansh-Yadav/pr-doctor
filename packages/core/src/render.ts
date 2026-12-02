@@ -33,6 +33,10 @@ export interface SummaryInput {
   commands?: boolean;
 }
 
+function blankLine(lines: string[]): void {
+  if (lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
+}
+
 function findingsSection(findings: readonly Finding[], max: number): string[] {
   if (findings.length === 0) return [];
   const shown = findings.slice(0, max);
@@ -81,12 +85,13 @@ export function renderSummary(input: SummaryInput): string {
 
   const notes = [...new Set([...input.notes, ...(input.stats?.notes ?? [])])];
   if (notes.length > 0) {
-    lines.push("", "### Notes", "");
+    blankLine(lines);
+    lines.push("### Notes", "");
     for (const note of notes) lines.push(`- ${note}`);
   }
 
+  blankLine(lines);
   lines.push(
-    "",
     "---",
     input.commands === false
       ? `<sub>Analyzed added lines only · \`failOn: ${input.failOn}\`</sub>`
