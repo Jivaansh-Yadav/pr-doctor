@@ -97,23 +97,26 @@ bumps `package.json` and the worker's reported version (`apps/worker/src/index.t
 `x-release-please-version` marker), and creates tag `vX.Y.Z` — `include-component-in-tag: false`
 keeps the tag free of the package-name prefix, so `uses: …/packages/action@v1.2.3` is the pin.
 
-The `Major tag` workflow (`.github/workflows/major-tag.yml`) force-moves `v1` onto the newest release.
-`v1` is what the documentation tells consumers to write; the workflow is what keeps it from rotting at
-whatever release it was created for.
+### The `v1` tag
 
-Its trigger is the *Release workflow finishing*, not `release: published`, and that is not a detail.
-release-please publishes the release with `GITHUB_TOKEN`, and GitHub refuses to start a workflow from
-an event that token caused — a `release` trigger compiles, looks right, and never fires. `workflow_run`
-is an Actions-internal event, so it does fire. The job then reads the newest `vX.Y.Z` tag itself, skips
-pre-releases, and exits early when `v1` already points there. Run it manually with a `tag` input to
-repair the pointer without publishing a release.
+`v1` is what the documentation tells consumers to write, and it has to keep moving or the docs are
+advertising a pin that ships old code. Moving it is a maintainer step, not a workflow — `pnpm tag:major`
+after the release pull request merges (or `pnpm tag:major v0.2.4` to repair a wrong pointer).
 
-The move is a delete and a create of the ref through the API, not a `git push --force`. Updating a tag
-whose old and new commits differ in `.github/workflows/` is refused for `GITHUB_TOKEN` —
-`refusing to allow a GitHub App to create or update workflow … without workflows permission` — and every
-release crosses a change to the workflow that moves the tag. Creating a ref is a different operation
-and is allowed. If the create ever fails, the workflow puts the previous commit back before exiting
-red, so consumers are never left without a `v1`.
+It cannot be a workflow, and both reasons are worth knowing because both look like they should work:
+
+- `release: published` never fires. release-please publishes the release with `GITHUB_TOKEN`, and GitHub
+  starts no workflow from an event that token caused — the same rule that stops a workflow from waking
+  itself. The workflow compiles, reviews cleanly, and produces zero runs.
+- Pushing the tag fails even when a run does happen. `GITHUB_TOKEN` may not create or update a ref whose
+  old and new commits differ in `.github/workflows/`
+  (`refusing to allow a GitHub App to create or update workflow … without workflows permission`), and
+  every release crosses a change to these workflows eventually. Deleting and re-creating the ref is
+  refused too, and doing so leaves consumers with no `v1` at all if the create is what fails.
+
+Both versions ran in this repository and both failed; a `workflow`-scoped personal access token would
+lift the restriction, but a maintainer running one command is cheaper than a secret that has to be
+rotated.
 
 Two operational notes worth knowing before you rely on it:
 
