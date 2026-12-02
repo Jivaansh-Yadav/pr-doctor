@@ -122,8 +122,8 @@ silently ships old rules to every consumer.
 ```
 
 Releases are cut by `release-please` from conventional commits, tagged `vX.Y.Z`. `v1` is a tag, not a
-branch: `.github/workflows/major-tag.yml` force-moves it onto each published release, so `@v1`
-picks up fixes without you editing the workflow. Pin `@vX.Y.Z` when you want the bytes to stay
+branch: `.github/workflows/major-tag.yml` force-moves it onto the newest release, so `@v1` picks up
+fixes without you editing the workflow. Pin `@vX.Y.Z` when you want the bytes to stay
 identical until you choose to move.
 
 Never point the step at `@main`. A branch is whatever was pushed last, including a half-finished

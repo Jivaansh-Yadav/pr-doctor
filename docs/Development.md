@@ -97,11 +97,16 @@ bumps `package.json` and the worker's reported version (`apps/worker/src/index.t
 `x-release-please-version` marker), and creates tag `vX.Y.Z` — `include-component-in-tag: false`
 keeps the tag free of the package-name prefix, so `uses: …/packages/action@v1.2.3` is the pin.
 
-The `Major tag` workflow (`.github/workflows/major-tag.yml`) reacts to a published release by
-force-moving `v1` onto that tag. `v1` is what the documentation tells consumers to write; the workflow
-is what keeps it from rotting at whatever release it was created for. A tag pushed by hand moves
-nothing, because the trigger is the release, not the tag. Run the workflow manually with a `tag`
-input to repair the pointer without publishing a release.
+The `Major tag` workflow (`.github/workflows/major-tag.yml`) force-moves `v1` onto the newest release.
+`v1` is what the documentation tells consumers to write; the workflow is what keeps it from rotting at
+whatever release it was created for.
+
+Its trigger is the *Release workflow finishing*, not `release: published`, and that is not a detail.
+release-please publishes the release with `GITHUB_TOKEN`, and GitHub refuses to start a workflow from
+an event that token caused — a `release` trigger compiles, looks right, and never fires. `workflow_run`
+is an Actions-internal event, so it does fire. The job then reads the newest `vX.Y.Z` tag itself, skips
+pre-releases, and exits early when `v1` already points there. Run it manually with a `tag` input to
+repair the pointer without publishing a release.
 
 Two operational notes worth knowing before you rely on it:
 
