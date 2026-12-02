@@ -84,6 +84,11 @@ next to findings, the score came from a different run — check the check run fo
 `neutral` means "findings, but below `failOn`". `failOn: critical` with one `high` finding is neutral
 on purpose: it is worth reading, not worth blocking a release.
 
+**Does it replace Dependabot, code scanning or secret scanning?**
+No, and it does not try to. Each of those answers a question about the repository; this answers one
+about the diff in front of you — whether these lines may merge. Keep them, and read
+[Comparison](Comparison.md) for what each one covers and where this one is weaker.
+
 **Can I run it without any network?**
 `osv: "false"` (or `rules.dependencies.enabled: false`) and no LLM key. The rest of the engine is
 pure: regex, SQL splitting, scoring, rendering.
