@@ -40453,6 +40453,9 @@ var SEVERITY_LABEL = {
 function truncate(text, max) {
   return text.length <= max ? text : `${text.slice(0, max - 1)}\u2026`;
 }
+function blankLine(lines) {
+  if (lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
+}
 function findingsSection(findings, max) {
   if (findings.length === 0) return [];
   const shown = findings.slice(0, max);
@@ -40490,11 +40493,12 @@ function renderSummary(input) {
   lines.push(...findingsSection(findings, maxFindings));
   const notes = [.../* @__PURE__ */ new Set([...input.notes, ...input.stats?.notes ?? []])];
   if (notes.length > 0) {
-    lines.push("", "### Notes", "");
+    blankLine(lines);
+    lines.push("### Notes", "");
     for (const note of notes) lines.push(`- ${note}`);
   }
+  blankLine(lines);
   lines.push(
-    "",
     "---",
     input.commands === false ? `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\`</sub>` : `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\` \xB7 ignore a finding with \`/prdoctor ignore <id>\` \xB7 rerun with \`/prdoctor rerun\`</sub>`
   );

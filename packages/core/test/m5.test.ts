@@ -280,6 +280,18 @@ describe("renderSummary", () => {
     expect(summary.split("AI review skipped: no API key")).toHaveLength(2);
   });
 
+  it("leaves a single blank line between sections", () => {
+    const summary = renderSummary({
+      score: 100,
+      findings: [],
+      notes: ["AI review skipped: no API key"],
+      failOn: "critical",
+      conclusion: "success",
+      stats: { filesReviewed: 4, filesTotal: 4, notes: [] },
+    });
+    expect(summary).not.toContain("\n\n\n");
+  });
+
   it("summarizes the rest when there are many findings", () => {
     const summary = renderSummary({
       score: 0,
