@@ -152,7 +152,7 @@ export interface ReviewComment {
 }
 
 /** Inline comment body, including the suggestion block when a single-line fix exists. */
-export function commentBody(finding: Finding): string {
+export function commentBody(finding: Finding, options: { commands?: boolean } = {}): string {
   const parts = [
     MARKER,
     `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** · \`${finding.rule}\``,
@@ -164,7 +164,12 @@ export function commentBody(finding: Finding): string {
     parts.push("", "```suggestion", finding.fix.replacement.replace(/\n/g, " "), "```");
   }
 
-  parts.push("", `<sub>Finding \`${finding.id}\` · \`/prdoctor ignore ${finding.id}\` to suppress it</sub>`);
+  parts.push(
+    "",
+    options.commands === false
+      ? `<sub>Finding \`${finding.id}\` · fix it on the added line above</sub>`
+      : `<sub>Finding \`${finding.id}\` · \`/prdoctor ignore ${finding.id}\` to suppress it</sub>`,
+  );
   return parts.join("\n");
 }
 
@@ -172,6 +177,7 @@ export function commentBody(finding: Finding): string {
 export function toReviewComments(
   findings: readonly Finding[],
   max = MAX_REVIEW_COMMENTS,
+  options: { commands?: boolean } = {},
 ): ReviewComment[] {
   return sortFindings(findings)
     .slice(0, max)
@@ -179,7 +185,7 @@ export function toReviewComments(
       path: finding.file,
       line: finding.line,
       side: "RIGHT" as const,
-      body: commentBody(finding),
+      body: commentBody(finding, options),
     }));
 }
 

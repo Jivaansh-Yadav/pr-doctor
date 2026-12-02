@@ -60,9 +60,13 @@ entirely: leaking it is equivalent to handing over the database.
 
 ### `secrets/db-url-with-password` — high
 
-Fires on a connection string that carries a real password (`postgres://user:secret@host/db`). The
-check skips the userinfo, so a password containing `example` does not hide the fact that it is a
-password.
+Fires on a connection string that carries a password in its userinfo (`scheme://user:<password>@host/db`).
+The check looks at the password only, so a host like `db.example.com` does not hide it, and a
+documented placeholder (`postgres://user:REPLACE_ME@host/db`) is suppressed like any other.
+
+> The first version of this paragraph used a connection string with a realistic password in it, and
+> PR Doctor flagged this page on the pull request that added the docs. The rule was right; the
+> example was wrong.
 
 ### `secrets/jwt-in-secret-variable` — high
 
