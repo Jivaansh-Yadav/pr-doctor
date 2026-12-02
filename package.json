@@ -24,7 +24,8 @@
     "dev": "pnpm --filter @prdoctor/dashboard dev",
     "dev:worker": "pnpm --filter @prdoctor/worker dev",
     "start": "pnpm --filter @prdoctor/dashboard preview",
-    "wiki": "node scripts/wiki.mjs"
+    "wiki": "node scripts/wiki.mjs",
+    "tag:major": "node scripts/tag-major.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
