@@ -245,6 +245,41 @@ describe("POST /webhook", () => {
     expect(await health.json()).toMatchObject({ ok: true });
   });
 
+  it("refuses an oversized body before reading it", async () => {
+    const { env } = testEnv();
+    const huge = "x".repeat(11 * 1024 * 1024);
+    const response = await createApp().fetch(
+      new Request("http://worker.test/webhook", {
+        method: "POST",
+        body: huge,
+        headers: { "x-github-event": "ping", "x-github-delivery": "d" },
+      }),
+      env,
+    );
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({ error: "payload too large" });
+  });
+
+  it("still accepts a normal payload with a declared length", async () => {
+    const body = JSON.stringify({ zen: "hi" });
+    const { env } = testEnv();
+    const response = await createApp().fetch(
+      new Request("http://worker.test/webhook", {
+        method: "POST",
+        body,
+        headers: {
+          "content-type": "application/json",
+          "content-length": String(body.length),
+          "x-github-event": "ping",
+          "x-github-delivery": "d-big",
+          "x-hub-signature-256": await signBody(SECRET, body),
+        },
+      }),
+      env,
+    );
+    expect(response.status).toBe(200);
+  });
+
   it("returns 400 for invalid JSON and for a missing delivery id", async () => {
     const { env } = testEnv();
     const raw = "not json";
