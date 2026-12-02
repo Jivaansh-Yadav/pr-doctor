@@ -1,7 +1,7 @@
 # Architecture
 
 A pnpm monorepo with one rule: the engine has no I/O, and everything that talks to the network sits
-outside it. That single constraint is what makes 211 tests run in under a second and the benchmark
+outside it. That single constraint is what makes 216 tests run in under a second and the benchmark
 reproducible offline.
 
 ```
