@@ -156,6 +156,10 @@ is what PR #5 in this repository did for esbuild `0.28.2`.
 - `.prdoctor.yml` ignores benchmark cases and fixtures — they are fake credentials by design.
 - No file may contain a credential-shaped string. Use the `{{PLACEHOLDER}}` convention from
   `bench/README.md`; GitHub push protection is the backstop, and it will block a push.
+- Rewriting history — which happened once, to put every commit on one identity — invalidates open
+  pull requests. Rebase them onto the new `main`, and expect the first push afterwards to produce no
+  workflow run at all: GitHub recomputes the merge base quietly and drops the event. Close and reopen
+  the pull request to fire it again.
 
 ## Working on a rule
 
