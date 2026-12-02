@@ -150,6 +150,10 @@ is what PR #5 in this repository did for esbuild `0.28.2`.
   `git config --global user.name Jivaansh-Yadav` and `user.email jivaanshyadav@gmail.com`. The history
   was rewritten once to this identity, so commits that release-please and Dependabot wrote now carry
   it as well; commits those bots make from now on keep their own.
+- The GitHub profile display name is `Jivaansh-Yadav` too, the same string as the commit name. A
+  squash merge made through the API is authored by the merging account, not by a local `git` — it
+  takes the profile name — so without this the merge commit would read `Jivaansh` while every other
+  commit read `Jivaansh-Yadav`.
 - `main` is protected by review, not by force: PR Doctor runs on every pull request, including its
   own.
 - Commit messages are conventional, because the changelog is generated.
