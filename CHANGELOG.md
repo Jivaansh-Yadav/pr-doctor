@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.8...v0.3.0) (2026-12-03)
+
+
+### Features
+
+* SARIF output for code scanning, and a per-rule switch ([#32](https://github.com/Jivaansh-Yadav/pr-doctor/issues/32)) ([1d1f724](https://github.com/Jivaansh-Yadav/pr-doctor/commit/1d1f7246aa658b95dc994923ed897046567a386d))
+
 ## [0.2.8](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.7...v0.2.8) (2026-12-02)
 
 
