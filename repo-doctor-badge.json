@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "repo-doctor",
-  "message": "0/100",
-  "color": "red"
+  "message": "100/100",
+  "color": "brightgreen"
 }
