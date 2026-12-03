@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.0](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.3.0...v1.0.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* `Finding.rule` is now `Finding.ruleId` (with `legacyId` alongside), `Finding.explanation` is `why`, and a fix is `{ safety, edits[] }` rather than a single replacement string. Rule slugs still match in `.repo-doctor.yml`.
+* rename to repo-doctor and rebuild the config around passes (M16) ([#34](https://github.com/Jivaansh-Yadav/pr-doctor/issues/34))
+
+### Features
+
+* **action:** add the scheduled health report, badge and trend (M20) ([#43](https://github.com/Jivaansh-Yadav/pr-doctor/issues/43)) ([89ec0fc](https://github.com/Jivaansh-Yadav/pr-doctor/commit/89ec0fc0171e7fe50f7af230a827319b5dc92484))
+* **cli:** repo-doctor CLI, agent output format, init, and Action pass:auto ([#40](https://github.com/Jivaansh-Yadav/pr-doctor/issues/40)) ([f2bb29e](https://github.com/Jivaansh-Yadav/pr-doctor/commit/f2bb29e0d61ee7b0f633d5a4ef341e1157bca637))
+* one pass end to end — profiles, baseline, inline ignores (M18) ([#38](https://github.com/Jivaansh-Yadav/pr-doctor/issues/38)) ([0163abe](https://github.com/Jivaansh-Yadav/pr-doctor/commit/0163abe7d0a150450d406b00140c4930bcbc687c))
+* rename to repo-doctor and rebuild the config around passes (M16) ([#34](https://github.com/Jivaansh-Yadav/pr-doctor/issues/34)) ([0f6874e](https://github.com/Jivaansh-Yadav/pr-doctor/commit/0f6874e70ec2665b2f58b6a805393135a955130a))
+* rule framework, RepoView and a registry of permanent rule ids (M17) ([#36](https://github.com/Jivaansh-Yadav/pr-doctor/issues/36)) ([2082d9a](https://github.com/Jivaansh-Yadav/pr-doctor/commit/2082d9a87db9965d024a9401e6245cfa7cd965bd))
+* **rules:** add the agent-safety rule pack (M22) ([#41](https://github.com/Jivaansh-Yadav/pr-doctor/issues/41)) ([135263b](https://github.com/Jivaansh-Yadav/pr-doctor/commit/135263b96944126270522dda54aa6240b3908dcd))
+* **rules:** add the test-integrity and verify rule packs (M23) ([#42](https://github.com/Jivaansh-Yadav/pr-doctor/issues/42)) ([feae63a](https://github.com/Jivaansh-Yadav/pr-doctor/commit/feae63a47d6cb409319e79ec28a8cfc1c1f0cefa))
+
+
+### Fixes
+
+* **rules:** stop the scan reporting this repository's own fixtures ([#45](https://github.com/Jivaansh-Yadav/pr-doctor/issues/45)) ([d9e8899](https://github.com/Jivaansh-Yadav/pr-doctor/commit/d9e8899f04b50b5da5670c57d13da88c45e43155))
+
 ## [0.3.0](https://github.com/Jivaansh-Yadav/pr-doctor/compare/v0.2.8...v0.3.0) (2026-12-03)
 
 

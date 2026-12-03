@@ -20,7 +20,7 @@ import { createStore, type Store } from "./store.js";
 import { verifySignature } from "./verify.js";
 import { decide } from "./webhook.js";
 
-const VERSION = "0.3.0"; // x-release-please-version
+const VERSION = "1.0.0"; // x-release-please-version
 const DELIVERY_TTL_SECONDS = 24 * 60 * 60;
 /** GitHub's largest pull_request payloads are a few hundred KB; anything far past that is abuse. */
 const MAX_WEBHOOK_BYTES = 10 * 1024 * 1024;
