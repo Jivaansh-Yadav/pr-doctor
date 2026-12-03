@@ -181,8 +181,21 @@ Detection is a hint, never an accusation: the report says "agent-authored commit
 
 ## `baseline`
 
-A fingerprint list of findings that already existed when the team adopted the tool. Commit and PR
-passes suppress baselined findings; the scheduled pass reports totals plus "new since baseline".
+A fingerprint list of findings that already existed when the team adopted the tool.
+
+```json
+{
+  "version": 1,
+  "createdAt": "2026-12-03T00:00:00.000Z",
+  "fingerprints": ["0a713dfea620ca8c"]
+}
+```
+
+Commit and pull request passes report a baselined finding as known, exclude it from the score and
+never block on it; a scheduled scan reports totals plus everything that is new since the baseline.
+The file is read from the **base ref**, so a pull request cannot excuse its own findings by editing
+the baseline in the same change. A baseline that cannot be parsed is a note in the summary, never a
+crashed review — and never a silent "clean".
 
 ```bash
 repo-doctor baseline update   # rewrite the file from a full scan

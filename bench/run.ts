@@ -13,7 +13,7 @@ import { z } from "zod";
 import {
   defaultConfig,
   parsePatches,
-  runRules,
+  runPass,
   viewFromDiffFiles,
   type Finding,
   type LlmClient,
@@ -110,7 +110,7 @@ function matches(finding: Finding, expected: BenchCase["expect"][number]): boole
 
 async function runCase(benchCase: BenchCase): Promise<{ findings: Finding[]; notes: string[] }> {
   const config = defaultConfig();
-  const { findings, notes } = await runRules({
+  const { findings, notes } = await runPass({
     pass: "pr",
     view: viewFromDiffFiles(parsePatches(benchCase.files)),
     config,

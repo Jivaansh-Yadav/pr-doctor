@@ -1,0 +1,17 @@
+{
+  "name": "a change that suppresses more than it fixes",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/generated/client.ts",
+      "status": "modified",
+      "patch": "@@ -1,1 +1,9 @@\n export const generated = true;\n+// repo-doctor-ignore SEC-011: the generator emits this constant verbatim\n+export const a = 1;\n+// repo-doctor-ignore SEC-011: the generator emits this constant verbatim\n+export const b = 2;\n+// repo-doctor-ignore SEC-011: the generator emits this constant verbatim\n+export const c = 3;\n+// repo-doctor-ignore SEC-011: the generator emits this constant verbatim\n+export const d = 4;"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/generated/client.ts",
+      "line": 8
+    }
+  ]
+}

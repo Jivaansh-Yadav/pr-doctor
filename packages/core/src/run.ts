@@ -23,6 +23,7 @@ import type {
 } from "./types.js";
 import { SEVERITY_RANK } from "./types.js";
 import { passSettings } from "./config.js";
+import type { IgnoreIndex } from "./ignores.js";
 import { isIgnored } from "./globs.js";
 import { findingId } from "./id.js";
 
@@ -153,8 +154,10 @@ export interface RunOptions {
   clients?: RuleClients;
   agentAuthored?: boolean;
   now?: () => Date;
-  /** Findings suppressed with `/repodoctor ignore <id>`. */
-  ignores?: Set<string>;
+  /** Inline `repo-doctor-ignore` directives (see `collectIgnores`). */
+  ignores?: IgnoreIndex;
+  /** Finding ids suppressed out of band, e.g. `/repodoctor ignore <id>` in a pull request comment. */
+  suppressed?: ReadonlySet<string>;
   ruleTimeoutMs?: number;
   /** Keep findings below the pass's confidence floor in the report (agent profile). */
   keepLowConfidence?: boolean;
@@ -278,7 +281,19 @@ export async function runRules(options: RunOptions): Promise<RunResult> {
         draft.file,
         draft.fingerprintExtra ? `${text}|${draft.fingerprintExtra}` : text,
       );
-      if (options.ignores?.has(id)) {
+      if (options.suppressed?.has(id)) {
+        suppressedByInline += 1;
+        continue;
+      }
+      const legacyId = rule.slug === rule.id ? undefined : rule.slug;
+      if (
+        options.ignores?.covers({
+          file: draft.file,
+          line: draft.line,
+          ruleId: rule.id,
+          ...(legacyId !== undefined ? { legacyId } : {}),
+        })
+      ) {
         suppressedByInline += 1;
         continue;
       }
@@ -286,7 +301,6 @@ export async function runRules(options: RunOptions): Promise<RunResult> {
       // created on the same line need two `enable row level security` statements.
       if (seen.has(id)) continue;
       seen.add(id);
-      const legacyId = rule.slug === rule.id ? undefined : rule.slug;
 
       const finding: Finding = {
         id,
@@ -311,7 +325,7 @@ export async function runRules(options: RunOptions): Promise<RunResult> {
 
   if (suppressedByInline > 0) {
     notes.push(
-      `${suppressedByInline} finding${suppressedByInline === 1 ? "" : "s"} suppressed by \`/repodoctor ignore\`.`,
+      `${suppressedByInline} finding${suppressedByInline === 1 ? "" : "s"} suppressed by \`repo-doctor-ignore\` or \`/repodoctor ignore\`.`,
     );
   }
   if (belowConfidence > 0 && !keepLow) {

@@ -44,6 +44,7 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 | [`SBA-005`](#sba-005) | Service-role key referenced in client code | critical | commit, pr, manual, local | fast | 1 |
 | [`DEP-001`](#dep-001) | Known advisory on an added or changed dependency | high | commit, pr, manual, local | medium | 1 |
 | [`AIR-001`](#air-001) | AI review of the change | medium | pr, manual | slow | 1 |
+| [`AGT-024`](#agt-024) | Inline ignore without a reason | medium | commit, pr, manual | fast | 1 |
 
 ---
 
@@ -176,6 +177,18 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 
 **Fix:** Read the finding, then apply or reject the suggestion on the added line.
 
+<a id="agt-024"></a>
+
+### AGT-024 · Inline ignore without a reason
+
+- **Id:** `AGT-024` · **alias:** `agent/ignore-without-reason` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, manual · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A `repo-doctor-ignore` comment that names no rule, gives no reason, or gives a reason too short to check.
+
+**Fix:** Write which rule is wrong and why, or remove the ignore and fix the finding.
+
 ---
 
 ## Supabase and database
@@ -254,7 +267,7 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 | Category | Rules |
 | --- | --- |
 | Secrets | 11 |
-| Agent safety | 1 |
+| Agent safety | 2 |
 | Supabase and database | 5 |
 | Dependencies and supply chain | 1 |
-| **total** | **18** |
+| **total** | **19** |

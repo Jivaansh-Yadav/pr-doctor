@@ -18780,9 +18780,9 @@ var require_io = __commonJS({
           }
           return result;
         }
-        const matches = yield findInPath(tool);
-        if (matches && matches.length > 0) {
-          return matches[0];
+        const matches2 = yield findInPath(tool);
+        if (matches2 && matches2.length > 0) {
+          return matches2[0];
         }
         return "";
       });
@@ -18819,14 +18819,14 @@ var require_io = __commonJS({
             }
           }
         }
-        const matches = [];
+        const matches2 = [];
         for (const directory of directories) {
           const filePath = yield ioUtil.tryGetExecutablePath(path.join(directory, tool), extensions);
           if (filePath) {
-            matches.push(filePath);
+            matches2.push(filePath);
           }
         }
-        return matches;
+        return matches2;
       });
     }
     exports2.findInPath = findInPath;
@@ -28605,9 +28605,9 @@ function normalizeStatus(status) {
   }
   return "modified";
 }
-function collectAddedLines(patch) {
+function walk(patch, context) {
   if (!patch) return [];
-  const additions = [];
+  const lines = [];
   let newLine = 0;
   let inHunk = false;
   for (const raw of patch.split("\n")) {
@@ -28622,16 +28622,23 @@ function collectAddedLines(patch) {
     if (line.startsWith("\\")) continue;
     const marker = line.charAt(0);
     if (marker === "+") {
-      additions.push({ line: newLine, text: line.slice(1) });
+      lines.push({ line: newLine, text: line.slice(1) });
       newLine += 1;
     } else if (marker === " ") {
+      if (context) lines.push({ line: newLine, text: line.slice(1) });
       newLine += 1;
     } else if (marker === "-") {
     } else {
       inHunk = false;
     }
   }
-  return additions;
+  return lines;
+}
+function collectAddedLines(patch) {
+  return walk(patch, false);
+}
+function collectVisibleLines(patch) {
+  return walk(patch, true);
 }
 function parsePatch(path, status, patch) {
   const diffFile = {
@@ -33665,7 +33672,7 @@ function sortFindings(findings) {
 }
 function countBySeverity(findings) {
   const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-  for (const finding of findings) counts[finding.severity] += 1;
+  for (const finding2 of findings) counts[finding2.severity] += 1;
   return counts;
 }
 async function runRules(options) {
@@ -33741,14 +33748,23 @@ async function runRules(options) {
         draft.file,
         draft.fingerprintExtra ? `${text}|${draft.fingerprintExtra}` : text
       );
-      if (options.ignores?.has(id)) {
+      if (options.suppressed?.has(id)) {
+        suppressedByInline += 1;
+        continue;
+      }
+      const legacyId = rule.slug === rule.id ? void 0 : rule.slug;
+      if (options.ignores?.covers({
+        file: draft.file,
+        line: draft.line,
+        ruleId: rule.id,
+        ...legacyId !== void 0 ? { legacyId } : {}
+      })) {
         suppressedByInline += 1;
         continue;
       }
       if (seen.has(id)) continue;
       seen.add(id);
-      const legacyId = rule.slug === rule.id ? void 0 : rule.slug;
-      const finding = {
+      const finding2 = {
         id,
         ruleId: rule.id,
         category: rule.category,
@@ -33761,16 +33777,16 @@ async function runRules(options) {
         fixHint: draft.fixHint,
         pass
       };
-      if (legacyId) finding.legacyId = legacyId;
-      if (draft.endLine !== void 0) finding.endLine = draft.endLine;
-      if (draft.fix) finding.fix = draft.fix;
-      if (draft.introducedIn) finding.introducedIn = draft.introducedIn;
-      findings.push(finding);
+      if (legacyId) finding2.legacyId = legacyId;
+      if (draft.endLine !== void 0) finding2.endLine = draft.endLine;
+      if (draft.fix) finding2.fix = draft.fix;
+      if (draft.introducedIn) finding2.introducedIn = draft.introducedIn;
+      findings.push(finding2);
     }
   }
   if (suppressedByInline > 0) {
     notes.push(
-      `${suppressedByInline} finding${suppressedByInline === 1 ? "" : "s"} suppressed by \`/repodoctor ignore\`.`
+      `${suppressedByInline} finding${suppressedByInline === 1 ? "" : "s"} suppressed by \`repo-doctor-ignore\` or \`/repodoctor ignore\`.`
     );
   }
   if (belowConfidence > 0 && !keepLow) {
@@ -33783,6 +33799,251 @@ async function runRules(options) {
     notes: unique(notes),
     stats: { filesReviewed: 0, filesTotal: 0, notes },
     ran: unique(ran)
+  };
+}
+
+// ../core/src/baseline.ts
+var BASELINE_VERSION = 1;
+function parseBaseline(json) {
+  let parsed;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    throw new Error("baseline is not valid JSON");
+  }
+  if (typeof parsed !== "object" || parsed === null) throw new Error("baseline must be a JSON object");
+  const record = parsed;
+  if (record.version !== BASELINE_VERSION) {
+    throw new Error(`baseline version ${String(record.version)} is not supported (expected ${BASELINE_VERSION})`);
+  }
+  if (typeof record.createdAt !== "string" || record.createdAt === "") {
+    throw new Error("baseline is missing createdAt");
+  }
+  if (!Array.isArray(record.fingerprints) || record.fingerprints.some((id) => typeof id !== "string")) {
+    throw new Error("baseline fingerprints must be an array of strings");
+  }
+  return {
+    version: BASELINE_VERSION,
+    createdAt: record.createdAt,
+    fingerprints: [...new Set(record.fingerprints)].sort()
+  };
+}
+function parseBaselineOrNull(json) {
+  if (json === null || json === void 0 || json.trim() === "") return null;
+  return parseBaseline(json);
+}
+function applyBaseline(findings, baseline) {
+  if (!baseline) return { fresh: [...findings], baselined: [] };
+  const known = new Set(baseline.fingerprints);
+  const fresh = [];
+  const baselined = [];
+  for (const finding2 of findings) {
+    if (!known.has(finding2.id)) {
+      fresh.push(finding2);
+      continue;
+    }
+    baselined.push({ ...finding2, baselined: true });
+  }
+  return { fresh, baselined };
+}
+
+// ../core/src/ignores.ts
+var IGNORE_MARKER = "repo-doctor-ignore";
+var MIN_REASON_LENGTH = 8;
+var MAX_IGNORES_PER_CHANGE = 3;
+var COMMENT_PREFIX = /^\s*(?:\/\/+|#+|--+|\/\*+|\*|<!--)\s*$/;
+var RULE_TOKEN = /^[A-Z]{2,4}-(?:\d{3}|\*)$/;
+var TRAILING_COMMENT_CLOSE = /\s*(?:-->|\*\/)\s*$/;
+function parseIgnoreLine(raw) {
+  const at = raw.indexOf(IGNORE_MARKER);
+  if (at === -1) return null;
+  const before = raw.slice(0, at);
+  if (!COMMENT_PREFIX.test(before)) return null;
+  const after = raw.slice(at + IGNORE_MARKER.length);
+  if (after.length > 0 && /[A-Za-z0-9_-]/.test(after.charAt(0))) return null;
+  const body = after.replace(TRAILING_COMMENT_CLOSE, "").trim();
+  const colon = body.indexOf(":");
+  const rulePart = (colon === -1 ? body : body.slice(0, colon)).trim();
+  const reason = colon === -1 ? void 0 : body.slice(colon + 1).trim() || void 0;
+  const rules = rulePart.split(/[,\s]+/).map((token) => token.trim()).filter((token) => RULE_TOKEN.test(token));
+  return { rules, ...reason !== void 0 ? { reason } : {} };
+}
+function directiveProblem(directive) {
+  if (directive.rules.length === 0) return "names no rule";
+  if (directive.reason === void 0) return "has no reason";
+  if (directive.reason.length < MIN_REASON_LENGTH) return "has a reason too short to explain anything";
+  return void 0;
+}
+function matches(rule, rules) {
+  if (rules.length === 0) return true;
+  for (const entry of rules) {
+    if (entry === rule) return true;
+    if (entry.endsWith("-*") && rule.startsWith(entry.slice(0, -1))) return true;
+  }
+  return false;
+}
+var IgnoreIndex = class {
+  directives;
+  byFile = /* @__PURE__ */ new Map();
+  constructor(directives = []) {
+    this.directives = directives;
+    for (const directive of directives) {
+      let lines = this.byFile.get(directive.file);
+      if (!lines) {
+        lines = /* @__PURE__ */ new Map();
+        this.byFile.set(directive.file, lines);
+      }
+      const existing = lines.get(directive.line);
+      if (existing) existing.push(directive);
+      else lines.set(directive.line, [directive]);
+    }
+  }
+  covers(finding2) {
+    const lines = this.byFile.get(finding2.file);
+    if (!lines) return false;
+    for (const line of [finding2.line, finding2.line - 1]) {
+      for (const directive of lines.get(line) ?? []) {
+        if (matches(finding2.ruleId, directive.rules)) return true;
+        if (finding2.legacyId && matches(finding2.legacyId, directive.rules)) return true;
+      }
+    }
+    return false;
+  }
+  /** Directives with a problem, in file order: the input for `AGT-024`. */
+  get problems() {
+    return this.directives.filter((directive) => directiveProblem(directive) !== void 0);
+  }
+};
+async function numberedLines(view, path) {
+  try {
+    const patch = await view.patch(path);
+    if (patch) {
+      const visible = collectVisibleLines(patch);
+      if (visible.length > 0) return visible.map((line) => [line.line, line.text]);
+    }
+  } catch {
+  }
+  try {
+    const content = await view.read(path);
+    if (content !== null) {
+      return content.split("\n").map((text, index) => [index + 1, text]);
+    }
+  } catch {
+  }
+  try {
+    return (await view.added(path)).map((addition) => [addition.line, addition.text]);
+  } catch {
+    return [];
+  }
+}
+async function collectIgnores(view) {
+  const directives = [];
+  for (const info2 of await view.files()) {
+    for (const [line, text] of await numberedLines(view, info2.path)) {
+      const parsed = parseIgnoreLine(text);
+      if (!parsed) continue;
+      directives.push({
+        file: info2.path,
+        line,
+        rules: parsed.rules,
+        raw: text.trim(),
+        ...parsed.reason !== void 0 ? { reason: parsed.reason } : {}
+      });
+    }
+  }
+  return new IgnoreIndex(directives);
+}
+
+// ../core/src/score.ts
+var WEIGHTS = {
+  critical: 25,
+  high: 10,
+  medium: 3,
+  low: 1,
+  info: 0
+};
+function score(findings) {
+  const penalty = findings.reduce((total, finding2) => total + WEIGHTS[finding2.severity], 0);
+  return Math.max(0, 100 - penalty);
+}
+var THRESHOLD = {
+  critical: SEVERITY_RANK.critical,
+  high: SEVERITY_RANK.high,
+  medium: SEVERITY_RANK.medium
+};
+function conclusion(findings, failOn) {
+  if (failOn === "never") return "success";
+  const limit = THRESHOLD[failOn];
+  const blocking = findings.some(
+    (finding2) => finding2.severity !== "info" && SEVERITY_RANK[finding2.severity] <= limit
+  );
+  if (blocking) return "failure";
+  return findings.length > 0 ? "neutral" : "success";
+}
+function conclusionLabel(value) {
+  if (value === "failure") return "blocked";
+  if (value === "neutral") return "needs attention";
+  return "passed";
+}
+
+// ../core/src/engine.ts
+var CONFIDENCE_RANK2 = { high: 0, medium: 1, low: 2 };
+function keepsLowConfidence(config, pass, agentAuthored) {
+  return agentAuthored && config.agents.profile === "strict" && passSettings(config, pass).minConfidence !== "low";
+}
+async function runPass(options) {
+  const { pass, view, config } = options;
+  const agentAuthored = options.agentAuthored ?? false;
+  const notes = [];
+  const ignores = options.ignores ?? await collectIgnores(view);
+  const keepLow = options.keepLowConfidence ?? keepsLowConfidence(config, pass, agentAuthored);
+  const run = await runRules({
+    pass,
+    view,
+    config,
+    rules: options.rules,
+    ignores,
+    ...options.clients !== void 0 ? { clients: options.clients } : {},
+    ...options.suppressed !== void 0 ? { suppressed: options.suppressed } : {},
+    ...options.now !== void 0 ? { now: options.now } : {},
+    ...options.ruleTimeoutMs !== void 0 ? { ruleTimeoutMs: options.ruleTimeoutMs } : {},
+    ...options.only !== void 0 ? { only: options.only } : {},
+    agentAuthored,
+    keepLowConfidence: keepLow
+  });
+  notes.push(...run.notes);
+  const { fresh, baselined } = applyBaseline(run.findings, options.baseline ?? null);
+  if (baselined.length > 0) {
+    notes.push(
+      `${baselined.length} known finding${baselined.length === 1 ? "" : "s"} suppressed by \`${config.baseline}\`.`
+    );
+  }
+  const floor = CONFIDENCE_RANK2[passSettings(config, pass).minConfidence];
+  const conclusionFindings = [];
+  const reportOnly = [];
+  for (const finding2 of fresh) {
+    if (CONFIDENCE_RANK2[finding2.confidence] > floor) reportOnly.push(finding2);
+    else conclusionFindings.push(finding2);
+  }
+  if (reportOnly.length > 0) {
+    notes.push(
+      `${reportOnly.length} low-confidence finding${reportOnly.length === 1 ? "" : "s"} reported but excluded from the conclusion.`
+    );
+  }
+  const files = await view.files();
+  const stats = { filesReviewed: files.length, filesTotal: files.length, notes };
+  return {
+    pass,
+    findings: [...fresh, ...baselined],
+    fresh,
+    baselined,
+    reportOnly,
+    score: score(conclusionFindings),
+    conclusion: conclusion(conclusionFindings, passSettings(config, pass).failOn),
+    notes,
+    ran: run.ran,
+    stats,
+    ignores: ignores.directives
   };
 }
 
@@ -33824,38 +34085,6 @@ function viewFromDiffFiles(files) {
   };
 }
 
-// ../core/src/score.ts
-var WEIGHTS = {
-  critical: 25,
-  high: 10,
-  medium: 3,
-  low: 1,
-  info: 0
-};
-function score(findings) {
-  const penalty = findings.reduce((total, finding) => total + WEIGHTS[finding.severity], 0);
-  return Math.max(0, 100 - penalty);
-}
-var THRESHOLD = {
-  critical: SEVERITY_RANK.critical,
-  high: SEVERITY_RANK.high,
-  medium: SEVERITY_RANK.medium
-};
-function conclusion(findings, failOn) {
-  if (failOn === "never") return "success";
-  const limit = THRESHOLD[failOn];
-  const blocking = findings.some(
-    (finding) => finding.severity !== "info" && SEVERITY_RANK[finding.severity] <= limit
-  );
-  if (blocking) return "failure";
-  return findings.length > 0 ? "neutral" : "success";
-}
-function conclusionLabel(value) {
-  if (value === "failure") return "blocked";
-  if (value === "neutral") return "needs attention";
-  return "passed";
-}
-
 // ../core/src/render.ts
 var MARKER = "<!-- pr-doctor -->";
 var MAX_ANNOTATIONS_PER_REQUEST = 50;
@@ -33892,9 +34121,9 @@ function fenceFor(text) {
   for (const run of text.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
   return "`".repeat(Math.max(3, longest + 1));
 }
-function fixReplacement(finding) {
-  if (!finding.fix || finding.fix.edits.length !== 1) return void 0;
-  return finding.fix.edits[0]?.replacement;
+function fixReplacement(finding2) {
+  if (!finding2.fix || finding2.fix.edits.length !== 1) return void 0;
+  return finding2.fix.edits[0]?.replacement;
 }
 function blankLine(lines) {
   if (lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
@@ -33903,10 +34132,10 @@ function findingsSection(findings, max) {
   if (findings.length === 0) return [];
   const shown = findings.slice(0, max);
   const lines = ["### Findings", ""];
-  shown.forEach((finding, index) => {
+  shown.forEach((finding2, index) => {
     lines.push(
-      `${index + 1}. **${SEVERITY_LABEL[finding.severity]}** \u2014 ${inline(finding.title, 240)}`,
-      `   ${code(`${finding.file}:${finding.line}`, 300)} \xB7 ${code(finding.ruleId, 80)} \xB7 id ${code(finding.id, 64)}`
+      `${index + 1}. **${SEVERITY_LABEL[finding2.severity]}** \u2014 ${inline(finding2.title, 240)}`,
+      `   ${code(`${finding2.file}:${finding2.line}`, 300)} \xB7 ${code(finding2.ruleId, 80)} \xB7 id ${code(finding2.id, 64)}`
     );
   });
   if (findings.length > shown.length) {
@@ -33953,17 +34182,17 @@ function annotationLevel(severity) {
   return "notice";
 }
 function toAnnotations(findings, chunkSize = MAX_ANNOTATIONS_PER_REQUEST) {
-  const annotations = sortFindings(findings).map((finding) => ({
-    path: finding.file,
-    start_line: finding.line,
-    end_line: finding.line,
-    annotation_level: annotationLevel(finding.severity),
-    title: truncate(`${SEVERITY_LABEL[finding.severity]}: ${finding.title}`, 200),
-    message: truncate(`${finding.why}
+  const annotations = sortFindings(findings).map((finding2) => ({
+    path: finding2.file,
+    start_line: finding2.line,
+    end_line: finding2.line,
+    annotation_level: annotationLevel(finding2.severity),
+    title: truncate(`${SEVERITY_LABEL[finding2.severity]}: ${finding2.title}`, 200),
+    message: truncate(`${finding2.why}
 
-Fix: ${finding.fixHint}
+Fix: ${finding2.fixHint}
 
-Rule: ${finding.ruleId} \xB7 Finding: ${finding.id}`, 4e3)
+Rule: ${finding2.ruleId} \xB7 Finding: ${finding2.id}`, 4e3)
   }));
   const chunks = [];
   for (let i = 0; i < annotations.length; i += chunkSize) {
@@ -33971,16 +34200,16 @@ Rule: ${finding.ruleId} \xB7 Finding: ${finding.id}`, 4e3)
   }
   return chunks;
 }
-function commentBody(finding, options = {}) {
+function commentBody(finding2, options = {}) {
   const parts = [
     MARKER,
-    `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** \xB7 ${code(finding.ruleId, 80)}`,
+    `**${SEVERITY_LABEL[finding2.severity].toUpperCase()}** \xB7 ${code(finding2.ruleId, 80)}`,
     "",
-    truncate(finding.why, 1500),
+    truncate(finding2.why, 1500),
     "",
-    `**Fix:** ${inline(finding.fixHint, 400)}`
+    `**Fix:** ${inline(finding2.fixHint, 400)}`
   ];
-  const replacement = fixReplacement(finding);
+  const replacement = fixReplacement(finding2);
   if (replacement !== void 0) {
     const single = replacement.replace(/[\r\n]+/g, " ").trimEnd();
     if (single.includes("```")) {
@@ -33992,16 +34221,16 @@ function commentBody(finding, options = {}) {
   }
   parts.push(
     "",
-    options.commands === false ? `<sub>Finding ${code(finding.id, 64)} \xB7 fix it on the added line above</sub>` : `<sub>Finding ${code(finding.id, 64)} \xB7 ${code(`/repodoctor ignore ${finding.id}`, 80)} to suppress it</sub>`
+    options.commands === false ? `<sub>Finding ${code(finding2.id, 64)} \xB7 fix it on the added line above</sub>` : `<sub>Finding ${code(finding2.id, 64)} \xB7 ${code(`/repodoctor ignore ${finding2.id}`, 80)} to suppress it</sub>`
   );
   return parts.join("\n");
 }
 function toReviewComments(findings, max = MAX_REVIEW_COMMENTS, options = {}) {
-  return sortFindings(findings).slice(0, max).map((finding) => ({
-    path: finding.file,
-    line: finding.line,
+  return sortFindings(findings).slice(0, max).map((finding2) => ({
+    path: finding2.file,
+    line: finding2.line,
     side: "RIGHT",
-    body: commentBody(finding, options)
+    body: commentBody(finding2, options)
   }));
 }
 function renderReviewBody(input) {
@@ -34020,9 +34249,9 @@ function renderReviewBody(input) {
       "### Top findings",
       ""
     );
-    for (const [index, finding] of findings.slice(0, maxFindings).entries()) {
+    for (const [index, finding2] of findings.slice(0, maxFindings).entries()) {
       lines.push(
-        `${index + 1}. **${SEVERITY_LABEL[finding.severity].toUpperCase()}** \xB7 ${code(finding.ruleId, 80)} at ${code(`${finding.file}:${finding.line}`, 300)} \xB7 id ${code(finding.id, 64)}`
+        `${index + 1}. **${SEVERITY_LABEL[finding2.severity].toUpperCase()}** \xB7 ${code(finding2.ruleId, 80)} at ${code(`${finding2.file}:${finding2.line}`, 300)} \xB7 id ${code(finding2.id, 64)}`
       );
     }
     if (findings.length > maxFindings) {
@@ -34060,15 +34289,15 @@ function toSarifUri(path) {
 }
 function collectRules(findings, helpUri) {
   const byRule = /* @__PURE__ */ new Map();
-  for (const finding of findings) {
-    if (byRule.has(finding.ruleId)) continue;
-    byRule.set(finding.ruleId, {
-      id: finding.ruleId,
-      name: finding.ruleId,
+  for (const finding2 of findings) {
+    if (byRule.has(finding2.ruleId)) continue;
+    byRule.set(finding2.ruleId, {
+      id: finding2.ruleId,
+      name: finding2.ruleId,
       // The finding title is the rule's human name: one rule, one sentence, written by the rule.
-      shortDescription: { text: finding.title },
+      shortDescription: { text: finding2.title },
       ...helpUri === void 0 ? {} : { helpUri },
-      defaultConfiguration: { level: LEVEL[finding.severity] },
+      defaultConfiguration: { level: LEVEL[finding2.severity] },
       properties: { tags: ["security"] }
     });
   }
@@ -34079,25 +34308,25 @@ function toSarif(findings, options = {}) {
   const informationUri = options.informationUri ?? "https://github.com/Jivaansh-Yadav/pr-doctor";
   const rules = collectRules(sorted, `${informationUri}/blob/main/docs/Rules.md`);
   const index = new Map(rules.map((rule, position) => [rule.id, position]));
-  const results = sorted.map((finding) => ({
-    ruleId: finding.ruleId,
-    ruleIndex: index.get(finding.ruleId) ?? 0,
-    level: LEVEL[finding.severity],
-    message: { text: `${finding.title}. ${finding.why}` },
+  const results = sorted.map((finding2) => ({
+    ruleId: finding2.ruleId,
+    ruleIndex: index.get(finding2.ruleId) ?? 0,
+    level: LEVEL[finding2.severity],
+    message: { text: `${finding2.title}. ${finding2.why}` },
     locations: [
       {
         physicalLocation: {
-          artifactLocation: { uri: toSarifUri(finding.file) },
-          region: { startLine: finding.line, endLine: finding.line }
+          artifactLocation: { uri: toSarifUri(finding2.file) },
+          region: { startLine: finding2.line, endLine: finding2.line }
         }
       }
     ],
-    partialFingerprints: { prDoctorFindingId: finding.id },
+    partialFingerprints: { prDoctorFindingId: finding2.id },
     properties: {
-      severity: finding.severity,
-      category: finding.category,
-      confidence: finding.confidence,
-      ...finding.legacyId ? { legacyId: finding.legacyId } : {}
+      severity: finding2.severity,
+      category: finding2.category,
+      confidence: finding2.confidence,
+      ...finding2.legacyId ? { legacyId: finding2.legacyId } : {}
     }
   }));
   return {
@@ -34231,31 +34460,31 @@ function verifyAiFindings(raw, reviewed) {
   const files = new Map(reviewed.map((file) => [file.path, addedLinesOf(file)]));
   const findings = [];
   let dropped = 0;
-  for (const finding of raw) {
-    const lines = files.get(finding.file);
-    const lineText = lines?.get(finding.line);
+  for (const finding2 of raw) {
+    const lines = files.get(finding2.file);
+    const lineText = lines?.get(finding2.line);
     if (lines === void 0 || lineText === void 0) {
       dropped += 1;
       continue;
     }
-    if (finding.explanation.trim().length === 0 || finding.explanation.length > 600) {
+    if (finding2.explanation.trim().length === 0 || finding2.explanation.length > 600) {
       dropped += 1;
       continue;
     }
-    const severity = finding.severity === "critical" ? "high" : finding.severity;
+    const severity = finding2.severity === "critical" ? "high" : finding2.severity;
     const verified = {
-      file: finding.file,
-      line: finding.line,
+      file: finding2.file,
+      line: finding2.line,
       lineText,
       severity,
-      rule: finding.rule,
-      title: finding.title,
-      explanation: finding.explanation
+      rule: finding2.rule,
+      title: finding2.title,
+      explanation: finding2.explanation
     };
-    if (finding.replacement !== void 0) {
-      const singleLine = !finding.replacement.includes("\n") && !finding.replacement.includes("\r");
-      if (singleLine && finding.replacement !== lineText && finding.replacement.trim().length > 0) {
-        verified.replacement = finding.replacement;
+    if (finding2.replacement !== void 0) {
+      const singleLine = !finding2.replacement.includes("\n") && !finding2.replacement.includes("\r");
+      if (singleLine && finding2.replacement !== lineText && finding2.replacement.trim().length > 0) {
+        verified.replacement = finding2.replacement;
       }
     }
     findings.push(verified);
@@ -34593,7 +34822,7 @@ function secretRule(pattern) {
       const findings = [];
       for (const hit of hits) {
         if (hit.pattern.id !== pattern.id) continue;
-        const finding = {
+        const finding2 = {
           ruleId: pattern.id,
           legacyId: pattern.slug,
           category: "secrets",
@@ -34607,8 +34836,8 @@ function secretRule(pattern) {
           lineText: hit.lineText
         };
         const fix = suggestionFor(hit.file, hit.line, hit.lineText, hit.value, hit.identifier);
-        if (fix) finding.fix = fix;
-        findings.push(finding);
+        if (fix) finding2.fix = fix;
+        findings.push(finding2);
       }
       return findings;
     }
@@ -34909,7 +35138,7 @@ var DEP_RULES = [
         );
         const highest = relevant[0];
         if (!highest) continue;
-        const finding = {
+        const finding2 = {
           ruleId: "DEP-001",
           legacyId: "deps/osv",
           category: "dependencies",
@@ -34937,12 +35166,12 @@ var DEP_RULES = [
         const quotedSpec = `"${entry.spec}"`;
         if (fixed && lineText?.includes(quotedSpec)) {
           const prefix = /^[\^~]/.test(entry.spec) ? entry.spec.charAt(0) : "";
-          finding.fix = {
+          finding2.fix = {
             safety: "safe",
             edits: [{ file: entry.file, line: entry.line, replacement: lineText.replace(quotedSpec, `"${prefix}${fixed}"`) }]
           };
         }
-        findings.push(finding);
+        findings.push(finding2);
       }
       if (failure) {
         ctx.note(`dependency check unavailable: ${failure}`);
@@ -35108,7 +35337,7 @@ Your previous answer was rejected (${parsed.error}). Reply with JSON only.`
       }
       const findings = [];
       for (const item of verified.findings) {
-        const finding = {
+        const finding2 = {
           ruleId: "AIR-001",
           legacyId: "ai/review",
           category: "agent-safety",
@@ -35122,12 +35351,96 @@ Your previous answer was rejected (${parsed.error}). Reply with JSON only.`
           lineText: item.lineText
         };
         if (item.replacement !== void 0) {
-          finding.fix = {
+          finding2.fix = {
             safety: "review",
             edits: [{ file: item.file, line: item.line, replacement: item.replacement }]
           };
         }
-        findings.push(finding);
+        findings.push(finding2);
+      }
+      return findings;
+    }
+  }
+];
+
+// ../rules/src/agt/index.ts
+var ID = "AGT-024";
+async function addedDirectives(view) {
+  const directives = [];
+  for (const info2 of await view.files()) {
+    for (const addition of await view.added(info2.path)) {
+      const parsed = parseIgnoreLine(addition.text);
+      if (!parsed) continue;
+      directives.push({
+        file: info2.path,
+        line: addition.line,
+        rules: parsed.rules,
+        raw: addition.text.trim(),
+        ...parsed.reason !== void 0 ? { reason: parsed.reason } : {}
+      });
+    }
+  }
+  return directives;
+}
+var finding = (directive, title, why, fixHint) => ({
+  ruleId: ID,
+  legacyId: "agent/ignore-without-reason",
+  category: "agent-safety",
+  severity: "medium",
+  confidence: "high",
+  file: directive.file,
+  line: directive.line,
+  title,
+  why,
+  fixHint,
+  lineText: directive.raw,
+  fingerprintExtra: title
+});
+var AGT_RULES = [
+  {
+    id: ID,
+    slug: "agent/ignore-without-reason",
+    title: "Inline ignore without a reason",
+    category: "agent-safety",
+    severity: "medium",
+    confidence: "high",
+    passes: ["commit", "pr", "manual"],
+    scope: "added-lines",
+    cost: "fast",
+    needs: [],
+    tier: 1,
+    agentSensitive: true,
+    docs: {
+      catches: `A \`${IGNORE_MARKER}\` comment that names no rule, gives no reason, or gives a reason too short to check`,
+      fix: "Write which rule is wrong and why, or remove the ignore and fix the finding."
+    },
+    async detect(ctx) {
+      const directives = await addedDirectives(ctx.view);
+      const findings = [];
+      for (const directive of directives) {
+        const problem = directiveProblem(directive);
+        if (problem === void 0) continue;
+        findings.push(
+          finding(
+            directive,
+            problem === "names no rule" ? "Inline ignore names no rule" : "Inline ignore has no usable reason",
+            `An ignore without a rule or a reason is indistinguishable from hiding a finding: \`${directive.raw}\` is ${problem}.`,
+            "Write `repo-doctor-ignore SEC-011: generated fixture, not a real credential` \u2014 a rule id and one sentence a reviewer can check."
+          )
+        );
+      }
+      if (directives.length > MAX_IGNORES_PER_CHANGE) {
+        const first = directives[MAX_IGNORES_PER_CHANGE] ?? directives[0];
+        if (first) {
+          findings.push(
+            finding(
+              first,
+              "Mass suppression of findings",
+              `This change adds ${directives.length} inline ignores; above ${MAX_IGNORES_PER_CHANGE} they stop being individual decisions and start being a policy nobody wrote down.`,
+              "Fix the findings, or turn the rule off in `ignore.rules` with a comment saying why, or split the change so each ignore is reviewable."
+            )
+          );
+        }
       }
       return findings;
     }
@@ -35135,7 +35448,7 @@ Your previous answer was rejected (${parsed.error}). Reply with JSON only.`
 ];
 
 // ../rules/src/registry.ts
-var RULES = [...SEC_RULES, ...SBA_RULES, ...DEP_RULES, ...AIR_RULES];
+var RULES = [...SEC_RULES, ...SBA_RULES, ...DEP_RULES, ...AIR_RULES, ...AGT_RULES];
 
 // ../rules/src/fixtures.ts
 var fixtureSchema = external_exports.object({
@@ -35265,11 +35578,11 @@ function removeNonChars(variableName) {
   return variableName.replace(/(?:^\W+)|(?:(?<!\W)\W+$)/g, "").split(/,/);
 }
 function extractUrlVariableNames(url) {
-  const matches = url.match(urlVariableRegex);
-  if (!matches) {
+  const matches2 = url.match(urlVariableRegex);
+  if (!matches2) {
     return [];
   }
-  return matches.map(removeNonChars).reduce((a, b) => a.concat(b), []);
+  return matches2.map(removeNonChars).reduce((a, b) => a.concat(b), []);
 }
 function omit(object, keysToOmit) {
   const result = { __proto__: null };
@@ -35608,8 +35921,8 @@ async function fetchWrapper(requestOptions) {
     data: ""
   };
   if ("deprecation" in responseHeaders) {
-    const matches = responseHeaders.link && responseHeaders.link.match(/<([^<>]+)>; rel="deprecation"/);
-    const deprecationLink = matches && matches.pop();
+    const matches2 = responseHeaders.link && responseHeaders.link.match(/<([^<>]+)>; rel="deprecation"/);
+    const deprecationLink = matches2 && matches2.pop();
     log.warn(
       `[@octokit/request] "${requestOptions.method} ${requestOptions.url}" is deprecated. It is scheduled to be removed on ${responseHeaders.sunset}${deprecationLink ? `. See ${deprecationLink}` : ""}`
     );
@@ -41990,16 +42303,30 @@ async function main() {
     ...llm ? { llm } : {},
     ...ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8e3 }) } : {}
   };
-  const { findings, notes: runNotes } = await runRules({
+  let baseline = null;
+  const baselineNotes = [];
+  try {
+    baseline = parseBaselineOrNull(
+      await getFileAtRef(client, { owner, repo, path: config.baseline, ref: pull.baseRef })
+    );
+  } catch (error) {
+    baselineNotes.push(
+      `\`${config.baseline}\` could not be read: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  const pass = await runPass({
     pass: "pr",
     view: viewFromDiffFiles(files),
     config,
     rules: RULES,
-    clients
+    clients,
+    baseline
   });
-  const value = score(findings);
+  const findings = pass.fresh;
+  const runNotes = [...baselineNotes, ...pass.notes];
+  const value = pass.score;
   const gate = failOnFor(config, "pr");
-  const verdict = conclusion(findings, gate);
+  const verdict = pass.conclusion;
   const reviewNotes = [];
   try {
     const review = await publishReview(client, {

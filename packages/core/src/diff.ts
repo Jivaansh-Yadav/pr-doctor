@@ -17,11 +17,15 @@ function normalizeStatus(status: string | undefined): DiffFile["status"] {
   return "modified";
 }
 
-/** Collect the added lines of a unified diff, tracking the NEW-file line number. */
-export function collectAddedLines(patch: string | undefined): AddedLine[] {
+/**
+ * Walk a unified diff, tracking the NEW-file line number. `context` decides whether unchanged lines
+ * are kept — they are needed to find a comment on the line above a finding, and everything else
+ * wants only what the change added.
+ */
+function walk(patch: string | undefined, context: boolean): AddedLine[] {
   if (!patch) return [];
 
-  const additions: AddedLine[] = [];
+  const lines: AddedLine[] = [];
   let newLine = 0;
   let inHunk = false;
 
@@ -41,9 +45,10 @@ export function collectAddedLines(patch: string | undefined): AddedLine[] {
 
     const marker = line.charAt(0);
     if (marker === "+") {
-      additions.push({ line: newLine, text: line.slice(1) });
+      lines.push({ line: newLine, text: line.slice(1) });
       newLine += 1;
     } else if (marker === " ") {
+      if (context) lines.push({ line: newLine, text: line.slice(1) });
       newLine += 1;
     } else if (marker === "-") {
       // Deleted lines do not exist in the new file: the line number does not advance.
@@ -53,7 +58,20 @@ export function collectAddedLines(patch: string | undefined): AddedLine[] {
     }
   }
 
-  return additions;
+  return lines;
+}
+
+/** Collect the added lines of a unified diff, tracking the NEW-file line number. */
+export function collectAddedLines(patch: string | undefined): AddedLine[] {
+  return walk(patch, false);
+}
+
+/**
+ * Added lines plus the unchanged lines a hunk carries. Only the hunks are visible, so this is the
+ * cheapest way to see the line above a finding without reading the whole file.
+ */
+export function collectVisibleLines(patch: string | undefined): AddedLine[] {
+  return walk(patch, true);
 }
 
 /** Turn one GitHub file entry into a `DiffFile`. */

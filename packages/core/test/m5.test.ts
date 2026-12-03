@@ -150,10 +150,10 @@ describe("runRules", () => {
       view,
       config,
       rules,
-      ...(suppressed ? { ignores: new Set([suppressed.id]) } : {}),
+      ...(suppressed ? { suppressed: new Set([suppressed.id]) } : {}),
     });
     expect(second.findings.map((f) => f.file)).toEqual(["src/ok.ts"]);
-    expect(second.notes.join("\n")).toContain("suppressed by `/repodoctor ignore`");
+    expect(second.notes.join("\n")).toContain("suppressed by `repo-doctor-ignore`");
   });
 
   it("keeps going when a rule fails and records a note", async () => {
