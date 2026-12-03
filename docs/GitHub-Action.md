@@ -37,11 +37,11 @@ manually dispatched run reads the files on disk.
 
 ## Passes
 
-| Event | Pass that runs | Check run | Diff |
-|---|---|---|---|
-| `push` | commit | `repo-doctor / commit` on the pushed commit | `before...after`; for a new branch, its oldest commit's parent; for a branch that starts at a root commit, the pushed commits |
-| `pull_request` | pr | `repo-doctor / pr` on the head commit | The pull request's files, plus a review with inline comments |
-| `schedule`, `workflow_dispatch` | scheduled / manual | `repo-doctor / scan` on `GITHUB_SHA` | The whole checkout |
+| Event                           | Pass that runs     | Check run                                   | Diff                                                                                                                          |
+| ------------------------------- | ------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `push`                          | commit             | `repo-doctor / commit` on the pushed commit | `before...after`; for a new branch, its oldest commit's parent; for a branch that starts at a root commit, the pushed commits |
+| `pull_request`                  | pr                 | `repo-doctor / pr` on the head commit       | The pull request's files, plus a review with inline comments                                                                  |
+| `schedule`, `workflow_dispatch` | scheduled / manual | `repo-doctor / scan` on `GITHUB_SHA`        | The whole checkout                                                                                                            |
 
 A push that deletes a branch or moves a tag is skipped with a line in the job log: there is no code
 in it to review.
@@ -52,30 +52,31 @@ is skipped rather than failed.
 
 ## Inputs
 
-| Input          | Default                     | Meaning                                                                   |
-| -------------- | --------------------------- | ------------------------------------------------------------------------- |
-| `pass`         | `auto`                      | `auto` maps the event (see above). Force `commit`, `pr`, `scheduled` or `manual`. |
-| `github-token` | `${{ github.token }}`       | Needs `contents: read`, `pull-requests: write`, `checks: write`.          |
-| `fail-on`      | from `.repo-doctor.yml`        | `critical`, `high` or `never`. Overrides the config file.                 |
-| `ai-review`    | `true`                      | Run the model pass. Ignored when `llm-api-key` is empty.                  |
-| `llm-api-key`  | empty                       | Any OpenAI-compatible chat completions endpoint.                          |
-| `llm-model`    | `gpt-4o-mini`               | Model name.                                                               |
-| `llm-base-url` | `https://api.openai.com/v1` | Point it at a gateway, Azure, OpenRouter, a local vLLM.                   |
-| `osv`          | `true`                      | Query OSV for dependency advisories. `false` makes the run fully offline. |
-| `sarif-file`   | `pr-doctor.sarif`           | Write SARIF 2.1.0 here for code scanning. Empty disables the file.       |
+| Input          | Default                     | Meaning                                                                                                                             |
+| -------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `pass`         | `auto`                      | `auto` maps the event (see above). Force `commit`, `pr`, `scheduled` or `manual`.                                                   |
+| `github-token` | `${{ github.token }}`       | Needs `contents: read`, `pull-requests: write`, `checks: write`.                                                                    |
+| `fail-on`      | from `.repo-doctor.yml`     | `critical`, `high` or `never`. Overrides the config file.                                                                           |
+| `ai-review`    | `true`                      | Run the model pass. Ignored when `llm-api-key` is empty.                                                                            |
+| `llm-api-key`  | empty                       | Any OpenAI-compatible chat completions endpoint.                                                                                    |
+| `llm-model`    | `gpt-4o-mini`               | Model name.                                                                                                                         |
+| `llm-base-url` | `https://api.openai.com/v1` | Point it at a gateway, Azure, OpenRouter, a local vLLM.                                                                             |
+| `osv`          | `true`                      | Query OSV for dependency advisories. `false` makes the run fully offline.                                                           |
+| `verify`       | `false`                     | Run the repository's own install, lint, typecheck, test and build. Executes the pull request's code, so it is off unless asked for. |
+| `sarif-file`   | `pr-doctor.sarif`           | Write SARIF 2.1.0 here for code scanning. Empty disables the file.                                                                  |
 
 An input value that is not understood — `fail-on: severe`, `osv: no` — is never silently ignored: the
 workflow gets a warning annotation and the check summary says which value was used instead.
 
 ## Outputs
 
-| Output       | Example   | Use                                                   |
-| ------------ | --------- | ----------------------------------------------------- |
-| `score`      | `75`      | Gate a later step, or publish it as a badge.          |
-| `conclusion` | `failure` | `success` / `neutral` / `failure`, same as the check. |
-| `findings`   | `1`       | Count of findings.                                    |
-| `pass`       | `commit`  | Which pass ran: `commit`, `pr`, `scheduled` or `manual`. |
-| `sarif`      | `pr-doctor.sarif` | Absolute path of the SARIF file, empty when disabled. |
+| Output       | Example           | Use                                                      |
+| ------------ | ----------------- | -------------------------------------------------------- |
+| `score`      | `75`              | Gate a later step, or publish it as a badge.             |
+| `conclusion` | `failure`         | `success` / `neutral` / `failure`, same as the check.    |
+| `findings`   | `1`               | Count of findings.                                       |
+| `pass`       | `commit`          | Which pass ran: `commit`, `pr`, `scheduled` or `manual`. |
+| `sarif`      | `pr-doctor.sarif` | Absolute path of the SARIF file, empty when disabled.    |
 
 ```yaml
 - id: doctor
@@ -126,7 +127,7 @@ passes.commit: secrets+agent-safety+test-integrity+verify · failOn critical · 
 passes.pr: all · failOn critical · minConfidence medium
 passes.scheduled: all · failOn never · minConfidence low (cron 0 3 * * 1, history false)
 rules: SEC-011=off, DEP-001={"options":{"minSeverity":"high"}}
-verify: none (timeout 120s)
+verify: none (timeout 600s)
 agents.profile: balanced
 ignore.paths: [bench/cases/**]
 ignore.rules: []
@@ -184,7 +185,7 @@ silently ships old rules to every consumer.
 ## Pinning a version
 
 ```yaml
-- uses: Jivaansh-Yadav/pr-doctor/packages/action@v1      # moving major tag, follows every release
+- uses: Jivaansh-Yadav/pr-doctor/packages/action@v1 # moving major tag, follows every release
 - uses: Jivaansh-Yadav/pr-doctor/packages/action@v0.2.4 # exact release, immutable
 ```
 

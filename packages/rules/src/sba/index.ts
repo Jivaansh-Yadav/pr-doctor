@@ -13,7 +13,9 @@ import { isPublicTable, scanSupabase, type SbaHit, type SbaKind } from "./scan.j
 
 function publicTables(ctx: RuleContext): string[] {
   const value = ctx.options().publicTables;
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
 }
 
 interface Meta {
@@ -108,7 +110,8 @@ export const SBA_RULES: readonly Rule[] = [
     severity: "medium",
     title: "Storage bucket created as public",
     why: () => "A public bucket serves every object to anyone who has the URL.",
-    fixHint: () => "If that is not intended, create the bucket as private and hand out signed URLs.",
+    fixHint: () =>
+      "If that is not intended, create the bucket as private and hand out signed URLs.",
   }),
   sbaRule("SBA-005", "service-key-client", "supabase/service-key-client", {
     severity: "critical",

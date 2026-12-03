@@ -1,0 +1,11 @@
+{
+  "name": "a bundler config has a strict option",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "webpack.config.ts",
+      "patch": "@@ -2,2 +2,3 @@ export default {\n   mode: \"production\",\n+  \"strict\": false,\n"
+    }
+  ],
+  "expect": []
+}

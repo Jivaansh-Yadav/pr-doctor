@@ -1,0 +1,18 @@
+{
+  "name": "typescript strict mode is turned off",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "tsconfig.json",
+      "patch": "@@ -4,3 +4,3 @@\n {\n   \"compilerOptions\": {\n-    \"strict\": true,\n+    \"strict\": false,\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "tsconfig.json",
+      "line": 6,
+      "severity": "medium",
+      "confidence": "high"
+    }
+  ]
+}

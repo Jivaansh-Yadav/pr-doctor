@@ -1,0 +1,28 @@
+{
+  "name": "the lint step reports an error",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "package.json",
+      "content": "{\n  \"name\": \"demo\",\n  \"scripts\": {\n    \"lint\": \"eslint .\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"build\": \"tsc -b\"\n  }\n}"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "content": "lockfileVersion: '9.0'\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "package.json",
+      "line": 1,
+      "severity": "high",
+      "confidence": "high"
+    }
+  ],
+  "exec": {
+    "pnpm lint": {
+      "code": 1,
+      "stdout": "src/index.ts\n  3:1  error  'x' is not defined  no-undef"
+    }
+  }
+}

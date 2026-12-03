@@ -15,7 +15,7 @@
  */
 
 import type { DraftFinding, Rule } from "@repo-doctor/core";
-import { filesToScan, isCode, isFixture, isProse } from "./files.js";
+import { filesToScan, isCode, isFixture, isProse } from "../files.js";
 
 const NO_VERIFY = ["--no", "verify"].join("-");
 const HOOKS_ENV = ["HUSKY", "0"].join("=");

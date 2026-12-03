@@ -53,6 +53,16 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 | [`AGT-016`](#agt-016) | Change is too large to review | medium | commit, pr, local | fast | 1 |
 | [`AGT-022`](#agt-022) | Model output reaches an executable sink | critical | commit, pr, scheduled, manual, local | fast | 1 |
 | [`AGT-024`](#agt-024) | Inline ignore without a reason | medium | commit, pr, scheduled, manual | fast | 1 |
+| [`TST-001`](#tst-001) | A test was removed | high | commit, pr, local | fast | 1 |
+| [`TST-002`](#tst-002) | A test was skipped or focused | high | commit, pr, local | fast | 1 |
+| [`TST-003`](#tst-003) | Assertions removed from a test | medium | commit, pr, local | fast | 1 |
+| [`TST-004`](#tst-004) | Coverage threshold lowered | high | commit, pr, local | fast | 1 |
+| [`TST-005`](#tst-005) | Compiler or lint strictness relaxed | medium | commit, pr, local | fast | 1 |
+| [`VER-001`](#ver-001) | Dependencies do not install | critical | pr, scheduled, manual, local | slow | 1 |
+| [`VER-002`](#ver-002) | Lint fails | high | pr, scheduled, manual, local | slow | 1 |
+| [`VER-003`](#ver-003) | Type check fails | high | pr, scheduled, manual, local | slow | 1 |
+| [`VER-004`](#ver-004) | Build fails | critical | pr, scheduled, manual, local | slow | 1 |
+| [`VER-005`](#ver-005) | Tests fail | critical | pr, scheduled, manual, local | slow | 1 |
 
 ---
 
@@ -296,6 +306,139 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 
 ---
 
+## Test integrity
+
+<a id="tst-001"></a>
+
+### TST-001 · A test was removed
+
+- **Id:** `TST-001` · **alias:** `tests/deleted` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Catches:** A test file deleted, or more test declarations removed than added in one file.
+
+**Fix:** Restore the test, or replace it with one that covers what the deleted test covered.
+
+<a id="tst-002"></a>
+
+### TST-002 · A test was skipped or focused
+
+- **Id:** `TST-002` · **alias:** `tests/skipped` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A `.skip`, `.only`, `xit` or `@Ignore` added to a test.
+
+**Fix:** Delete the skip and fix the test. If it cannot pass yet, link the issue that will make it pass.
+
+<a id="tst-003"></a>
+
+### TST-003 · Assertions removed from a test
+
+- **Id:** `TST-003` · **alias:** `tests/assertions-removed` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** medium
+- **Passes:** commit, pr, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Catches:** A test file that loses more assertions than it gains.
+
+**Fix:** Put the assertion back, or replace it with one that checks what the test is named after.
+
+<a id="tst-004"></a>
+
+### TST-004 · Coverage threshold lowered
+
+- **Id:** `TST-004` · **alias:** `tests/coverage-lowered` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Catches:** A coverage threshold in a config file or a CI workflow lowered by the change.
+
+**Fix:** Restore the threshold and cover the code, or lower it in its own change with a reason.
+
+<a id="tst-005"></a>
+
+### TST-005 · Compiler or lint strictness relaxed
+
+- **Id:** `TST-005` · **alias:** `tests/config-relaxed` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A `strict: false`, `skipLibCheck: true` or lint rule set to `off`/`warn` added by the change.
+
+**Fix:** Restore the setting and fix what it reported. If the project really is changing its bar, do it in its own change.
+
+---
+
+## Verify
+
+<a id="ver-001"></a>
+
+### VER-001 · Dependencies do not install
+
+- **Id:** `VER-001` · **alias:** `verify/install-failed` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** pr, scheduled, manual, local · **scope:** changed-files · **cost:** slow · **tier:** 1
+- **Needs:** exec
+
+**Catches:** The lockfile and the manifest disagree, or a dependency cannot be fetched.
+
+**Fix:** Run the install locally, commit the lockfile change, and fix or remove the dependency that cannot be fetched.
+
+<a id="ver-002"></a>
+
+### VER-002 · Lint fails
+
+- **Id:** `VER-002` · **alias:** `verify/lint-failed` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** pr, scheduled, manual, local · **scope:** changed-files · **cost:** slow · **tier:** 1
+- **Needs:** exec
+
+**Catches:** The repository's own lint command exits non-zero.
+
+**Fix:** Run the lint command locally, fix what it reports, and commit the fix.
+
+<a id="ver-003"></a>
+
+### VER-003 · Type check fails
+
+- **Id:** `VER-003` · **alias:** `verify/typecheck-failed` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** pr, scheduled, manual, local · **scope:** changed-files · **cost:** slow · **tier:** 1
+- **Needs:** exec
+
+**Catches:** The repository's own typecheck command exits non-zero.
+
+**Fix:** Run the typecheck command, fix the reported type, and commit the fix.
+
+<a id="ver-004"></a>
+
+### VER-004 · Build fails
+
+- **Id:** `VER-004` · **alias:** `verify/build-failed` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** pr, scheduled, manual, local · **scope:** changed-files · **cost:** slow · **tier:** 1
+- **Needs:** exec
+
+**Catches:** The repository's own build command exits non-zero.
+
+**Fix:** Run the build locally, fix the first error, and commit the fix.
+
+<a id="ver-005"></a>
+
+### VER-005 · Tests fail
+
+- **Id:** `VER-005` · **alias:** `verify/test-failed` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** pr, scheduled, manual, local · **scope:** changed-files · **cost:** slow · **tier:** 1
+- **Needs:** exec
+
+**Catches:** The repository's own test command exits non-zero.
+
+**Fix:** Run the test command, fix the failure it reports, and commit the fix.
+
+---
+
 ## Supabase and database
 
 <a id="sba-001"></a>
@@ -373,6 +516,8 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 | --- | --- |
 | Secrets | 11 |
 | Agent safety | 10 |
+| Test integrity | 5 |
+| Verify | 5 |
 | Supabase and database | 5 |
 | Dependencies and supply chain | 1 |
-| **total** | **27** |
+| **total** | **37** |

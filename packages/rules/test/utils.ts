@@ -11,8 +11,10 @@ import {
   type Finding,
   type LlmClient,
   type OsvClient,
+  type ExecClient,
   type Pass,
   type RegistryClient,
+  type RepoView,
 } from "@repo-doctor/core";
 import { RULES } from "../src/registry.js";
 
@@ -41,6 +43,9 @@ export interface RuleTestContext {
   osv?: OsvClient;
   llm?: LlmClient;
   registry?: RegistryClient;
+  exec?: ExecClient;
+  /** A rule that reads files needs a view that can answer `read()`; most cases never build one. */
+  view?: RepoView;
 }
 
 export function contextWith(
@@ -63,7 +68,7 @@ export async function runSelected(
 ): Promise<RuleRun> {
   const result = await runRules({
     pass,
-    view: viewFromDiffFiles(ctx.files),
+    view: ctx.view ?? viewFromDiffFiles(ctx.files),
     config: ctx.config,
     rules: RULES,
     only: ids,
@@ -71,6 +76,7 @@ export async function runSelected(
       ...(ctx.osv ? { osv: ctx.osv } : {}),
       ...(ctx.llm ? { llm: ctx.llm } : {}),
       ...(ctx.registry ? { registry: ctx.registry } : {}),
+      ...(ctx.exec ? { exec: ctx.exec } : {}),
     },
   });
   return { findings: result.findings, notes: result.notes };

@@ -1,0 +1,18 @@
+{
+  "name": "pytest cov-fail-under is lowered",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "pyproject.toml",
+      "patch": "@@ -12,3 +12,3 @@\n [tool.pytest.ini_options]\n-addopts = \"--cov-fail-under=80\"\n+addopts = \"--cov-fail-under=60\"\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "pyproject.toml",
+      "line": 13,
+      "severity": "high",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "A change that breaks the build",
+  "suite": "verify",
+  "files": [
+    {
+      "path": "package.json",
+      "content": "{\n  \"name\": \"demo\",\n  \"scripts\": {\n    \"lint\": \"eslint .\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"build\": \"tsc -b\"\n  }\n}"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "content": "lockfileVersion: '9.0'\n"
+    }
+  ],
+  "exec": {
+    "pnpm build": {
+      "code": 2,
+      "stdout": "src/format.ts(3,1): error TS2304: Cannot find name 'format'."
+    }
+  },
+  "expect": [
+    {
+      "rule": "VER-004",
+      "path": "package.json",
+      "line": 1
+    }
+  ]
+}

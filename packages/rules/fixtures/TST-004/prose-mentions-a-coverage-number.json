@@ -1,0 +1,11 @@
+{
+  "name": "prose mentions a coverage number",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "docs/Testing.md",
+      "patch": "@@ -6,2 +6,2 @@\n ## Coverage\n-  lines: 80\n+  lines: 60\n"
+    }
+  ],
+  "expect": []
+}

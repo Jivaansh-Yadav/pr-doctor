@@ -11,7 +11,7 @@
  */
 
 import type { DraftFinding, Rule } from "@repo-doctor/core";
-import { filesToScan } from "./files.js";
+import { filesToScan } from "../files.js";
 
 interface Suppression {
   pattern: RegExp;

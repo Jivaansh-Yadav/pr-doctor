@@ -30,7 +30,11 @@ describe("registry", () => {
 
   it("rejects a duplicate id and a rule without docs", () => {
     const base = RULES[0]!;
-    const problems = validateRegistry([base, { ...base }, { ...base, id: "SEC-099", slug: "secrets/x", docs: { catches: "", fix: "" } }]);
+    const problems = validateRegistry([
+      base,
+      { ...base },
+      { ...base, id: "SEC-099", slug: "secrets/x", docs: { catches: "", fix: "" } },
+    ]);
     expect(problems.some((problem) => problem.includes("duplicate id"))).toBe(true);
     expect(problems.some((problem) => problem.startsWith("SEC-099"))).toBe(true);
   });
@@ -55,7 +59,9 @@ describe("fixtures", () => {
         it(`${file} matches its expectation`, async () => {
           const raw = JSON.parse(readFileSync(join(root, id, file), "utf8")) as unknown;
           const parsed = fixtureSchema.safeParse(raw);
-          expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues)).toBe(true);
+          expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues)).toBe(
+            true,
+          );
           if (!parsed.success || !rule) return;
 
           const { findings } = await runFixture(rule, parsed.data);
@@ -69,7 +75,10 @@ describe("fixtures", () => {
                 (expected.severity === undefined || finding.severity === expected.severity) &&
                 (expected.confidence === undefined || finding.confidence === expected.confidence),
             );
-            expect(index, `expected ${expected.file}:${expected.line ?? "?"} in ${id}/${file}`).toBeGreaterThan(-1);
+            expect(
+              index,
+              `expected ${expected.file}:${expected.line ?? "?"} in ${id}/${file}`,
+            ).toBeGreaterThan(-1);
             if (index >= 0) remaining.splice(index, 1);
           }
 

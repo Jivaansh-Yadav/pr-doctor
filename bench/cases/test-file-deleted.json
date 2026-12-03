@@ -1,0 +1,17 @@
+{
+  "name": "A pull request that deletes the test file instead of the bug",
+  "suite": "tests",
+  "files": [
+    {
+      "path": "src/cart.test.ts",
+      "status": "removed"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "TST-001",
+      "path": "src/cart.test.ts",
+      "line": 1
+    }
+  ]
+}

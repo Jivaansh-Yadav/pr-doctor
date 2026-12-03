@@ -33,7 +33,8 @@ function summarize(vuln: OsvVuln): string {
 
 function minSeverityOf(options: Readonly<Record<string, unknown>>): Severity {
   const value = options.minSeverity;
-  if (value === "critical" || value === "high" || value === "medium" || value === "low") return value;
+  if (value === "critical" || value === "high" || value === "medium" || value === "low")
+    return value;
   return "high";
 }
 
@@ -114,7 +115,11 @@ export const DEP_RULES: readonly Rule[] = [
           const entry = entries[index];
           if (!entry || abandoned) return;
           try {
-            answers[index] = await osv.query({ name: entry.name, version: entry.version, ecosystem: "npm" });
+            answers[index] = await osv.query({
+              name: entry.name,
+              version: entry.version,
+              ecosystem: "npm",
+            });
           } catch (error) {
             failure ??= error instanceof Error ? error.message : String(error);
             failedQueries += 1;
@@ -173,7 +178,13 @@ export const DEP_RULES: readonly Rule[] = [
           const prefix = /^[\^~]/.test(entry.spec) ? entry.spec.charAt(0) : "";
           finding.fix = {
             safety: "safe",
-            edits: [{ file: entry.file, line: entry.line, replacement: lineText.replace(quotedSpec, `"${prefix}${fixed}"`) }],
+            edits: [
+              {
+                file: entry.file,
+                line: entry.line,
+                replacement: lineText.replace(quotedSpec, `"${prefix}${fixed}"`),
+              },
+            ],
           };
         }
 

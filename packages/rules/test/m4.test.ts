@@ -82,7 +82,9 @@ describe("collectDependencies", () => {
   });
 
   it("ignores non-package.json files", () => {
-    expect(collectDependencies([fileWithLines("src/config.json", ['"lodash": "^4.17.20"'])])).toEqual([]);
+    expect(
+      collectDependencies([fileWithLines("src/config.json", ['"lodash": "^4.17.20"'])]),
+    ).toEqual([]);
   });
 });
 
@@ -106,9 +108,7 @@ describe("exactVersionFromSpec", () => {
 describe("analyzeDependencies", () => {
   it("reports a vulnerable package with an upgrade suggestion", async () => {
     const osv = fakeOsv({ "lodash@4.17.20": [LODASH_VULN] });
-    const { findings, notes } = await analyzeDependencies(
-      contextWith([packageJson()], { osv }),
-    );
+    const { findings, notes } = await analyzeDependencies(contextWith([packageJson()], { osv }));
 
     expect(notes).toEqual([]);
     expect(findings).toHaveLength(1);
@@ -213,7 +213,9 @@ describe("analyzeDependencies", () => {
       },
     };
 
-    await analyzeDependencies(contextWith([parsePatch("package.json", "modified", patch)], { osv }));
+    await analyzeDependencies(
+      contextWith([parsePatch("package.json", "modified", patch)], { osv }),
+    );
     expect(peak).toBeGreaterThan(1);
   });
 
@@ -243,23 +245,32 @@ describe("analyzeDependencies", () => {
 
     const strict = dbConfig();
     strict.rules["DEP-001"] = { options: { minSeverity: "high" } };
-    expect((await analyzeDependencies(contextWith([packageJson()], { osv, config: strict }))).findings).toEqual([]);
+    expect(
+      (await analyzeDependencies(contextWith([packageJson()], { osv, config: strict }))).findings,
+    ).toEqual([]);
 
     const loose = dbConfig();
     loose.rules["DEP-001"] = { options: { minSeverity: "medium" } };
-    expect((await analyzeDependencies(contextWith([packageJson()], { osv, config: loose }))).findings).toHaveLength(1);
+    expect(
+      (await analyzeDependencies(contextWith([packageJson()], { osv, config: loose }))).findings,
+    ).toHaveLength(1);
   });
 
   it("does nothing when the rule is disabled or the path is ignored", async () => {
     const osv = fakeOsv({ "lodash@4.17.20": [LODASH_VULN] });
     const disabled = dbConfig();
     disabled.rules["DEP-*"] = "off";
-    expect((await analyzeDependencies(contextWith([packageJson()], { osv, config: disabled }))).findings).toEqual([]);
+    expect(
+      (await analyzeDependencies(contextWith([packageJson()], { osv, config: disabled }))).findings,
+    ).toEqual([]);
 
     expect(
       (
         await analyzeDependencies(
-          contextWith([packageJson()], { osv, config: dbConfig({ ignore: { paths: ["package.json"], rules: [] } }) }),
+          contextWith([packageJson()], {
+            osv,
+            config: dbConfig({ ignore: { paths: ["package.json"], rules: [] } }),
+          }),
         )
       ).findings,
     ).toEqual([]);
@@ -288,7 +299,12 @@ describe("CVSS and OSV mapping", () => {
       severity: [{ type: "CVSS_V3", score: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" }],
       affected: [{ ranges: [{ events: [{ introduced: "0" }, { fixed: "2.0.1" }] }] }],
     });
-    expect(mapped).toEqual({ id: "GHSA-x", summary: "Something bad", severity: "critical", fixedIn: "2.0.1" });
+    expect(mapped).toEqual({
+      id: "GHSA-x",
+      summary: "Something bad",
+      severity: "critical",
+      fixedIn: "2.0.1",
+    });
   });
 });
 

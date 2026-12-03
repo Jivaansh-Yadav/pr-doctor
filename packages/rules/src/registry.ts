@@ -11,9 +11,19 @@ import { SBA_RULES } from "./sba/index.js";
 import { DEP_RULES } from "./dep/index.js";
 import { AIR_RULES } from "./air/index.js";
 import { AGT_RULES } from "./agt/index.js";
+import { TST_RULES } from "./tst/index.js";
+import { VER_RULES } from "./ver/index.js";
 
 /** Every rule the product ships. Order is irrelevant: the framework sorts findings. */
-export const RULES: readonly Rule[] = [...SEC_RULES, ...SBA_RULES, ...DEP_RULES, ...AIR_RULES, ...AGT_RULES];
+export const RULES: readonly Rule[] = [
+  ...SEC_RULES,
+  ...SBA_RULES,
+  ...DEP_RULES,
+  ...AIR_RULES,
+  ...AGT_RULES,
+  ...TST_RULES,
+  ...VER_RULES,
+];
 
 const ID_SHAPE = /^[A-Z]{3}-\d{3}$/;
 const SLUG_SHAPE = /^[a-z][a-z0-9-]*\/[a-z0-9-]+$/;
@@ -29,7 +39,8 @@ export function validateRegistry(rules: readonly Rule[]): string[] {
 
   for (const rule of rules) {
     if (!ID_SHAPE.test(rule.id)) problems.push(`${rule.id}: id must look like SEC-001`);
-    if (!SLUG_SHAPE.test(rule.slug)) problems.push(`${rule.id}: slug must look like secrets/aws-access-key`);
+    if (!SLUG_SHAPE.test(rule.slug))
+      problems.push(`${rule.id}: slug must look like secrets/aws-access-key`);
     if (ids.has(rule.id)) problems.push(`${rule.id}: duplicate id`);
     if (slugs.has(rule.slug)) problems.push(`${rule.id}: duplicate slug ${rule.slug}`);
     ids.add(rule.id);
@@ -39,14 +50,17 @@ export function validateRegistry(rules: readonly Rule[]): string[] {
     for (const pass of rule.passes) {
       if (!PASSES.includes(pass)) problems.push(`${rule.id}: unknown pass ${pass}`);
     }
-    if (!CATEGORIES.includes(rule.category)) problems.push(`${rule.id}: unknown category ${rule.category}`);
-    if (!SEVERITIES.includes(rule.severity)) problems.push(`${rule.id}: unknown severity ${rule.severity}`);
+    if (!CATEGORIES.includes(rule.category))
+      problems.push(`${rule.id}: unknown category ${rule.category}`);
+    if (!SEVERITIES.includes(rule.severity))
+      problems.push(`${rule.id}: unknown severity ${rule.severity}`);
     if (!rule.title.trim()) problems.push(`${rule.id}: empty title`);
     if (!rule.docs.catches.trim()) problems.push(`${rule.id}: empty docs.catches`);
     if (!rule.docs.fix.trim()) problems.push(`${rule.id}: empty docs.fix`);
     if (rule.tier < 1 || rule.tier > 3) problems.push(`${rule.id}: tier must be 1, 2 or 3`);
     // `docs.catches` is a phrase that completes "Catches …", so a full stop belongs nowhere in it.
-    if (/\.$/.test(rule.docs.catches)) problems.push(`${rule.id}: docs.catches must not end with a period`);
+    if (/\.$/.test(rule.docs.catches))
+      problems.push(`${rule.id}: docs.catches must not end with a period`);
   }
 
   return problems;
@@ -69,7 +83,10 @@ export function countByCategory(): Array<{ category: Category; count: number }> 
 }
 
 export function countByPass(): Array<{ pass: Pass; count: number }> {
-  return PASSES.map((pass) => ({ pass, count: RULES.filter((rule) => rule.passes.includes(pass)).length }));
+  return PASSES.map((pass) => ({
+    pass,
+    count: RULES.filter((rule) => rule.passes.includes(pass)).length,
+  }));
 }
 
 /** The same selection the framework performs, bound to this registry. */
@@ -77,4 +94,4 @@ export function selectRules(options: Parameters<typeof select>[1]): Rule[] {
   return select(RULES, options);
 }
 
-export { SEC_RULES, SBA_RULES, DEP_RULES, AIR_RULES, AGT_RULES };
+export { SEC_RULES, SBA_RULES, DEP_RULES, AIR_RULES, AGT_RULES, TST_RULES, VER_RULES };

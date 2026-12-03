@@ -41,11 +41,13 @@ importable from a Worker, a Node action and a test file without a polyfill.
    counted but not analysed.
 2. **Rules.** A view (`RepoView`) answers questions about the change; every rule is
    `(ctx) => Promise<DraftFinding[]>` and receives the same context: the view, the resolved config,
-   per-rule options, the clock, the injected `osv` / `llm` / `registry` clients, and a `note()` for
-   anything that degraded. `runRules` selects the rules the pass allows, runs them in parallel with a
-   per-rule timeout, and merges what they return. Twenty-seven rules ship today — `SEC-001..011`,
-   `SBA-001..005`, `DEP-001`, `AIR-001`, `AGT-001..005`, `AGT-007`, `AGT-016`, `AGT-022`, `AGT-024` —
-   and [Rules](Rules.md) is generated from the registry.
+   per-rule options, the clock, the injected `osv` / `llm` / `registry` / `exec` clients, and a `note()`
+   for anything that degraded. `runRules` selects the rules the pass allows, runs them in parallel
+   with a per-rule timeout, and merges what they return. Thirty-seven rules ship today —
+   `SEC-001..011`, `SBA-001..005`, `DEP-001`, `AIR-001`, `AGT-001..005`, `AGT-007`, `AGT-016`,
+   `AGT-022`, `AGT-024`, `TST-001..005`, `VER-001..005` — and [Rules](Rules.md) is generated from the
+   registry. A rule that needs a shell says so with `needs: ["exec"]`; when the pass has none it is
+   skipped with a note, never reported as passing.
 3. **Excuse what has been excused.** `runPass` applies the two mechanisms a human has already ruled
    on: inline `repo-doctor-ignore` directives next to the line, and `.repo-doctor/baseline.json`,
    whose fingerprints mark findings as known. Both are counted in the notes; neither is silent.
@@ -79,33 +81,33 @@ two clients.
 
 ## Where each concern lives
 
-| Concern                                  | File                                               |
-| ---------------------------------------- | -------------------------------------------------- |
-| Which lines count as added               | `packages/core/src/diff.ts`                        |
-| Rule registry, selection, validation     | `packages/rules/src/registry.ts`                    |
+| Concern                                    | File                                                            |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| Which lines count as added                 | `packages/core/src/diff.ts`                                     |
+| Rule registry, selection, validation       | `packages/rules/src/registry.ts`                                |
 | Every rule, and the fixtures that prove it | `packages/rules/src/<family>/`, `packages/rules/fixtures/<ID>/` |
-| Rule runner: timeouts, dedupe, floors     | `packages/core/src/run.ts`                          |
-| One pass: baseline, ignores, score, gate  | `packages/core/src/engine.ts`                       |
-| Inline `repo-doctor-ignore` directives    | `packages/core/src/ignores.ts`                      |
-| `.repo-doctor/baseline.json`              | `packages/core/src/baseline.ts`                     |
-| Was this change written by an agent?      | `packages/core/src/agent.ts`                        |
-| Which commit introduced a finding         | `packages/core/src/attribution.ts`                  |
-| The change as a view                      | `packages/core/src/view.ts`, `packages/github/src/diff-view.ts` |
-| Tolerant SQL statement splitting         | `packages/core/src/sql.ts`                         |
-| Fingerprints / finding ids               | `packages/core/src/id.ts`                          |
-| Placeholder detection, masking, entropy  | `packages/core/src/entropy.ts`                     |
-| `.repo-doctor.yml` parsing and warnings     | `packages/core/src/config.ts`                      |
-| Score and conclusion                     | `packages/core/src/score.ts`                       |
-| Everything rendered for GitHub           | `packages/core/src/render.ts`                      |
-| Octokit, retries, pagination             | `packages/github/src/*`                            |
-| Compare, commit detail, commit comments  | `packages/github/src/commits.ts`                   |
-| Webhook decision table                   | `apps/worker/src/webhook.ts`                       |
-| Push payload → commit job                | `apps/worker/src/push.ts`                          |
-| Commit pass orchestration                | `apps/worker/src/commit-pass.ts`                   |
-| Command parsing and authorization        | `apps/worker/src/commands.ts`                      |
-| Review orchestration and error reporting | `apps/worker/src/review.ts`                        |
-| Dedupe, rate limit, routing              | `apps/worker/src/index.ts`                         |
-| Persistence (optional)                   | `apps/worker/src/supabase-store.ts`                |
+| Rule runner: timeouts, dedupe, floors      | `packages/core/src/run.ts`                                      |
+| One pass: baseline, ignores, score, gate   | `packages/core/src/engine.ts`                                   |
+| Inline `repo-doctor-ignore` directives     | `packages/core/src/ignores.ts`                                  |
+| `.repo-doctor/baseline.json`               | `packages/core/src/baseline.ts`                                 |
+| Was this change written by an agent?       | `packages/core/src/agent.ts`                                    |
+| Which commit introduced a finding          | `packages/core/src/attribution.ts`                              |
+| The change as a view                       | `packages/core/src/view.ts`, `packages/github/src/diff-view.ts` |
+| Tolerant SQL statement splitting           | `packages/core/src/sql.ts`                                      |
+| Fingerprints / finding ids                 | `packages/core/src/id.ts`                                       |
+| Placeholder detection, masking, entropy    | `packages/core/src/entropy.ts`                                  |
+| `.repo-doctor.yml` parsing and warnings    | `packages/core/src/config.ts`                                   |
+| Score and conclusion                       | `packages/core/src/score.ts`                                    |
+| Everything rendered for GitHub             | `packages/core/src/render.ts`                                   |
+| Octokit, retries, pagination               | `packages/github/src/*`                                         |
+| Compare, commit detail, commit comments    | `packages/github/src/commits.ts`                                |
+| Webhook decision table                     | `apps/worker/src/webhook.ts`                                    |
+| Push payload → commit job                  | `apps/worker/src/push.ts`                                       |
+| Commit pass orchestration                  | `apps/worker/src/commit-pass.ts`                                |
+| Command parsing and authorization          | `apps/worker/src/commands.ts`                                   |
+| Review orchestration and error reporting   | `apps/worker/src/review.ts`                                     |
+| Dedupe, rate limit, routing                | `apps/worker/src/index.ts`                                      |
+| Persistence (optional)                     | `apps/worker/src/supabase-store.ts`                             |
 
 ## The worker
 
@@ -153,7 +155,7 @@ dashboard reads through the worker with the service key, and the public API is t
 
 A push is one analysis, not one per commit. `GET /compare/{before}...{after}` gives the diff the
 score is computed from, so a twenty-commit push costs one pass; the per-commit endpoint is fetched
-only to answer *which commit introduced this line*, and at most twenty times. The last twenty commits
+only to answer _which commit introduced this line_, and at most twenty times. The last twenty commits
 are the ones analyzed individually — they are the ones a reviewer is looking at — and the note says
 how many were only covered by the aggregate. GitHub truncates the payload's `commits` array at twenty
 while always reporting `size`, so the omitted count comes from `size`; a truncated payload is not a

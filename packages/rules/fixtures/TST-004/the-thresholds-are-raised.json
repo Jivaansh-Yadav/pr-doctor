@@ -1,0 +1,11 @@
+{
+  "name": "the thresholds are raised",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "jest.config.js",
+      "patch": "@@ -5,4 +5,4 @@ module.exports = {\n   coverageThreshold: {\n     global: {\n-      lines: 60,\n+      lines: 85,\n     },\n"
+    }
+  ],
+  "expect": []
+}

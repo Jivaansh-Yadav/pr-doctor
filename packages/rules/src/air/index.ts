@@ -33,7 +33,9 @@ async function callModel(llm: LlmClient, system: string, user: string): Promise<
 
 function maxFilesOf(options: Readonly<Record<string, unknown>>): number {
   const value = options.maxFiles;
-  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : DEFAULT_MAX_FILES;
+  return typeof value === "number" && Number.isInteger(value) && value > 0
+    ? value
+    : DEFAULT_MAX_FILES;
 }
 
 export const AIR_RULES: readonly Rule[] = [
@@ -79,14 +81,18 @@ export const AIR_RULES: readonly Rule[] = [
             : ""),
       );
       if (redactions.length > 0) {
-        ctx.note(`${redactions.length} secret${redactions.length === 1 ? "" : "s"} redacted before the AI review`);
+        ctx.note(
+          `${redactions.length} secret${redactions.length === 1 ? "" : "s"} redacted before the AI review`,
+        );
       }
 
       let response: string;
       try {
         response = await callModel(llm, prompt.system, prompt.user);
       } catch (error) {
-        ctx.note(`AI review unavailable: ${error instanceof Error ? error.message : String(error)}`);
+        ctx.note(
+          `AI review unavailable: ${error instanceof Error ? error.message : String(error)}`,
+        );
         return [];
       }
 
@@ -102,13 +108,17 @@ export const AIR_RULES: readonly Rule[] = [
             ),
           );
         } catch (error) {
-          ctx.note(`AI review unavailable: ${error instanceof Error ? error.message : String(error)}`);
+          ctx.note(
+            `AI review unavailable: ${error instanceof Error ? error.message : String(error)}`,
+          );
           return [];
         }
       }
 
       if (!parsed.ok) {
-        ctx.note(`AI review returned an unusable response (${parsed.error}); no suggestions were used`);
+        ctx.note(
+          `AI review returned an unusable response (${parsed.error}); no suggestions were used`,
+        );
         return [];
       }
 

@@ -1,0 +1,17 @@
+{
+  "name": "A debugging session that committed its .only",
+  "suite": "tests",
+  "files": [
+    {
+      "path": "src/cart.test.ts",
+      "patch": "@@ -14,1 +14,5 @@\n describe(\"cart\", () => {\n+  it.only(\"adds an item\", () => {\n+    expect(cart.total()).toBe(10);\n+  });\n+\n"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "TST-002",
+      "path": "src/cart.test.ts",
+      "line": 15
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "the typecheck step reports an error",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "package.json",
+      "content": "{\n  \"name\": \"demo\",\n  \"scripts\": {\n    \"lint\": \"eslint .\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"build\": \"tsc -b\"\n  }\n}"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "content": "lockfileVersion: '9.0'\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "package.json",
+      "line": 1,
+      "severity": "high",
+      "confidence": "high"
+    }
+  ],
+  "exec": {
+    "pnpm typecheck": {
+      "code": 2,
+      "stdout": "src/format.ts(3,1): error TS2304: Cannot find name 'format'."
+    }
+  }
+}

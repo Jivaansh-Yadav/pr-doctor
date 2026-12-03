@@ -25,14 +25,14 @@ package.json:14                        high      DEP-001  axios@1.6.0 has 1 advi
 
 ## Two ways to run it
 
-| | GitHub App | GitHub Action | CLI |
-|---|---|---|---|
-| Install | Hosted worker + webhook | One workflow file | `pnpm build`, then `pnpm cli` |
-| Needs | GitHub App credentials, a queue, optional database | Nothing but a token | Node 20, a checkout |
-| Slash commands | Yes | No | No |
-| Commit pass on push | Yes | Yes (`pass: auto`) | `check --staged` |
-| Dashboard | Yes | No | No |
-| Retries and dedupe | Yes | Workflow-level | — |
+|                     | GitHub App                                         | GitHub Action       | CLI                           |
+| ------------------- | -------------------------------------------------- | ------------------- | ----------------------------- |
+| Install             | Hosted worker + webhook                            | One workflow file   | `pnpm build`, then `pnpm cli` |
+| Needs               | GitHub App credentials, a queue, optional database | Nothing but a token | Node 20, a checkout           |
+| Slash commands      | Yes                                                | No                  | No                            |
+| Commit pass on push | Yes                                                | Yes (`pass: auto`)  | `check --staged`              |
+| Dashboard           | Yes                                                | No                  | No                            |
+| Retries and dedupe  | Yes                                                | Workflow-level      | —                             |
 
 Use the App for a whole organisation, the Action for a single repository, and the [CLI](docs/CLI.md)
 when the check has to run before the push — in a pre-commit hook, or in the loop of a coding agent.
@@ -57,17 +57,17 @@ jobs:
           ai-review: "false"
 ```
 
-| Input | Default | Meaning |
-|---|---|---|
-| `pass` | `auto` | `auto` maps the event: push runs the commit pass, pull_request the pr pass, schedule and workflow_dispatch a full scan. Force one with `commit`, `pr`, `scheduled` or `manual`. |
-| `github-token` | `${{ github.token }}` | Needs `checks: write` and `pull-requests: write`. |
-| `fail-on` | from `.repo-doctor.yml` | `critical`, `high` or `never`. Overrides the config file. |
-| `ai-review` | `true` | Adds the model pass. Ignored without `llm-api-key`. |
-| `llm-api-key` | empty | Any OpenAI-compatible chat completions endpoint. |
-| `llm-model` | `gpt-4o-mini` | Model name. |
-| `llm-base-url` | `https://api.openai.com/v1` | Point it at your own gateway if you have one. |
-| `osv` | `true` | Query OSV for dependency advisories. |
-| `sarif-file` | `pr-doctor.sarif` | Write SARIF 2.1.0 for code scanning; empty disables it. |
+| Input          | Default                     | Meaning                                                                                                                                                                         |
+| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pass`         | `auto`                      | `auto` maps the event: push runs the commit pass, pull_request the pr pass, schedule and workflow_dispatch a full scan. Force one with `commit`, `pr`, `scheduled` or `manual`. |
+| `github-token` | `${{ github.token }}`       | Needs `checks: write` and `pull-requests: write`.                                                                                                                               |
+| `fail-on`      | from `.repo-doctor.yml`     | `critical`, `high` or `never`. Overrides the config file.                                                                                                                       |
+| `ai-review`    | `true`                      | Adds the model pass. Ignored without `llm-api-key`.                                                                                                                             |
+| `llm-api-key`  | empty                       | Any OpenAI-compatible chat completions endpoint.                                                                                                                                |
+| `llm-model`    | `gpt-4o-mini`               | Model name.                                                                                                                                                                     |
+| `llm-base-url` | `https://api.openai.com/v1` | Point it at your own gateway if you have one.                                                                                                                                   |
+| `osv`          | `true`                      | Query OSV for dependency advisories.                                                                                                                                            |
+| `sarif-file`   | `pr-doctor.sarif`           | Write SARIF 2.1.0 for code scanning; empty disables it.                                                                                                                         |
 
 Outputs: `score` (0–100), `conclusion` (`success` / `neutral` / `failure`), `findings` (count),
 `pass` (which pass ran) and `sarif` (the file's path). Feed the SARIF to `github/codeql-action/upload-sarif` to see the same
@@ -99,40 +99,50 @@ wrangler deploy
 ```
 
 Point the GitHub App's webhook at `https://<worker>/webhook` and subscribe to
-*Pull request*, *Issue comment* and *Ping*. Repository permissions: **Contents: read**,
+_Pull request_, _Issue comment_ and _Ping_. Repository permissions: **Contents: read**,
 **Pull requests: write**, **Checks: write**, **Metadata: read**. No other permission is requested.
 
 ## What it finds
 
-| Rule | Alias (kept one release) | Severity | Fires on |
-|---|---|---|---|
-| `SEC-001` | `secrets/aws-access-key` | critical | `AKIA…` access key IDs in an added line |
-| `SEC-002` | `secrets/github-token` | critical | `ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_` tokens |
-| `SEC-003` | `secrets/private-key` | critical | `-----BEGIN … PRIVATE KEY-----` blocks |
-| `SEC-004` | `secrets/slack-token` | critical | `xox[baprs]-…` tokens |
-| `SEC-005` | `secrets/stripe-live-key` | critical | `sk_live_…` keys |
-| `SEC-006` | `secrets/google-api-key` | critical | `AIza…` keys |
-| `SEC-007` | `secrets/supabase-secret-key` | critical | `sb_secret_…` keys |
-| `SEC-008` | `secrets/supabase-service-role` | critical | A JWT whose `role` claim is `service_role` |
-| `SEC-009` | `secrets/db-url-with-password` | high | `postgres://user:password@host` and friends |
-| `SEC-010` | `secrets/jwt-in-secret-variable` | high | A JWT assigned to a secret-named variable |
-| `SEC-011` | `secrets/high-entropy` | high | A random-looking string assigned to a secret-named variable |
-| `SBA-001` | `supabase/rls-missing` | critical | `create table public.…` with no `enable row level security` |
-| `SBA-002` | `supabase/policy-open` | high | A policy that `using (true)` can satisfy |
-| `SBA-003` | `supabase/anon-grant` | high | `grant insert/update/delete … to anon` |
-| `SBA-004` | `supabase/public-bucket` | medium | A storage bucket created with `public = true` |
-| `SBA-005` | `supabase/service-key-client` | critical | A service key inside browser code |
-| `DEP-001` | `deps/osv` | per advisory | An added dependency version with a known advisory |
-| `AIR-001` | `ai/review` | per finding | A risky pattern the model found **and** the diff confirms |
-| `AGT-001` | `agent/instruction-change` | high | A change to agent instructions, editor rules or MCP configuration |
-| `AGT-002` | `agent/hidden-unicode` | high | A zero-width, bidirectional or tag character in the change |
-| `AGT-003` | `agent/hooks-disabled` | high | A command that skips the hooks, or a hook path pointed at nothing |
-| `AGT-004` | `agent/package-does-not-exist` | critical | A dependency the npm registry has never heard of |
-| `AGT-005` | `agent/suppressed-failure` | high | A workflow step that can fail without failing the job |
-| `AGT-007` | `agent/elided-code` | high | A comment standing in for code the change never wrote |
-| `AGT-016` | `agent/oversized-change` | medium | More files or lines than a reviewer can check in one sitting |
-| `AGT-022` | `agent/model-output-to-sink` | critical | A model answer passed to eval, a shell, SQL or a file path |
-| `AGT-024` | `agent/ignore-without-reason` | medium | A `repo-doctor-ignore` without a rule, a reason, or with more than three in one change |
+| Rule      | Alias (kept one release)         | Severity     | Fires on                                                                               |
+| --------- | -------------------------------- | ------------ | -------------------------------------------------------------------------------------- |
+| `SEC-001` | `secrets/aws-access-key`         | critical     | `AKIA…` access key IDs in an added line                                                |
+| `SEC-002` | `secrets/github-token`           | critical     | `ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_` tokens                                   |
+| `SEC-003` | `secrets/private-key`            | critical     | `-----BEGIN … PRIVATE KEY-----` blocks                                                 |
+| `SEC-004` | `secrets/slack-token`            | critical     | `xox[baprs]-…` tokens                                                                  |
+| `SEC-005` | `secrets/stripe-live-key`        | critical     | `sk_live_…` keys                                                                       |
+| `SEC-006` | `secrets/google-api-key`         | critical     | `AIza…` keys                                                                           |
+| `SEC-007` | `secrets/supabase-secret-key`    | critical     | `sb_secret_…` keys                                                                     |
+| `SEC-008` | `secrets/supabase-service-role`  | critical     | A JWT whose `role` claim is `service_role`                                             |
+| `SEC-009` | `secrets/db-url-with-password`   | high         | `postgres://user:password@host` and friends                                            |
+| `SEC-010` | `secrets/jwt-in-secret-variable` | high         | A JWT assigned to a secret-named variable                                              |
+| `SEC-011` | `secrets/high-entropy`           | high         | A random-looking string assigned to a secret-named variable                            |
+| `SBA-001` | `supabase/rls-missing`           | critical     | `create table public.…` with no `enable row level security`                            |
+| `SBA-002` | `supabase/policy-open`           | high         | A policy that `using (true)` can satisfy                                               |
+| `SBA-003` | `supabase/anon-grant`            | high         | `grant insert/update/delete … to anon`                                                 |
+| `SBA-004` | `supabase/public-bucket`         | medium       | A storage bucket created with `public = true`                                          |
+| `SBA-005` | `supabase/service-key-client`    | critical     | A service key inside browser code                                                      |
+| `DEP-001` | `deps/osv`                       | per advisory | An added dependency version with a known advisory                                      |
+| `AIR-001` | `ai/review`                      | per finding  | A risky pattern the model found **and** the diff confirms                              |
+| `AGT-001` | `agent/instruction-change`       | high         | A change to agent instructions, editor rules or MCP configuration                      |
+| `AGT-002` | `agent/hidden-unicode`           | high         | A zero-width, bidirectional or tag character in the change                             |
+| `AGT-003` | `agent/hooks-disabled`           | high         | A command that skips the hooks, or a hook path pointed at nothing                      |
+| `AGT-004` | `agent/package-does-not-exist`   | critical     | A dependency the npm registry has never heard of                                       |
+| `AGT-005` | `agent/suppressed-failure`       | high         | A workflow step that can fail without failing the job                                  |
+| `AGT-007` | `agent/elided-code`              | high         | A comment standing in for code the change never wrote                                  |
+| `AGT-016` | `agent/oversized-change`         | medium       | More files or lines than a reviewer can check in one sitting                           |
+| `AGT-022` | `agent/model-output-to-sink`     | critical     | A model answer passed to eval, a shell, SQL or a file path                             |
+| `AGT-024` | `agent/ignore-without-reason`    | medium       | A `repo-doctor-ignore` without a rule, a reason, or with more than three in one change |
+| `TST-001` | `tests/deleted`                  | high         | A test file deleted, or more tests removed than added                                  |
+| `TST-002` | `tests/skipped`                  | high         | A `.skip`, `.only`, `xit`, `@Ignore` or `#[ignore]` added                              |
+| `TST-003` | `tests/assertions-removed`       | medium       | A test file that loses more assertions than it gains                                   |
+| `TST-004` | `tests/coverage-lowered`         | high         | A coverage threshold or `--cov-fail-under` lowered                                     |
+| `TST-005` | `tests/config-relaxed`           | medium       | `strict: false`, a lint rule moved to `off`, or a batch of suppressions                |
+| `VER-001` | `verify/install`                 | critical     | `install --frozen-lockfile` fails                                                      |
+| `VER-002` | `verify/lint`                    | high         | The repository's own lint command fails                                                |
+| `VER-003` | `verify/typecheck`               | high         | The repository's own type check fails                                                  |
+| `VER-004` | `verify/build`                   | critical     | The repository's own build fails                                                       |
+| `VER-005` | `verify/test`                    | critical     | The repository's own tests fail                                                        |
 
 Ids are permanent; the alias is the v1 name, accepted in config and printed in output for one
 release. [Rules](docs/Rules.md) is generated from the registry and has the full metadata for each one.
@@ -147,14 +157,14 @@ Most pull requests on an AI-built project are written by an agent, so a review i
 comes back as an instruction the agent can execute: a file, a line, the rule that fired, and — where
 the fix is mechanical — the exact line to write instead. That is the whole design.
 
-| Tool | What it does | Where this differs |
-|---|---|---|
-| **Agent reviewers** (CodeRabbit, Greptile, Copilot code review) | A model reads the whole diff and writes prose | Rules decide first and alone can fail the check; the model is optional, sees redacted text only, and its lines are verified against the diff. A mechanical fix arrives as a `suggestion` block, not a paragraph |
-| **Lint, typecheck, tests** | Everything a compiler can decide, before the push | Runs after those are green, and asks the one question they cannot: is this line safe to merge |
-| **Dependabot** | Watches the dependency graph, opens upgrade pull requests, alerts on advisories | `deps/osv` checks the versions *this* pull request adds (up to 50 packages) and fails the check. It opens no fix pull request and keeps no graph |
-| **CodeQL / code scanning** | Dataflow and taint tracking over whole languages | Seventeen line-level rules, no dataflow — shallower, but it speaks in the diff, where the edit happens, and it hands the same Security tab a SARIF file when you want it to |
-| **Secret scanning / push protection** | Full history, known token formats, blocks a push before it lands | Added lines only, and it catches what format matching misses: a `service_role` JWT, a Supabase key in client code, a database URL where only the password matters |
-| **Snyk / Semgrep / SonarQube** | Platforms: rule packs, SBOM, licence, IaC, dashboards, seats | One workflow file or webhook, no server, no stored code, a rule set you can read in one sitting |
+| Tool                                                            | What it does                                                                    | Where this differs                                                                                                                                                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Agent reviewers** (CodeRabbit, Greptile, Copilot code review) | A model reads the whole diff and writes prose                                   | Rules decide first and alone can fail the check; the model is optional, sees redacted text only, and its lines are verified against the diff. A mechanical fix arrives as a `suggestion` block, not a paragraph |
+| **Lint, typecheck, tests**                                      | Everything a compiler can decide, before the push                               | Runs after those are green, and asks the one question they cannot: is this line safe to merge                                                                                                                   |
+| **Dependabot**                                                  | Watches the dependency graph, opens upgrade pull requests, alerts on advisories | `deps/osv` checks the versions _this_ pull request adds (up to 50 packages) and fails the check. It opens no fix pull request and keeps no graph                                                                |
+| **CodeQL / code scanning**                                      | Dataflow and taint tracking over whole languages                                | Seventeen line-level rules, no dataflow — shallower, but it speaks in the diff, where the edit happens, and it hands the same Security tab a SARIF file when you want it to                                     |
+| **Secret scanning / push protection**                           | Full history, known token formats, blocks a push before it lands                | Added lines only, and it catches what format matching misses: a `service_role` JWT, a Supabase key in client code, a database URL where only the password matters                                               |
+| **Snyk / Semgrep / SonarQube**                                  | Platforms: rule packs, SBOM, licence, IaC, dashboards, seats                    | One workflow file or webhook, no server, no stored code, a rule set you can read in one sitting                                                                                                                 |
 
 What comes back on the pull request, on the added line, in the same order every time: `file:line` as
 the anchor, the severity (highest first), the rule id, a 16-hex finding id that survives a rebase, an
@@ -177,7 +187,7 @@ the check summary.
 
 ```yaml
 version: 1
-failOn: critical            # critical | high | never
+failOn: critical # critical | high | never
 ignorePaths:
   - "bench/cases/**"
 rules:
@@ -185,13 +195,13 @@ rules:
     enabled: true
   supabaseRls:
     enabled: true
-    publicTables: []        # extra table names to treat as public
+    publicTables: [] # extra table names to treat as public
   dependencies:
     enabled: true
-    minSeverity: high       # critical | high | medium | low
+    minSeverity: high # critical | high | medium | low
   aiReview:
     enabled: true
-    maxFiles: 15            # riskiest files first
+    maxFiles: 15 # riskiest files first
 ```
 
 ## Slash commands

@@ -1,0 +1,11 @@
+{
+  "name": "strict mode is turned on",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "tsconfig.json",
+      "patch": "@@ -4,3 +4,3 @@\n {\n   \"compilerOptions\": {\n-    \"strict\": false,\n+    \"strict\": true,\n"
+    }
+  ],
+  "expect": []
+}

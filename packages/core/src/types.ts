@@ -6,7 +6,13 @@
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
 /** Ordered most-severe-first, which is also the order used for rendering and comment caps. */
-export const SEVERITIES: readonly Severity[] = ["critical", "high", "medium", "low", "info"] as const;
+export const SEVERITIES: readonly Severity[] = [
+  "critical",
+  "high",
+  "medium",
+  "low",
+  "info",
+] as const;
 
 export const SEVERITY_RANK: Readonly<Record<Severity, number>> = {
   critical: 0,
@@ -244,11 +250,21 @@ export interface GithubClient {
   repository(): Promise<{ fullName: string; defaultBranch: string; private: boolean } | null>;
 }
 
+/**
+ * A shell, for the rules that have to run something. Present only when the host has a checkout and
+ * the caller asked for verification: a hosted pass has no shell, and pretending it does would let a
+ * rule report a pass it never checked.
+ */
+export interface ExecClient {
+  run(cmd: string, options: { timeoutSec: number }): Promise<ExecResult>;
+}
+
 export interface RuleClients {
   osv?: OsvClient;
   registry?: RegistryClient;
   llm?: LlmClient;
   github?: GithubClient;
+  exec?: ExecClient;
 }
 
 /** Everything a rule is given. Rules are pure: no globals, no clock, no network outside `clients`. */

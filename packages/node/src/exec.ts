@@ -16,8 +16,42 @@ export const MAX_OUTPUT_BYTES = 256 * 1024;
 export interface RunCommandOptions {
   cwd: string;
   timeoutSec: number;
-  /** Extra environment; merged over `process.env`, so a rule cannot hide `PATH`. */
+  /** Extra environment; merged over the base environment. */
   env?: Record<string, string>;
+  /**
+   * Start from an empty environment instead of `process.env`. Verification commands run the
+   * repository's own code, and that code must not inherit `GITHUB_TOKEN`, `NPM_TOKEN` or the rest of
+   * whatever the reviewer happened to be holding. `PATH` and the platform's basics are kept, because
+   * without them nothing runs at all.
+   */
+  minimalEnv?: boolean;
+}
+
+/** The variables a command needs to start, and nothing that carries a credential. */
+const BASICS = [
+  "PATH",
+  "HOME",
+  "TMPDIR",
+  "TMP",
+  "TEMP",
+  "LANG",
+  "LC_ALL",
+  "SHELL",
+  "SystemRoot",
+  "SYSTEMROOT",
+  "PATHEXT",
+  "COMSPEC",
+  "USERPROFILE",
+];
+
+export function baseEnv(minimal: boolean): Record<string, string> {
+  if (!minimal) return { ...process.env } as Record<string, string>;
+  const kept: Record<string, string> = { CI: "true" };
+  for (const name of BASICS) {
+    const value = process.env[name];
+    if (value !== undefined) kept[name] = value;
+  }
+  return kept;
 }
 
 function truncate(text: string): string {
@@ -35,7 +69,7 @@ export function runCommand(cmd: string, options: RunCommandOptions): Promise<Exe
     const child = spawn(cmd, {
       cwd: options.cwd,
       shell: true,
-      env: { ...process.env, ...options.env },
+      env: { ...baseEnv(options.minimalEnv === true), ...options.env },
       stdio: ["ignore", "pipe", "pipe"],
       // Its own process group, so a timeout kills the children a shell started too.
       detached: process.platform !== "win32",
@@ -54,21 +88,25 @@ export function runCommand(cmd: string, options: RunCommandOptions): Promise<Exe
 
     const kill = (): void => {
       try {
-        if (process.platform !== "win32" && child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
+        if (process.platform !== "win32" && child.pid !== undefined)
+          process.kill(-child.pid, "SIGKILL");
         else child.kill("SIGKILL");
       } catch {
         // The process may have exited between the timeout firing and the kill.
       }
     };
 
-    const timer = setTimeout(() => {
-      kill();
-      finish({
-        code: 124,
-        stdout,
-        stderr: `${stderr}\ncommand timed out after ${options.timeoutSec}s: ${cmd}`.trim(),
-      });
-    }, Math.max(1, options.timeoutSec) * 1000);
+    const timer = setTimeout(
+      () => {
+        kill();
+        finish({
+          code: 124,
+          stdout,
+          stderr: `${stderr}\ncommand timed out after ${options.timeoutSec}s: ${cmd}`.trim(),
+        });
+      },
+      Math.max(1, options.timeoutSec) * 1000,
+    );
 
     child.stdout.on("data", (chunk: Buffer) => {
       if (stdout.length < MAX_OUTPUT_BYTES) stdout += chunk.toString("utf8");

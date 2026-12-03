@@ -9,7 +9,13 @@
  */
 
 import type { AddedLine, RuleContext } from "@repo-doctor/core";
-import { isIgnored, looksLikePlaceholder, maskValue, shannonEntropy, toEnvName } from "@repo-doctor/core";
+import {
+  isIgnored,
+  looksLikePlaceholder,
+  maskValue,
+  shannonEntropy,
+  toEnvName,
+} from "@repo-doctor/core";
 import type { Fix } from "@repo-doctor/core";
 import { findEntropyMatch, PATTERN_BY_ID, SECRET_PATTERNS, type SecretPattern } from "./table.js";
 
@@ -31,7 +37,8 @@ const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", "
 export function isSecretScannableFile(path: string, ignorePaths: readonly string[]): boolean {
   const base = path.slice(path.lastIndexOf("/") + 1);
   if (LOCKFILES.has(base)) return false;
-  if (/\.(min\.js|map|lock|png|jpe?g|gif|svg|ico|woff2?|ttf|pdf|zip|wasm)$/i.test(path)) return false;
+  if (/\.(min\.js|map|lock|png|jpe?g|gif|svg|ico|woff2?|ttf|pdf|zip|wasm)$/i.test(path))
+    return false;
   if (isIgnored(path, ignorePaths)) return false;
   return true;
 }
@@ -80,7 +87,10 @@ function suggestionFor(
   if (quoteBefore !== '"' && quoteBefore !== "'") return undefined;
   if (quoteAfter !== quoteBefore) return undefined;
 
-  const replacement = line.replace(`${quoteBefore}${value}${quoteAfter}`, `process.env.${toEnvName(name)}`);
+  const replacement = line.replace(
+    `${quoteBefore}${value}${quoteAfter}`,
+    `process.env.${toEnvName(name)}`,
+  );
   if (replacement === line || replacement.includes("\n")) return undefined;
   return { safety: "review", edits: [{ file, line: lineNumber, replacement }] };
 }

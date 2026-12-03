@@ -1,0 +1,11 @@
+{
+  "name": "a helper module mentions a focused test",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/test-helpers.ts",
+      "patch": "@@ -3,2 +3,9 @@\n export function describe(name: string, body: () => void) {\n+  // Mirrors the runner API so a focused test fails loudly.\n+  return { only: () => {}, skip: () => {} };\n"
+    }
+  ],
+  "expect": []
+}

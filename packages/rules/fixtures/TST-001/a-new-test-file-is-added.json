@@ -1,0 +1,12 @@
+{
+  "name": "a new test file is added",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/tax.test.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,4 @@\n+import { describe, expect, it } from \"vitest\";\n+\n+describe(\"tax\", () => {\n+  it(\"rounds to cents\", () => {});\n+});\n"
+    }
+  ],
+  "expect": []
+}

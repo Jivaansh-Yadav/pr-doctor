@@ -11,7 +11,7 @@
  */
 
 import type { Rule } from "@repo-doctor/core";
-import { filesToScan } from "./files.js";
+import { filesToScan } from "../files.js";
 
 const DEFAULTS = { maxFiles: 40, maxLines: 1_500 };
 
