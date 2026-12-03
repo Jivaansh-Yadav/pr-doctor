@@ -38,13 +38,17 @@ different tool — probably a SAST engine with a build of your program.
 
 Two mechanisms, different scopes:
 
-- `ignorePaths` in `.repo-doctor.yml` — a **path** is skipped for everyone, from the base ref.
-- `/repodoctor ignore <id>` — a **finding id** (rule + path + line text) is skipped for that repository,
-  stored in the database, applies from then on.
+- `ignore.paths` in `.repo-doctor.yml` — a **path** is skipped for everyone, read from the base ref.
+- `repo-doctor-ignore SEC-011: reason` — one **line** is excused, next to the code it excuses.
+  `AGT-024` reports a directive with no rule, no reason, or a change that adds more than three.
+- `.repo-doctor/baseline.json` — a **fingerprint list** of findings that already existed. Commit and
+  pull request passes report them as known and never block on them; a scheduled scan reports totals
+  plus what is new since the baseline.
+- `/repodoctor ignore <id>` — one **finding id** (rule + path + line text) is dismissed through a pull
+  request comment, stored in the database.
 
-There is no baseline file, no per-line inline comment to disable a rule, and no way to lower the
-severity of one rule. That is a deliberate scope decision: an ignore file that drifts from reality is
-worse than no ignore file.
+An ignore file that drifts from reality is worse than no ignore file, which is why the baseline is a
+reviewed file with a `createdAt`, and why every other mechanism names its reason.
 
 ### Known false negatives
 

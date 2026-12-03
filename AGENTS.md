@@ -36,9 +36,8 @@ History: M0-M15 (see `BUILD_GUIDE.md`) delivered the PR-only version (secrets, S
 ## 3. Repository layout and dependency direction
 
 ```
-packages/core/       types, Rule interface, registry, RepoView interface, config, scoring, renderers, fingerprints. Pure.
-packages/rules/      rule packs, one folder per category (sec, agt, tst, ver, web, nxt, wrk, sba, and, py, dep, cic, doc, bug, llm, env, hyg). Pure.
-packages/engine/     pass orchestration (select rules per pass, run, merge, baseline, score). Pure; no fs, no child_process.
+packages/core/       types, Rule and RepoView interfaces, config, the rule runner (`run.ts`), one pass end to end (`engine.ts`: selection, baseline, inline ignores, score, conclusion), renderers, fingerprints. Pure; no fs, no child_process.
+packages/rules/      the registry, and rule packs, one folder per category (sec, agt, tst, ver, web, nxt, wrk, sba, and, py, dep, cic, doc, bug, llm, env, hyg). Pure.
 packages/node/       Node-only: FsView, command runner (verify), external tool adapters (SARIF/JSON), git helpers.
 packages/github/     Octokit wrappers, DiffView (built from GitHub API data), checks, reviews, issues, permissions.
 packages/action/     GitHub Action (pass: auto | commit | pr | scheduled | manual)

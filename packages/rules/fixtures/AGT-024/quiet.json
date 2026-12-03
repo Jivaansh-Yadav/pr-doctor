@@ -1,0 +1,12 @@
+{
+  "name": "one well-argued ignore stays quiet",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/fixtures/keys.ts",
+      "status": "modified",
+      "patch": "@@ -1,1 +1,3 @@\n export const fixtures = 1;\n+// repo-doctor-ignore SEC-011: documented placeholder, not a real credential\n+export const sample = \"x\";"
+    }
+  ],
+  "expect": []
+}

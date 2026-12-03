@@ -26,7 +26,7 @@ packages/action ──▶ packages/github ──▶ packages/rules ──▶ pac
 `core` never imports from `github`, and nothing in `core` imports `node:*` beyond types. It is
 importable from a Worker, a Node action and a test file without a polyfill.
 
-## The engine, in four steps
+## The engine, in five steps
 
 1. **Diff → files.** `parseDiff` turns unified patch text into `DiffFile[]`, each with the added lines
    and their real new-file line numbers. Deleting a line is not evidence of anything, so it is not
@@ -36,14 +36,21 @@ importable from a Worker, a Node action and a test file without a polyfill.
    `(ctx) => Promise<DraftFinding[]>` and receives the same context: the view, the resolved config,
    per-rule options, the clock, the injected `osv` / `llm` / `registry` clients, and a `note()` for
    anything that degraded. `runRules` selects the rules the pass allows, runs them in parallel with a
-   per-rule timeout, and merges what they return. Eighteen rules ship today — `SEC-001..011`,
-   `SBA-001..005`, `DEP-001`, `AIR-001` — and [Rules](Rules.md) is generated from the registry.
-3. **Score and conclusion.** `score = max(0, 100 − Σ weight)` with weights 25/10/3/1.
-   `conclusion` compares the highest severity against `failOn`.
-4. **Render.** The same `Finding[]` is turned into a check summary, a review body, annotations and
+   per-rule timeout, and merges what they return. Nineteen rules ship today — `SEC-001..011`,
+   `SBA-001..005`, `DEP-001`, `AIR-001`, `AGT-024` — and [Rules](Rules.md) is generated from the
+   registry.
+3. **Excuse what has been excused.** `runPass` applies the two mechanisms a human has already ruled
+   on: inline `repo-doctor-ignore` directives next to the line, and `.repo-doctor/baseline.json`,
+   whose fingerprints mark findings as known. Both are counted in the notes; neither is silent.
+   Known findings never decide the conclusion.
+4. **Score and conclusion.** `score = max(0, 100 − Σ weight)` with weights 25/10/3/1, over the
+   findings that are new and above the pass's confidence floor. `conclusion` compares the highest
+   severity against `passes.<pass>.failOn`. One call decides this for every pass, so a commit check
+   and a pull request review cannot disagree about what "blocked" means.
+5. **Render.** The same `Finding[]` is turned into a check summary, a review body, annotations and
    inline comments by pure functions in `render.ts`.
 
-Because step 4 is pure, the exact text posted to GitHub is asserted in tests —
+Because step 5 is pure, the exact text posted to GitHub is asserted in tests —
 `renderSummary` has a snapshot, and the review body is checked for its table, its links and the
 absence of duplicates.
 
@@ -71,6 +78,9 @@ two clients.
 | Rule registry, selection, validation     | `packages/rules/src/registry.ts`                    |
 | Every rule, and the fixtures that prove it | `packages/rules/src/<family>/`, `packages/rules/fixtures/<ID>/` |
 | Rule runner: timeouts, dedupe, floors     | `packages/core/src/run.ts`                          |
+| One pass: baseline, ignores, score, gate  | `packages/core/src/engine.ts`                       |
+| Inline `repo-doctor-ignore` directives    | `packages/core/src/ignores.ts`                      |
+| `.repo-doctor/baseline.json`              | `packages/core/src/baseline.ts`                     |
 | The change as a view                      | `packages/core/src/view.ts`, `packages/github/src/diff-view.ts` |
 | Tolerant SQL statement splitting         | `packages/core/src/sql.ts`                         |
 | Fingerprints / finding ids               | `packages/core/src/id.ts`                          |

@@ -120,6 +120,7 @@ Point the GitHub App's webhook at `https://<worker>/webhook` and subscribe to
 | `SBA-005` | `supabase/service-key-client` | critical | A service key inside browser code |
 | `DEP-001` | `deps/osv` | per advisory | An added dependency version with a known advisory |
 | `AIR-001` | `ai/review` | per finding | A risky pattern the model found **and** the diff confirms |
+| `AGT-024` | `agent/ignore-without-reason` | medium | A `repo-doctor-ignore` without a rule, a reason, or with more than three in one change |
 
 Ids are permanent; the alias is the v1 name, accepted in config and printed in output for one
 release. [Rules](docs/Rules.md) is generated from the registry and has the full metadata for each one.
@@ -257,7 +258,8 @@ cheapest way to prove a new rule works.
   GitHub's per-run ceiling is folded into the summary.
 - **Not a scanner.** No data-flow analysis, no cross-file reasoning, no taint tracking. It finds
   patterns that are wrong on their own line, plus a model pass that is verified line by line.
-- **No baseline suppression** beyond `/repodoctor ignore`, which is per pull request.
+- **Baselines hide, they do not forget.** A baselined finding is reported as known and never blocks;
+  it is not removed from the file. `repo-doctor baseline show` is how a stale entry gets noticed.
 
 ## Security model
 

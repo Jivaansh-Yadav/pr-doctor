@@ -7,7 +7,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as core from "@actions/core";
 import {
-  conclusion as decideConclusion,
   createLlmClient,
   createOsvClient,
   describeConfig,
@@ -15,8 +14,8 @@ import {
   loadConfig,
   renderReviewBody,
   renderSummary,
-  runRules,
-  score as scoreFindings,
+  parseBaselineOrNull,
+  runPass,
   toAnnotations,
   toReviewComments,
   toSarif,
@@ -132,17 +131,35 @@ async function main(): Promise<void> {
     ...(ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8_000 }) } : {}),
   };
 
-  const { findings, notes: runNotes } = await runRules({
+  // The baseline is read from the base ref like the config, so a pull request cannot excuse its own
+  // findings by editing the baseline in the same change.
+  let baseline = null;
+  const baselineNotes: string[] = [];
+  try {
+    baseline = parseBaselineOrNull(
+      await getFileAtRef(client, { owner, repo, path: config.baseline, ref: pull.baseRef }),
+    );
+  } catch (error) {
+    baselineNotes.push(
+      `\`${config.baseline}\` could not be read: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  const pass = await runPass({
     pass: "pr",
     view: viewFromDiffFiles(files),
     config,
     rules: RULES,
     clients,
+    baseline,
   });
 
-  const value = scoreFindings(findings);
+  // The pull request pass reports what is new; the note in `pass.notes` carries the known count.
+  const findings = pass.fresh;
+  const runNotes = [...baselineNotes, ...pass.notes];
+  const value = pass.score;
   const gate = failOnFor(config, "pr");
-  const verdict = decideConclusion(findings, gate);
+  const verdict = pass.conclusion;
 
   // The review goes first so anything it could not do — an unanchorable comment, a review that
   // would not update — shows up in the check summary instead of only in the job log.

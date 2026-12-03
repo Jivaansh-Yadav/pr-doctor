@@ -1,0 +1,17 @@
+{
+  "name": "reason too short to check",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "app/config.py",
+      "status": "modified",
+      "patch": "@@ -1,1 +1,3 @@\n SETTINGS = {}\n+# repo-doctor-ignore SEC-009: nah\n+DATABASE_URL = \"postgres://app@db.internal\""
+    }
+  ],
+  "expect": [
+    {
+      "file": "app/config.py",
+      "line": 2
+    }
+  ]
+}

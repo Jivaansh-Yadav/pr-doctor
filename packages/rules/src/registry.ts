@@ -10,9 +10,10 @@ import { SEC_RULES } from "./sec/index.js";
 import { SBA_RULES } from "./sba/index.js";
 import { DEP_RULES } from "./dep/index.js";
 import { AIR_RULES } from "./air/index.js";
+import { AGT_RULES } from "./agt/index.js";
 
 /** Every rule the product ships. Order is irrelevant: the framework sorts findings. */
-export const RULES: readonly Rule[] = [...SEC_RULES, ...SBA_RULES, ...DEP_RULES, ...AIR_RULES];
+export const RULES: readonly Rule[] = [...SEC_RULES, ...SBA_RULES, ...DEP_RULES, ...AIR_RULES, ...AGT_RULES];
 
 const ID_SHAPE = /^[A-Z]{3}-\d{3}$/;
 const SLUG_SHAPE = /^[a-z][a-z0-9-]*\/[a-z0-9-]+$/;
@@ -76,4 +77,4 @@ export function selectRules(options: Parameters<typeof select>[1]): Rule[] {
   return select(RULES, options);
 }
 
-export { SEC_RULES, SBA_RULES, DEP_RULES, AIR_RULES };
+export { SEC_RULES, SBA_RULES, DEP_RULES, AIR_RULES, AGT_RULES };
