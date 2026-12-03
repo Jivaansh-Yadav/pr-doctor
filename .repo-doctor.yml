@@ -9,6 +9,9 @@ ignore:
     - "bench/cases/**"
     # Test fixtures are fake by definition.
     - "packages/**/test/fixtures/**"
+    # Rule fixtures are fake by definition too: a rule needs a credential-shaped string to prove it
+    # still fires.
+    - "packages/rules/fixtures/**"
     - "apps/dashboard/src/mock.ts"
   rules: []
 
@@ -16,7 +19,7 @@ rules:
   # Deterministic CI: the AI pass needs a key and would add variance to every run.
   AIR-001: off
   # Dependencies are pinned by the lockfile; the advisory check stays on at high and above.
-  DEP-001: { severity: high }
+  DEP-001: { options: { minSeverity: high } }
 
 passes:
   commit: { failOn: critical }
