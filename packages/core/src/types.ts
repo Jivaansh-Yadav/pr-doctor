@@ -52,6 +52,8 @@ export interface Config {
   version: 1;
   failOn: "critical" | "high" | "never";
   ignorePaths: string[];
+  /** Rule ids or globs to drop before scoring; `secrets/high-entropy`, `ai/*`, `deps/*`. */
+  ignoreRules: string[];
   rules: {
     secrets: { enabled: boolean };
     supabaseRls: { enabled: boolean; publicTables: string[] };

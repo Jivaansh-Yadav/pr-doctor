@@ -46,8 +46,10 @@ Consequence: the dashboard cannot leak your source code, because it never had it
   `abcd... (40 characters)`.
 - The AI analyzer receives a **redacted** diff (`redact.ts`), so even a secret the rules missed is not
   handed to a third-party model in clear text.
-- The check summary, the review body and the inline comments are built from the same redacted values —
-  the masked string is what gets published to GitHub, in a public repository too.
+- The check summary, the review body, the inline comments and the SARIF file are built from the same
+  redacted values — the masked string is what gets published to GitHub, in a public repository too.
+  The SARIF document carries the rule id, the path, the line, the masked explanation and the finding
+  id; it never carries line text.
 
 ## 5. Pull request content is untrusted data, never instructions
 

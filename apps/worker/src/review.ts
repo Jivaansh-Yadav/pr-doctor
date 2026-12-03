@@ -319,7 +319,7 @@ export async function explainFinding(
     return [
       `No finding with id \`${findingId}\` on the current head of this pull request.`,
       "",
-      "It may already be fixed, or it may be suppressed in this repository with `/prdoctor ignore`.",
+      "It may already be fixed, suppressed with `/prdoctor ignore`, or dropped by `ignoreRules` in `.prdoctor.yml`.",
     ].join("\n");
   }
 

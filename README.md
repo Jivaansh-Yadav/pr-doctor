@@ -63,8 +63,12 @@ jobs:
 | `llm-model` | `gpt-4o-mini` | Model name. |
 | `llm-base-url` | `https://api.openai.com/v1` | Point it at your own gateway if you have one. |
 | `osv` | `true` | Query OSV for dependency advisories. |
+| `sarif-file` | `pr-doctor.sarif` | Write SARIF 2.1.0 for code scanning; empty disables it. |
 
-Outputs: `score` (0–100), `conclusion` (`success` / `neutral` / `failure`), `findings` (count).
+Outputs: `score` (0–100), `conclusion` (`success` / `neutral` / `failure`), `findings` (count) and
+`sarif` (the file's path). Feed the SARIF to `github/codeql-action/upload-sarif` to see the same
+findings in the Security tab; [GitHub Action](docs/GitHub-Action.md#code-scanning-optional) has the
+workflow.
 
 Pull requests opened from a fork receive a read-only `GITHUB_TOKEN`, so the check run and the review
 comment cannot be posted. Use the App, or a GitHub App installation token, for those.
@@ -131,7 +135,7 @@ the fix is mechanical — the exact line to write instead. That is the whole des
 | **Agent reviewers** (CodeRabbit, Greptile, Copilot code review) | A model reads the whole diff and writes prose | Rules decide first and alone can fail the check; the model is optional, sees redacted text only, and its lines are verified against the diff. A mechanical fix arrives as a `suggestion` block, not a paragraph |
 | **Lint, typecheck, tests** | Everything a compiler can decide, before the push | Runs after those are green, and asks the one question they cannot: is this line safe to merge |
 | **Dependabot** | Watches the dependency graph, opens upgrade pull requests, alerts on advisories | `deps/osv` checks the versions *this* pull request adds (up to 50 packages) and fails the check. It opens no fix pull request and keeps no graph |
-| **CodeQL / code scanning** | Dataflow and taint tracking over whole languages | Seventeen line-level rules, no dataflow — shallower, but it speaks in the diff, where the edit happens |
+| **CodeQL / code scanning** | Dataflow and taint tracking over whole languages | Seventeen line-level rules, no dataflow — shallower, but it speaks in the diff, where the edit happens, and it hands the same Security tab a SARIF file when you want it to |
 | **Secret scanning / push protection** | Full history, known token formats, blocks a push before it lands | Added lines only, and it catches what format matching misses: a `service_role` JWT, a Supabase key in client code, a database URL where only the password matters |
 | **Snyk / Semgrep / SonarQube** | Platforms: rule packs, SBOM, licence, IaC, dashboards, seats | One workflow file or webhook, no server, no stored code, a rule set you can read in one sitting |
 

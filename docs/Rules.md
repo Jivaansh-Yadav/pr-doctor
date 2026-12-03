@@ -14,6 +14,10 @@ ids, and the same finding keeps its id across pushes. That is what `/prdoctor ig
 | `medium`   | 3             | `warning`        |
 | `low`      | 1             | `notice`         |
 
+A rule that is wrong for your repository can be dropped by id: `ignoreRules: ["secrets/high-entropy"]`
+in `.prdoctor.yml`, globs included. It is the narrow version of `rules.secrets.enabled`, and
+[Configuration](Configuration.md#ignorerules) explains when to prefer one over the other.
+
 ---
 
 ## Secrets

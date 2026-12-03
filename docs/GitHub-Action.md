@@ -38,6 +38,7 @@ job usable as a normal CI step and costs a few seconds.
 | `llm-model`    | `gpt-4o-mini`               | Model name.                                                               |
 | `llm-base-url` | `https://api.openai.com/v1` | Point it at a gateway, Azure, OpenRouter, a local vLLM.                   |
 | `osv`          | `true`                      | Query OSV for dependency advisories. `false` makes the run fully offline. |
+| `sarif-file`   | `pr-doctor.sarif`           | Write SARIF 2.1.0 here for code scanning. Empty disables the file.       |
 
 An input value that is not understood — `fail-on: severe`, `osv: no` — is never silently ignored: the
 workflow gets a warning annotation and the check summary says which value was used instead.
@@ -49,6 +50,7 @@ workflow gets a warning annotation and the check summary says which value was us
 | `score`      | `75`      | Gate a later step, or publish it as a badge.          |
 | `conclusion` | `failure` | `success` / `neutral` / `failure`, same as the check. |
 | `findings`   | `1`       | Count of findings.                                    |
+| `sarif`      | `pr-doctor.sarif` | Absolute path of the SARIF file, empty when disabled. |
 
 ```yaml
 - id: doctor
@@ -57,12 +59,46 @@ workflow gets a warning annotation and the check summary says which value was us
   run: echo "PR Doctor found ${{ steps.doctor.outputs.findings }} issue(s)"
 ```
 
+## Code scanning (optional)
+
+The Action writes SARIF 2.1.0 next to the check run, so the same findings can also land in the
+Security tab — as alerts that survive the pull request, carry the rule id, and are visible to anything
+that reads code scanning rather than Markdown:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+  security-events: write # only needed for the upload step
+
+steps:
+  - uses: actions/checkout@v7
+  - id: doctor
+    uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
+  - if: always() # upload whatever was found, even when the check failed the job
+    uses: github/codeql-action/upload-sarif@v3
+    with:
+      sarif_file: ${{ steps.doctor.outputs.sarif }}
+      category: pr-doctor
+```
+
+`pr-doctor.sarif` lands in the workspace, so add it to `.gitignore` (or point `sarif-file` at
+`${{ runner.temp }}/pr-doctor.sarif`). `category` keeps these alerts in their own bucket, separate
+from CodeQL's. The file is written before the outputs and before `setFailed`, so a blocked pull
+request still produces one.
+
+The document holds the rule id, the path and line, the masked explanation and the finding id as its
+fingerprint — no line text, no diff, no credential. `sarif-file: ""` turns it off for workflows that
+only want the check run.
+
 ## What the job log shows
 
 ```
 version: 1
 failOn: critical
 ignorePaths: [bench/cases/**, packages/**/test/fixtures/**, apps/dashboard/src/mock.ts]
+ignoreRules: []
 secrets: on
 supabaseRls: on (public: none)
 dependencies: on (min high)

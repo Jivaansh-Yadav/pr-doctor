@@ -59,6 +59,7 @@ An agent that wants to act on the result, rather than read it, has four stable s
 | Action outputs | `score` (0–100), `conclusion`, `findings` (count) | Branching inside the workflow: retry the agent only if `failures` is non-zero |
 | Check run annotations | One per finding, `title` = `Severity: title`, `message` = explanation + `Rule: … · Finding: …` | Machine-readable enough to grep; no Markdown to strip |
 | Review comments | Same finding, but with the code block and the suggestion | The edit itself |
+| SARIF file | `pr-doctor.sarif` (Action input `sarif-file`), one document per run | The whole result set as JSON — for code scanning, or for anything that already parses SARIF |
 
 Two commands are addressable by comment, so an agent with write access can call them without a
 checkout: `/prdoctor explain <id>` re-derives the finding from the current head and answers with the
@@ -80,7 +81,7 @@ The overlap is narrower than the names suggest: those tools answer questions abo
 | **Agent reviewers** (CodeRabbit, Greptile, Copilot code review) | A model reads the whole diff and writes prose review comments | Rules decide first and alone can fail the check; the model is optional, sees redacted text only, and its lines are verified against the diff. Where the fix is mechanical the comment carries a `suggestion` block, not a paragraph asking for one |
 | **Lint, typecheck, tests** (what the agent runs before pushing) | Style, types, unused variables — the build catches them | Runs after the build is green, and asks the question the build cannot: is this line safe to merge. It can block the pull request, and it can say why in one sentence |
 | **Dependabot** | Watches the dependency graph of the default branch, opens upgrade pull requests, raises alerts | [`deps/osv`](Rules.md#depsosv--severity-of-the-advisory) checks only the versions this pull request adds or bumps — up to 50 packages — against OSV, and fails the check. It opens no fix pull request, keeps no graph, and remembers nothing between runs |
-| **CodeQL / code scanning** | Semantic dataflow and taint tracking over a whole language, alerts collected in the Security tab | Seventeen line-level rules and no dataflow: much shallower, but it speaks at merge time, in the diff, where the edit happens |
+| **CodeQL / code scanning** | Semantic dataflow and taint tracking over a whole language, alerts collected in the Security tab | Seventeen line-level rules and no dataflow: much shallower, but it speaks at merge time, in the diff, where the edit happens — and its findings can go to the same Security tab as SARIF |
 | **Secret scanning and push protection** | Server-side matching over the full history, provider notification, can refuse a push before it lands | Reads the added lines of one diff, and catches shapes that format matching misses: a JWT whose claim is `service_role`, a Supabase secret key inside client code, a `postgres://` URL where only the password matters, a high-entropy string assigned to a variable named `secret` |
 | **Snyk, Semgrep, SonarQube** | Platforms: rule packs, SBOM, licence policy, container and IaC scanning, IDE plugins, dashboards, seats | One workflow file or one webhook, no server, no account, no stored code. The rule set is small enough to read in one sitting |
 

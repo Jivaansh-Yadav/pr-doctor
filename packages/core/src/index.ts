@@ -17,6 +17,7 @@ export * from "./analyzers/deps.js";
 export * from "./runner.js";
 export * from "./score.js";
 export * from "./render.js";
+export * from "./sarif.js";
 export * from "./ai-prompt.js";
 export * from "./ai-verify.js";
 export * from "./analyzers/ai.js";

@@ -3,7 +3,8 @@
  * check run and the review are the whole output, and `fail-on` becomes the job's exit code.
  */
 
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as core from "@actions/core";
 import {
   CONFIG_PATH,
@@ -23,6 +24,7 @@ import {
   supabaseAnalyzer,
   toAnnotations,
   toReviewComments,
+  toSarif,
   type AnalyzerContext,
   type Config,
 } from "@prdoctor/core";
@@ -77,6 +79,18 @@ function applyInputs(config: Config, warnings: string[]): Config {
   if (!readFlag("ai-review")) config.rules.aiReview.enabled = false;
   if (!readFlag("osv")) config.rules.dependencies.enabled = false;
   return config;
+}
+
+/**
+ * Where the SARIF file goes: an explicit path wins, a path relative to the repository is resolved
+ * against `GITHUB_WORKSPACE`, and an empty input turns the file off — a workflow that only wants the
+ * check run should not get a file it did not ask for.
+ */
+function resolveSarifPath(input: string): string | undefined {
+  const value = input.trim();
+  if (value === "" || value.toLowerCase() === "false") return undefined;
+  const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
+  return isAbsolute(value) ? value : resolve(join(workspace, value));
 }
 
 async function main(): Promise<void> {
@@ -174,6 +188,15 @@ async function main(): Promise<void> {
     summary,
     annotations: toAnnotations(findings),
   });
+
+  const sarifPath = resolveSarifPath(core.getInput("sarif-file") || "pr-doctor.sarif");
+  if (sarifPath !== undefined) {
+    // Written before the outputs so a failing workflow still leaves the file for the next step.
+    mkdirSync(dirname(sarifPath), { recursive: true });
+    writeFileSync(sarifPath, `${JSON.stringify(toSarif(findings), null, 2)}\n`, "utf8");
+    core.info(`PR Doctor wrote SARIF to ${sarifPath}`);
+    core.setOutput("sarif", sarifPath);
+  }
 
   core.setOutput("score", String(value));
   core.setOutput("conclusion", verdict);

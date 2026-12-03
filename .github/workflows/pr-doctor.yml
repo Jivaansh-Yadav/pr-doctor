@@ -10,6 +10,7 @@ permissions:
   contents: read
   pull-requests: write
   checks: write
+  security-events: write # for the SARIF upload below
 
 concurrency:
   group: prdoctor-${{ github.event.pull_request.number }}
@@ -28,8 +29,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./packages/action
+      - id: doctor
+        uses: ./packages/action
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           ai-review: "false"
           fail-on: critical
+
+      # Proves the SARIF document is valid: upload-sarif parses it before it stores anything.
+      - if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.doctor.outputs.sarif }}
+          category: pr-doctor

@@ -15,7 +15,7 @@ export const CONFIG_PATH = ".prdoctor.yml";
 
 const SEVERITIES: readonly Severity[] = ["critical", "high", "medium", "low"];
 const FAIL_ON = ["critical", "high", "never"] as const;
-const ROOT_KEYS = new Set(["version", "failOn", "ignorePaths", "rules"]);
+const ROOT_KEYS = new Set(["version", "failOn", "ignorePaths", "ignoreRules", "rules"]);
 const RULE_KEYS: Record<string, readonly string[]> = {
   secrets: ["enabled"],
   supabaseRls: ["enabled", "publicTables"],
@@ -28,6 +28,7 @@ export function defaultConfig(): Config {
     version: 1,
     failOn: "critical",
     ignorePaths: [],
+    ignoreRules: [],
     rules: {
       secrets: { enabled: true },
       supabaseRls: { enabled: true, publicTables: [] },
@@ -141,6 +142,7 @@ export function parseConfigObject(input: unknown): ParsedConfig {
   config.version = readVersion(input.version, warnings);
   config.failOn = readFailOn(input.failOn, warnings);
   config.ignorePaths = readStringArray(input, "ignorePaths", "ignorePaths", warnings);
+  config.ignoreRules = readStringArray(input, "ignoreRules", "ignoreRules", warnings);
 
   const rules = isRecord(input.rules) ? input.rules : {};
   if (input.rules !== undefined && !isRecord(input.rules)) {
@@ -214,6 +216,7 @@ export function describeConfig(config: Config): string {
     `version: ${config.version}`,
     `failOn: ${config.failOn}`,
     `ignorePaths: [${config.ignorePaths.join(", ")}]`,
+    `ignoreRules: [${config.ignoreRules.join(", ")}]`,
     `secrets: ${config.rules.secrets.enabled ? "on" : "off"}`,
     `supabaseRls: ${config.rules.supabaseRls.enabled ? "on" : "off"} (public: ${config.rules.supabaseRls.publicTables.join(", ") || "none"})`,
     `dependencies: ${config.rules.dependencies.enabled ? "on" : "off"} (min ${config.rules.dependencies.minSeverity})`,
