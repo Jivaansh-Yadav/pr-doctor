@@ -101,6 +101,10 @@ two clients.
 | Everything rendered for GitHub             | `packages/core/src/render.ts`                                   |
 | Octokit, retries, pagination               | `packages/github/src/*`                                         |
 | Compare, commit detail, commit comments    | `packages/github/src/commits.ts`                                |
+| The health issue: find, create, update     | `packages/github/src/issues.ts`                                 |
+| A file on a data branch (the badge)        | `packages/github/src/data-branch.ts`                            |
+| Health report, trend marker, badge JSON    | `packages/core/src/health.ts`                                   |
+| Scan outputs: issue, badge, job summary    | `packages/action/src/health.ts`, `packages/action/src/scan.ts`  |
 | Webhook decision table                     | `apps/worker/src/webhook.ts`                                    |
 | Push payload → commit job                  | `apps/worker/src/push.ts`                                       |
 | Commit pass orchestration                  | `apps/worker/src/commit-pass.ts`                                |
@@ -183,6 +187,31 @@ Five decisions are worth naming:
 
 A result is published only when the ref still points at the analyzed sha: another push may have
 landed while the pass ran, and the older result must not overwrite the newer one's check.
+
+## The scheduled pass
+
+The scheduled pass is the only one that reads files instead of a diff, so it is the only one that runs
+where the files are: the Action's checkout (`packages/node`'s `FsView`), never the Worker. The Worker
+has no filesystem, and a full scan needs one plus minutes of CPU.
+
+What it writes is shaped by what is missing: no pull request, no conversation, and no database between
+runs.
+
+- **A check run** like every other pass, on `GITHUB_SHA`, scoped to the repository.
+- **One issue**, found by a hidden marker in its body and rewritten in place. The title carries the
+  score, so the title cannot be the identity; duplicates are closed rather than left to diverge.
+- **The trend, inside that issue.** The previous score and every reported finding id live in the same
+  hidden marker, as JSON closed by the comment's `-->` — the parser slices to that terminator instead
+  of guessing which `}` ends an object that contains objects. The next scan reads it back: `new` is an
+  id that was not there, `fixed` is an id that is gone. Storing history in the report costs no service and survives a fork; the cost is that a
+  hand-edited issue loses its history, which the report admits by starting at `no prior scan`.
+- **A badge file** on the orphan branch `repo-doctor-data`, written through the git data API because
+  the contents API cannot create a branch with no parent. The blob is compared with the one already
+  in the tree first, so an unchanged score makes no commit.
+- **A job summary**, the same report without the marker.
+
+None of it may fail the job: a workflow that forgot `issues: write` gets a note in the check summary,
+not a red run. The alternative is a scanner that punishes a repository for a permissions mistake.
 
 ## Why a check run _and_ a review
 

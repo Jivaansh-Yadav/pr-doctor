@@ -13,6 +13,7 @@ import {
   parseBaselineOrNull,
   runPass,
   type Config,
+  type PassResult,
   type RuleClients,
 } from "@repo-doctor/core";
 import { fsView, scanFiles } from "@repo-doctor/node";
@@ -20,6 +21,7 @@ import { RULES } from "@repo-doctor/rules";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { GhClient } from "@repo-doctor/github";
+import { publishHealth } from "./health.js";
 import { publishReport } from "./publish.js";
 
 export interface ScanTarget {
@@ -37,7 +39,11 @@ export interface ScanTarget {
 /** The scanned checkout's config, plus a baseline if one is committed. */
 export async function loadScanConfig(
   workspace: string,
-): Promise<{ config: Config; warnings: string[]; baseline: ReturnType<typeof parseBaselineOrNull> }> {
+): Promise<{
+  config: Config;
+  warnings: string[];
+  baseline: ReturnType<typeof parseBaselineOrNull>;
+}> {
   const read = async (path: string): Promise<string | null> => {
     try {
       return readFileSync(join(workspace, path), "utf8");
@@ -54,14 +60,22 @@ export async function loadScanConfig(
   return { config: parsed.config, warnings: parsed.warnings, baseline };
 }
 
-export async function runScanPass(target: ScanTarget & { baseline: ReturnType<typeof parseBaselineOrNull> }): Promise<void> {
+export interface ScanOutcome {
+  result: PassResult;
+  /** Everything the check summary has to mention: config warnings, unreadable files, report notes. */
+  notes: string[];
+}
+
+export async function runScanPass(
+  target: ScanTarget & { baseline: ReturnType<typeof parseBaselineOrNull> },
+): Promise<ScanOutcome> {
   const { workspace, config } = target;
 
   const scan = await scanFiles(workspace, { includeUntracked: false });
   const view = await fsView({ root: workspace, files: scan, allowExec: false });
-  core.info(`repo-doctor: scanning ${scan.length} file(s) in ${workspace}`);
+  core.info("repo-doctor: scanning " + scan.length + " file(s) in " + workspace);
 
-  const pass = await runPass({
+  const result = await runPass({
     pass: target.pass,
     view: view.view,
     config,
@@ -70,18 +84,50 @@ export async function runScanPass(target: ScanTarget & { baseline: ReturnType<ty
     baseline: target.baseline,
   });
 
+  const notes = [...target.configWarnings, ...view.notes];
+  const url = runUrl();
+  const health = await publishHealth({
+    client: target.client,
+    owner: target.owner,
+    repo: target.repo,
+    result,
+    notes,
+    headSha: target.headSha,
+    openIssue: config.passes.scheduled.openIssue,
+    badge: config.passes.scheduled.badge,
+    ...(url === undefined ? {} : { runUrl: url }),
+  });
+
+  const allNotes = [...notes, ...health];
+  // The check is published last: the report and the badge can add notes, and a note nobody reads is
+  // not worth collecting.
   await publishReport({
     client: target.client,
     owner: target.owner,
     repo: target.repo,
     pass: target.pass,
     headSha: target.headSha,
-    result: pass,
+    result,
     gate: failOnFor(config, target.pass),
-    notes: [...target.configWarnings, ...view.notes],
+    notes: allNotes,
     title:
-      pass.fresh.length === 0
+      result.fresh.length === 0
         ? "repo-doctor found nothing"
-        : `repo-doctor found ${pass.fresh.length} issue${pass.fresh.length === 1 ? "" : "s"} in the repository`,
+        : "repo-doctor found " +
+          result.fresh.length +
+          " issue" +
+          (result.fresh.length === 1 ? "" : "s") +
+          " in the repository",
   });
+
+  return { result, notes: allNotes };
+}
+
+/** The run's own URL, when the workflow exposes it, so the report links to its log. */
+function runUrl(): string | undefined {
+  const server = process.env.GITHUB_SERVER_URL;
+  const repo = process.env.GITHUB_REPOSITORY;
+  const runId = process.env.GITHUB_RUN_ID;
+  if (!server || !repo || !runId) return undefined;
+  return server + "/" + repo + "/actions/runs/" + runId;
 }

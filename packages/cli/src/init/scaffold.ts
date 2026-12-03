@@ -57,6 +57,7 @@ passes:
   scheduled:
     cron: "0 3 * * 1"
     openIssue: true
+    badge: true
 
 agents:
   # Raise agent-sensitive rules one level when the change looks agent-authored.
@@ -82,7 +83,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write          # the badge file on the repo-doctor-data branch
   pull-requests: write
   checks: write
   issues: write            # health report issue on the scheduled pass

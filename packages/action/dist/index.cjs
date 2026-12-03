@@ -101,24 +101,24 @@ var require_command = __commonJS({
     exports2.issue = exports2.issueCommand = void 0;
     var os = __importStar(require("os"));
     var utils_1 = require_utils();
-    function issueCommand(command, properties, message) {
-      const cmd = new Command(command, properties, message);
+    function issueCommand(command, properties, message2) {
+      const cmd = new Command(command, properties, message2);
       process.stdout.write(cmd.toString() + os.EOL);
     }
     exports2.issueCommand = issueCommand;
-    function issue(name, message = "") {
-      issueCommand(name, {}, message);
+    function issue(name, message2 = "") {
+      issueCommand(name, {}, message2);
     }
     exports2.issue = issue;
     var CMD_STRING = "::";
     var Command = class {
-      constructor(command, properties, message) {
+      constructor(command, properties, message2) {
         if (!command) {
           command = "missing.command";
         }
         this.command = command;
         this.properties = properties;
-        this.message = message;
+        this.message = message2;
       }
       toString() {
         let cmdStr = CMD_STRING + this.command;
@@ -189,7 +189,7 @@ var require_file_command = __commonJS({
     var fs = __importStar(require("fs"));
     var os = __importStar(require("os"));
     var utils_1 = require_utils();
-    function issueFileCommand(command, message) {
+    function issueFileCommand(command, message2) {
       const filePath = process.env[`GITHUB_${command}`];
       if (!filePath) {
         throw new Error(`Unable to find environment variable for file command ${command}`);
@@ -197,7 +197,7 @@ var require_file_command = __commonJS({
       if (!fs.existsSync(filePath)) {
         throw new Error(`Missing file at path: ${filePath}`);
       }
-      fs.appendFileSync(filePath, `${(0, utils_1.toCommandValue)(message)}${os.EOL}`, {
+      fs.appendFileSync(filePath, `${(0, utils_1.toCommandValue)(message2)}${os.EOL}`, {
         encoding: "utf8"
       });
     }
@@ -610,54 +610,54 @@ var require_errors = __commonJS({
   "../../node_modules/.pnpm/undici@5.29.0/node_modules/undici/lib/core/errors.js"(exports2, module2) {
     "use strict";
     var UndiciError = class extends Error {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "UndiciError";
         this.code = "UND_ERR";
       }
     };
     var ConnectTimeoutError = class _ConnectTimeoutError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _ConnectTimeoutError);
         this.name = "ConnectTimeoutError";
-        this.message = message || "Connect Timeout Error";
+        this.message = message2 || "Connect Timeout Error";
         this.code = "UND_ERR_CONNECT_TIMEOUT";
       }
     };
     var HeadersTimeoutError = class _HeadersTimeoutError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _HeadersTimeoutError);
         this.name = "HeadersTimeoutError";
-        this.message = message || "Headers Timeout Error";
+        this.message = message2 || "Headers Timeout Error";
         this.code = "UND_ERR_HEADERS_TIMEOUT";
       }
     };
     var HeadersOverflowError = class _HeadersOverflowError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _HeadersOverflowError);
         this.name = "HeadersOverflowError";
-        this.message = message || "Headers Overflow Error";
+        this.message = message2 || "Headers Overflow Error";
         this.code = "UND_ERR_HEADERS_OVERFLOW";
       }
     };
     var BodyTimeoutError = class _BodyTimeoutError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _BodyTimeoutError);
         this.name = "BodyTimeoutError";
-        this.message = message || "Body Timeout Error";
+        this.message = message2 || "Body Timeout Error";
         this.code = "UND_ERR_BODY_TIMEOUT";
       }
     };
     var ResponseStatusCodeError = class _ResponseStatusCodeError extends UndiciError {
-      constructor(message, statusCode, headers, body) {
-        super(message);
+      constructor(message2, statusCode, headers, body) {
+        super(message2);
         Error.captureStackTrace(this, _ResponseStatusCodeError);
         this.name = "ResponseStatusCodeError";
-        this.message = message || "Response Status Code Error";
+        this.message = message2 || "Response Status Code Error";
         this.code = "UND_ERR_RESPONSE_STATUS_CODE";
         this.body = body;
         this.status = statusCode;
@@ -666,108 +666,108 @@ var require_errors = __commonJS({
       }
     };
     var InvalidArgumentError = class _InvalidArgumentError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _InvalidArgumentError);
         this.name = "InvalidArgumentError";
-        this.message = message || "Invalid Argument Error";
+        this.message = message2 || "Invalid Argument Error";
         this.code = "UND_ERR_INVALID_ARG";
       }
     };
     var InvalidReturnValueError = class _InvalidReturnValueError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _InvalidReturnValueError);
         this.name = "InvalidReturnValueError";
-        this.message = message || "Invalid Return Value Error";
+        this.message = message2 || "Invalid Return Value Error";
         this.code = "UND_ERR_INVALID_RETURN_VALUE";
       }
     };
     var RequestAbortedError = class _RequestAbortedError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _RequestAbortedError);
         this.name = "AbortError";
-        this.message = message || "Request aborted";
+        this.message = message2 || "Request aborted";
         this.code = "UND_ERR_ABORTED";
       }
     };
     var InformationalError = class _InformationalError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _InformationalError);
         this.name = "InformationalError";
-        this.message = message || "Request information";
+        this.message = message2 || "Request information";
         this.code = "UND_ERR_INFO";
       }
     };
     var RequestContentLengthMismatchError = class _RequestContentLengthMismatchError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _RequestContentLengthMismatchError);
         this.name = "RequestContentLengthMismatchError";
-        this.message = message || "Request body length does not match content-length header";
+        this.message = message2 || "Request body length does not match content-length header";
         this.code = "UND_ERR_REQ_CONTENT_LENGTH_MISMATCH";
       }
     };
     var ResponseContentLengthMismatchError = class _ResponseContentLengthMismatchError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _ResponseContentLengthMismatchError);
         this.name = "ResponseContentLengthMismatchError";
-        this.message = message || "Response body length does not match content-length header";
+        this.message = message2 || "Response body length does not match content-length header";
         this.code = "UND_ERR_RES_CONTENT_LENGTH_MISMATCH";
       }
     };
     var ClientDestroyedError = class _ClientDestroyedError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _ClientDestroyedError);
         this.name = "ClientDestroyedError";
-        this.message = message || "The client is destroyed";
+        this.message = message2 || "The client is destroyed";
         this.code = "UND_ERR_DESTROYED";
       }
     };
     var ClientClosedError = class _ClientClosedError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _ClientClosedError);
         this.name = "ClientClosedError";
-        this.message = message || "The client is closed";
+        this.message = message2 || "The client is closed";
         this.code = "UND_ERR_CLOSED";
       }
     };
     var SocketError = class _SocketError extends UndiciError {
-      constructor(message, socket) {
-        super(message);
+      constructor(message2, socket) {
+        super(message2);
         Error.captureStackTrace(this, _SocketError);
         this.name = "SocketError";
-        this.message = message || "Socket error";
+        this.message = message2 || "Socket error";
         this.code = "UND_ERR_SOCKET";
         this.socket = socket;
       }
     };
     var NotSupportedError = class _NotSupportedError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _NotSupportedError);
         this.name = "NotSupportedError";
-        this.message = message || "Not supported error";
+        this.message = message2 || "Not supported error";
         this.code = "UND_ERR_NOT_SUPPORTED";
       }
     };
     var BalancedPoolMissingUpstreamError = class extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, NotSupportedError);
         this.name = "MissingUpstreamError";
-        this.message = message || "No upstream has been added to the BalancedPool";
+        this.message = message2 || "No upstream has been added to the BalancedPool";
         this.code = "UND_ERR_BPL_MISSING_UPSTREAM";
       }
     };
     var HTTPParserError = class _HTTPParserError extends Error {
-      constructor(message, code2, data) {
-        super(message);
+      constructor(message2, code2, data) {
+        super(message2);
         Error.captureStackTrace(this, _HTTPParserError);
         this.name = "HTTPParserError";
         this.code = code2 ? `HPE_${code2}` : void 0;
@@ -775,20 +775,20 @@ var require_errors = __commonJS({
       }
     };
     var ResponseExceededMaxSizeError = class _ResponseExceededMaxSizeError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _ResponseExceededMaxSizeError);
         this.name = "ResponseExceededMaxSizeError";
-        this.message = message || "Response content exceeded max size";
+        this.message = message2 || "Response content exceeded max size";
         this.code = "UND_ERR_RES_EXCEEDED_MAX_SIZE";
       }
     };
     var RequestRetryError = class _RequestRetryError extends UndiciError {
-      constructor(message, code2, { headers, data }) {
-        super(message);
+      constructor(message2, code2, { headers, data }) {
+        super(message2);
         Error.captureStackTrace(this, _RequestRetryError);
         this.name = "RequestRetryError";
-        this.message = message || "Request retry error";
+        this.message = message2 || "Request retry error";
         this.code = "UND_ERR_REQ_RETRY";
         this.statusCode = code2;
         this.data = data;
@@ -4267,15 +4267,15 @@ var require_webidl = __commonJS({
     webidl.converters = {};
     webidl.util = {};
     webidl.errors = {};
-    webidl.errors.exception = function(message) {
-      return new TypeError(`${message.header}: ${message.message}`);
+    webidl.errors.exception = function(message2) {
+      return new TypeError(`${message2.header}: ${message2.message}`);
     };
     webidl.errors.conversionFailed = function(context) {
       const plural = context.types.length === 1 ? "" : " one of";
-      const message = `${context.argument} could not be converted to${plural}: ${context.types.join(", ")}.`;
+      const message2 = `${context.argument} could not be converted to${plural}: ${context.types.join(", ")}.`;
       return webidl.errors.exception({
         header: context.prefix,
-        message
+        message: message2
       });
     };
     webidl.errors.invalidArgument = function(context) {
@@ -7417,12 +7417,12 @@ var require_client = __commonJS({
             socket.unshift(data.slice(offset));
           } else if (ret !== constants.ERROR.OK) {
             const ptr = llhttp.llhttp_get_error_reason(this.ptr);
-            let message = "";
+            let message2 = "";
             if (ptr) {
               const len = new Uint8Array(llhttp.memory.buffer, ptr).indexOf(0);
-              message = "Response does not match the HTTP/1.1 protocol (" + Buffer.from(llhttp.memory.buffer, ptr, len).toString() + ")";
+              message2 = "Response does not match the HTTP/1.1 protocol (" + Buffer.from(llhttp.memory.buffer, ptr, len).toString() + ")";
             }
-            throw new HTTPParserError(message, constants.ERROR[ret], data.slice(offset));
+            throw new HTTPParserError(message2, constants.ERROR[ret], data.slice(offset));
           }
         } catch (err) {
           util2.destroy(socket, err);
@@ -10268,11 +10268,11 @@ var require_mock_errors = __commonJS({
     "use strict";
     var { UndiciError } = require_errors();
     var MockNotMatchedError = class _MockNotMatchedError extends UndiciError {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         Error.captureStackTrace(this, _MockNotMatchedError);
         this.name = "MockNotMatchedError";
-        this.message = message || "The request does not match any registered mock dispatches";
+        this.message = message2 || "The request does not match any registered mock dispatches";
         this.code = "UND_MOCK_ERR_MOCK_NOT_MATCHED";
       }
     };
@@ -17418,8 +17418,8 @@ var require_lib = __commonJS({
     var ExponentialBackoffCeiling = 10;
     var ExponentialBackoffTimeSlice = 5;
     var HttpClientError = class _HttpClientError extends Error {
-      constructor(message, statusCode) {
-        super(message);
+      constructor(message2, statusCode) {
+        super(message2);
         this.name = "HttpClientError";
         this.statusCode = statusCode;
         Object.setPrototypeOf(this, _HttpClientError.prototype);
@@ -17427,8 +17427,8 @@ var require_lib = __commonJS({
     };
     exports2.HttpClientError = HttpClientError;
     var HttpClientResponse = class {
-      constructor(message) {
-        this.message = message;
+      constructor(message2) {
+        this.message = message2;
       }
       readBody() {
         return __awaiter(this, void 0, void 0, function* () {
@@ -17590,12 +17590,12 @@ var require_lib = __commonJS({
             throw new Error("Client has already been disposed.");
           }
           const parsedUrl = new URL(requestUrl);
-          let info6 = this._prepareRequest(verb, parsedUrl, headers);
+          let info7 = this._prepareRequest(verb, parsedUrl, headers);
           const maxTries = this._allowRetries && RetryableHttpVerbs.includes(verb) ? this._maxRetries + 1 : 1;
           let numTries = 0;
           let response;
           do {
-            response = yield this.requestRaw(info6, data);
+            response = yield this.requestRaw(info7, data);
             if (response && response.message && response.message.statusCode === HttpCodes.Unauthorized) {
               let authenticationHandler;
               for (const handler2 of this.handlers) {
@@ -17605,7 +17605,7 @@ var require_lib = __commonJS({
                 }
               }
               if (authenticationHandler) {
-                return authenticationHandler.handleAuthentication(this, info6, data);
+                return authenticationHandler.handleAuthentication(this, info7, data);
               } else {
                 return response;
               }
@@ -17628,8 +17628,8 @@ var require_lib = __commonJS({
                   }
                 }
               }
-              info6 = this._prepareRequest(verb, parsedRedirectUrl, headers);
-              response = yield this.requestRaw(info6, data);
+              info7 = this._prepareRequest(verb, parsedRedirectUrl, headers);
+              response = yield this.requestRaw(info7, data);
               redirectsRemaining--;
             }
             if (!response.message.statusCode || !HttpResponseRetryCodes.includes(response.message.statusCode)) {
@@ -17658,7 +17658,7 @@ var require_lib = __commonJS({
        * @param info
        * @param data
        */
-      requestRaw(info6, data) {
+      requestRaw(info7, data) {
         return __awaiter(this, void 0, void 0, function* () {
           return new Promise((resolve2, reject) => {
             function callbackForResult(err, res) {
@@ -17670,7 +17670,7 @@ var require_lib = __commonJS({
                 resolve2(res);
               }
             }
-            this.requestRawWithCallback(info6, data, callbackForResult);
+            this.requestRawWithCallback(info7, data, callbackForResult);
           });
         });
       }
@@ -17680,12 +17680,12 @@ var require_lib = __commonJS({
        * @param data
        * @param onResult
        */
-      requestRawWithCallback(info6, data, onResult) {
+      requestRawWithCallback(info7, data, onResult) {
         if (typeof data === "string") {
-          if (!info6.options.headers) {
-            info6.options.headers = {};
+          if (!info7.options.headers) {
+            info7.options.headers = {};
           }
-          info6.options.headers["Content-Length"] = Buffer.byteLength(data, "utf8");
+          info7.options.headers["Content-Length"] = Buffer.byteLength(data, "utf8");
         }
         let callbackCalled = false;
         function handleResult2(err, res) {
@@ -17694,7 +17694,7 @@ var require_lib = __commonJS({
             onResult(err, res);
           }
         }
-        const req = info6.httpModule.request(info6.options, (msg) => {
+        const req = info7.httpModule.request(info7.options, (msg) => {
           const res = new HttpClientResponse(msg);
           handleResult2(void 0, res);
         });
@@ -17706,7 +17706,7 @@ var require_lib = __commonJS({
           if (socket) {
             socket.end();
           }
-          handleResult2(new Error(`Request timeout: ${info6.options.path}`));
+          handleResult2(new Error(`Request timeout: ${info7.options.path}`));
         });
         req.on("error", function(err) {
           handleResult2(err);
@@ -17742,27 +17742,27 @@ var require_lib = __commonJS({
         return this._getProxyAgentDispatcher(parsedUrl, proxyUrl);
       }
       _prepareRequest(method, requestUrl, headers) {
-        const info6 = {};
-        info6.parsedUrl = requestUrl;
-        const usingSsl = info6.parsedUrl.protocol === "https:";
-        info6.httpModule = usingSsl ? https : http;
+        const info7 = {};
+        info7.parsedUrl = requestUrl;
+        const usingSsl = info7.parsedUrl.protocol === "https:";
+        info7.httpModule = usingSsl ? https : http;
         const defaultPort = usingSsl ? 443 : 80;
-        info6.options = {};
-        info6.options.host = info6.parsedUrl.hostname;
-        info6.options.port = info6.parsedUrl.port ? parseInt(info6.parsedUrl.port) : defaultPort;
-        info6.options.path = (info6.parsedUrl.pathname || "") + (info6.parsedUrl.search || "");
-        info6.options.method = method;
-        info6.options.headers = this._mergeHeaders(headers);
+        info7.options = {};
+        info7.options.host = info7.parsedUrl.hostname;
+        info7.options.port = info7.parsedUrl.port ? parseInt(info7.parsedUrl.port) : defaultPort;
+        info7.options.path = (info7.parsedUrl.pathname || "") + (info7.parsedUrl.search || "");
+        info7.options.method = method;
+        info7.options.headers = this._mergeHeaders(headers);
         if (this.userAgent != null) {
-          info6.options.headers["user-agent"] = this.userAgent;
+          info7.options.headers["user-agent"] = this.userAgent;
         }
-        info6.options.agent = this._getAgent(info6.parsedUrl);
+        info7.options.agent = this._getAgent(info7.parsedUrl);
         if (this.handlers) {
           for (const handler2 of this.handlers) {
-            handler2.prepareRequest(info6.options);
+            handler2.prepareRequest(info7.options);
           }
         }
-        return info6;
+        return info7;
       }
       _mergeHeaders(headers) {
         if (this.requestOptions && this.requestOptions.headers) {
@@ -18952,9 +18952,9 @@ var require_toolrunner = __commonJS({
         this.args = args || [];
         this.options = options || {};
       }
-      _debug(message) {
+      _debug(message2) {
         if (this.options.listeners && this.options.listeners.debug) {
-          this.options.listeners.debug(message);
+          this.options.listeners.debug(message2);
         }
       }
       _getCommandString(options, noPrefix) {
@@ -19166,8 +19166,8 @@ var require_toolrunner = __commonJS({
               optionsNonNull.outStream.write(this._getCommandString(optionsNonNull) + os.EOL);
             }
             const state = new ExecState(optionsNonNull, this.toolPath);
-            state.on("debug", (message) => {
-              this._debug(message);
+            state.on("debug", (message2) => {
+              this._debug(message2);
             });
             if (this.options.cwd && !(yield ioUtil.exists(this.options.cwd))) {
               return reject(new Error(`The cwd: ${this.options.cwd} does not exist!`));
@@ -19327,8 +19327,8 @@ var require_toolrunner = __commonJS({
           this.timeout = timers_1.setTimeout(_ExecState.HandleTimeout, this.delay, this);
         }
       }
-      _debug(message) {
-        this.emit("debug", message);
+      _debug(message2) {
+        this.emit("debug", message2);
       }
       _setResult() {
         let error;
@@ -19353,8 +19353,8 @@ var require_toolrunner = __commonJS({
           return;
         }
         if (!state.processClosed && state.processExited) {
-          const message = `The STDIO streams did not close within ${state.delay / 1e3} seconds of the exit event from process '${state.toolPath}'. This may indicate a child process inherited the STDIO streams and has not yet exited.`;
-          state._debug(message);
+          const message2 = `The STDIO streams did not close within ${state.delay / 1e3} seconds of the exit event from process '${state.toolPath}'. This may indicate a child process inherited the STDIO streams and has not yet exited.`;
+          state._debug(message2);
         }
         state._setResult();
       }
@@ -19714,7 +19714,7 @@ var require_core = __commonJS({
 Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
     }
     exports2.getBooleanInput = getBooleanInput;
-    function setOutput2(name, value) {
+    function setOutput3(name, value) {
       const filePath = process.env["GITHUB_OUTPUT"] || "";
       if (filePath) {
         return (0, file_command_1.issueFileCommand)("OUTPUT", (0, file_command_1.prepareKeyValueMessage)(name, value));
@@ -19722,40 +19722,40 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       process.stdout.write(os.EOL);
       (0, command_1.issueCommand)("set-output", { name }, (0, utils_1.toCommandValue)(value));
     }
-    exports2.setOutput = setOutput2;
+    exports2.setOutput = setOutput3;
     function setCommandEcho(enabled) {
       (0, command_1.issue)("echo", enabled ? "on" : "off");
     }
     exports2.setCommandEcho = setCommandEcho;
-    function setFailed3(message) {
+    function setFailed3(message2) {
       process.exitCode = ExitCode.Failure;
-      error(message);
+      error(message2);
     }
     exports2.setFailed = setFailed3;
     function isDebug() {
       return process.env["RUNNER_DEBUG"] === "1";
     }
     exports2.isDebug = isDebug;
-    function debug(message) {
-      (0, command_1.issueCommand)("debug", {}, message);
+    function debug(message2) {
+      (0, command_1.issueCommand)("debug", {}, message2);
     }
     exports2.debug = debug;
-    function error(message, properties = {}) {
-      (0, command_1.issueCommand)("error", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
+    function error(message2, properties = {}) {
+      (0, command_1.issueCommand)("error", (0, utils_1.toCommandProperties)(properties), message2 instanceof Error ? message2.toString() : message2);
     }
     exports2.error = error;
-    function warning5(message, properties = {}) {
-      (0, command_1.issueCommand)("warning", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
+    function warning5(message2, properties = {}) {
+      (0, command_1.issueCommand)("warning", (0, utils_1.toCommandProperties)(properties), message2 instanceof Error ? message2.toString() : message2);
     }
     exports2.warning = warning5;
-    function notice(message, properties = {}) {
-      (0, command_1.issueCommand)("notice", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
+    function notice(message2, properties = {}) {
+      (0, command_1.issueCommand)("notice", (0, utils_1.toCommandProperties)(properties), message2 instanceof Error ? message2.toString() : message2);
     }
     exports2.notice = notice;
-    function info6(message) {
-      process.stdout.write(message + os.EOL);
+    function info7(message2) {
+      process.stdout.write(message2 + os.EOL);
     }
-    exports2.info = info6;
+    exports2.info = info7;
     function startGroup(name) {
       (0, command_1.issue)("group", name);
     }
@@ -20217,10 +20217,10 @@ var require_light = __commonJS({
         _randomIndex() {
           return Math.random().toString(36).slice(2);
         }
-        doDrop({ error, message = "This job has been dropped by Bottleneck" } = {}) {
+        doDrop({ error, message: message2 = "This job has been dropped by Bottleneck" } = {}) {
           if (this._states.remove(this.options.id)) {
             if (this.rejectOnDrop) {
-              this._reject(error != null ? error : new BottleneckError$1(message));
+              this._reject(error != null ? error : new BottleneckError$1(message2));
             }
             this.Events.trigger("dropped", { args: this.args, options: this.options, task: this.task, promise: this.promise });
             return true;
@@ -20356,9 +20356,9 @@ var require_light = __commonJS({
             return clearInterval(this.heartbeat);
           }
         }
-        async __publish__(message) {
+        async __publish__(message2) {
           await this.yieldLoop();
-          return this.instance.Events.trigger("message", message.toString());
+          return this.instance.Events.trigger("message", message2.toString());
         }
         async __disconnect__(flush) {
           await this.yieldLoop();
@@ -20869,8 +20869,8 @@ var require_light = __commonJS({
           channel_client() {
             return `b_${this.id}_${this._store.clientId}`;
           }
-          publish(message) {
-            return this._store.__publish__(message);
+          publish(message2) {
+            return this._store.__publish__(message2);
           }
           disconnect(flush = true) {
             return this._store.__disconnect__(flush);
@@ -20993,9 +20993,9 @@ var require_light = __commonJS({
               return this.Events.trigger("error", e);
             });
           }
-          _dropAllQueued(message) {
+          _dropAllQueued(message2) {
             return this._queues.shiftAll(function(job) {
-              return job.doDrop({ message });
+              return job.doDrop({ message: message2 });
             });
           }
           stop(options = {}) {
@@ -24906,22 +24906,22 @@ var require_errors2 = __commonJS({
   "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/errors.js"(exports2) {
     "use strict";
     var YAMLError = class extends Error {
-      constructor(name, pos, code2, message) {
+      constructor(name, pos, code2, message2) {
         super();
         this.name = name;
         this.code = code2;
-        this.message = message;
+        this.message = message2;
         this.pos = pos;
       }
     };
     var YAMLParseError = class extends YAMLError {
-      constructor(pos, code2, message) {
-        super("YAMLParseError", pos, code2, message);
+      constructor(pos, code2, message2) {
+        super("YAMLParseError", pos, code2, message2);
       }
     };
     var YAMLWarning = class extends YAMLError {
-      constructor(pos, code2, message) {
-        super("YAMLWarning", pos, code2, message);
+      constructor(pos, code2, message2) {
+        super("YAMLWarning", pos, code2, message2);
       }
     };
     var prettifyError = (src, lc) => (error) => {
@@ -25601,8 +25601,8 @@ var require_compose_collection = __commonJS({
         const { anchor, newlineAfterProp: nl } = props;
         const lastProp = anchor && tagToken ? anchor.offset > tagToken.offset ? anchor : tagToken : anchor ?? tagToken;
         if (lastProp && (!nl || nl.offset < lastProp.offset)) {
-          const message = "Missing newline after block sequence props";
-          onError(lastProp, "MISSING_CHAR", message);
+          const message2 = "Missing newline after block sequence props";
+          onError(lastProp, "MISSING_CHAR", message2);
         }
       }
       const expType = token.type === "block-map" ? "map" : token.type === "block-seq" ? "seq" : token.start.source === "{" ? "map" : "seq";
@@ -25674,15 +25674,15 @@ var require_resolve_block_scalar = __commonJS({
             trimIndent = indent.length;
         } else {
           if (indent.length < trimIndent) {
-            const message = "Block scalars with more-indented leading empty lines must use an explicit indentation indicator";
-            onError(offset + indent.length, "MISSING_CHAR", message);
+            const message2 = "Block scalars with more-indented leading empty lines must use an explicit indentation indicator";
+            onError(offset + indent.length, "MISSING_CHAR", message2);
           }
           if (header.indent === 0)
             trimIndent = indent.length;
           contentStart = i;
           if (trimIndent === 0 && !ctx.atRoot) {
-            const message = "Block scalar values in collections must be indented";
-            onError(offset, "BAD_INDENT", message);
+            const message2 = "Block scalar values in collections must be indented";
+            onError(offset, "BAD_INDENT", message2);
           }
           break;
         }
@@ -25705,8 +25705,8 @@ var require_resolve_block_scalar = __commonJS({
           content = content.slice(0, -1);
         if (content && indent.length < trimIndent) {
           const src = header.indent ? "explicit indentation indicator" : "first line";
-          const message = `Block scalar lines must not be less indented than their ${src}`;
-          onError(offset - content.length - (crlf ? 2 : 1), "BAD_INDENT", message);
+          const message2 = `Block scalar lines must not be less indented than their ${src}`;
+          onError(offset - content.length - (crlf ? 2 : 1), "BAD_INDENT", message2);
           indent = "";
         }
         if (type === Scalar.Scalar.BLOCK_LITERAL) {
@@ -25784,8 +25784,8 @@ var require_resolve_block_scalar = __commonJS({
             break;
           case "comment":
             if (strict && !hasSpace) {
-              const message = "Comments must be separated from other tokens by white space characters";
-              onError(token, "MISSING_CHAR", message);
+              const message2 = "Comments must be separated from other tokens by white space characters";
+              onError(token, "MISSING_CHAR", message2);
             }
             length += token.source.length;
             comment = token.source.substring(1);
@@ -25796,8 +25796,8 @@ var require_resolve_block_scalar = __commonJS({
             break;
           /* istanbul ignore next should not happen */
           default: {
-            const message = `Unexpected token in block scalar header: ${token.type}`;
-            onError(token, "UNEXPECTED_TOKEN", message);
+            const message2 = `Unexpected token in block scalar header: ${token.type}`;
+            onError(token, "UNEXPECTED_TOKEN", message2);
             const ts = token.source;
             if (ts && typeof ts === "string")
               length += ts.length;
@@ -26190,13 +26190,13 @@ var require_compose_node = __commonJS({
             if (anchor)
               node.anchor = anchor.source.substring(1);
           } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            onError(token, "RESOURCE_EXHAUSTION", message);
+            const message2 = error instanceof Error ? error.message : String(error);
+            onError(token, "RESOURCE_EXHAUSTION", message2);
           }
           break;
         default: {
-          const message = token.type === "error" ? token.message : `Unsupported token (type: ${token.type})`;
-          onError(token, "UNEXPECTED_TOKEN", message);
+          const message2 = token.type === "error" ? token.message : `Unsupported token (type: ${token.type})`;
+          onError(token, "UNEXPECTED_TOKEN", message2);
           isSrcToken = false;
         }
       }
@@ -26352,12 +26352,12 @@ var require_composer = __commonJS({
         this.prelude = [];
         this.errors = [];
         this.warnings = [];
-        this.onError = (source, code2, message, warning5) => {
+        this.onError = (source, code2, message2, warning5) => {
           const pos = getErrorPos(source);
           if (warning5)
-            this.warnings.push(new errors.YAMLWarning(pos, code2, message));
+            this.warnings.push(new errors.YAMLWarning(pos, code2, message2));
           else
-            this.errors.push(new errors.YAMLParseError(pos, code2, message));
+            this.errors.push(new errors.YAMLParseError(pos, code2, message2));
         };
         this.directives = new directives.Directives({ version: options.version || "1.2" });
         this.options = options;
@@ -26427,10 +26427,10 @@ ${cb}` : comment;
           console.dir(token, { depth: null });
         switch (token.type) {
           case "directive":
-            this.directives.add(token.source, (offset, message, warning5) => {
+            this.directives.add(token.source, (offset, message2, warning5) => {
               const pos = getErrorPos(token);
               pos[0] += offset;
-              this.onError(pos, "BAD_DIRECTIVE", message, warning5);
+              this.onError(pos, "BAD_DIRECTIVE", message2, warning5);
             });
             this.prelude.push(token.source);
             this.atDirectives = true;
@@ -26519,12 +26519,12 @@ var require_cst_scalar = __commonJS({
     var stringifyString = require_stringifyString();
     function resolveAsScalar(token, strict = true, onError) {
       if (token) {
-        const _onError = (pos, code2, message) => {
+        const _onError = (pos, code2, message2) => {
           const offset = typeof pos === "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
           if (onError)
-            onError(offset, code2, message);
+            onError(offset, code2, message2);
           else
-            throw new errors.YAMLParseError([offset, offset + 1], code2, message);
+            throw new errors.YAMLParseError([offset, offset + 1], code2, message2);
         };
         switch (token.type) {
           case "scalar":
@@ -27684,8 +27684,8 @@ var require_parser = __commonJS({
         }
         const type = cst.tokenType(source);
         if (!type) {
-          const message = `Not a YAML token: ${source}`;
-          yield* this.pop({ type: "error", offset: this.offset, message, source });
+          const message2 = `Not a YAML token: ${source}`;
+          yield* this.pop({ type: "error", offset: this.offset, message: message2, source });
           this.offset += source.length;
         } else if (type === "scalar") {
           this.atNewLine = false;
@@ -27775,8 +27775,8 @@ var require_parser = __commonJS({
       *pop(error) {
         const token = error ?? this.stack.pop();
         if (!token) {
-          const message = "Tried to pop an empty stack";
-          yield { type: "error", offset: this.offset, source: "", message };
+          const message2 = "Tried to pop an empty stack";
+          yield { type: "error", offset: this.offset, source: "", message: message2 };
         } else if (this.stack.length === 0) {
           yield token;
         } else {
@@ -28563,7 +28563,7 @@ var require_dist = __commonJS({
 });
 
 // src/index.ts
-var core6 = __toESM(require_core(), 1);
+var core7 = __toESM(require_core(), 1);
 
 // ../../node_modules/.pnpm/universal-user-agent@7.0.3/node_modules/universal-user-agent/index.js
 function getUserAgent() {
@@ -28907,8 +28907,8 @@ var RequestError = class extends Error {
    * Response object if a response was received
    */
   response;
-  constructor(message, statusCode, options) {
-    super(message);
+  constructor(message2, statusCode, options) {
+    super(message2);
     this.name = "HttpError";
     this.status = Number.parseInt(statusCode);
     if (Number.isNaN(this.status)) {
@@ -28975,22 +28975,22 @@ async function fetchWrapper(requestOptions) {
       ...requestOptions.body && { duplex: "half" }
     });
   } catch (error) {
-    let message = "Unknown Error";
+    let message2 = "Unknown Error";
     if (error instanceof Error) {
       if (error.name === "AbortError") {
         error.status = 500;
         throw error;
       }
-      message = error.message;
+      message2 = error.message;
       if (error.name === "TypeError" && "cause" in error) {
         if (error.cause instanceof Error) {
-          message = error.cause.message;
+          message2 = error.cause.message;
         } else if (typeof error.cause === "string") {
-          message = error.cause;
+          message2 = error.cause;
         }
       }
     }
-    const requestError = new RequestError(message, 500, {
+    const requestError = new RequestError(message2, 500, {
       request: requestOptions
     });
     requestError.cause = error;
@@ -33411,11 +33411,11 @@ async function errorRequest(state, octokit, error, options) {
 }
 async function wrapRequest(state, octokit, request2, options) {
   const limiter = new import_light.default();
-  limiter.on("failed", function(error, info6) {
+  limiter.on("failed", function(error, info7) {
     const maxRetries = ~~error.request.request.retries;
     const after = ~~error.request.request.retryAfter;
-    options.request.retryCount = info6.retryCount + 1;
-    if (maxRetries > info6.retryCount) {
+    options.request.retryCount = info7.retryCount + 1;
+    if (maxRetries > info7.retryCount) {
       return after * state.retryAfterBaseValue;
     }
   });
@@ -33625,8 +33625,8 @@ function throttling(octokit, octokitOptions) {
     "error",
     (e) => octokit.log.warn("Error in throttling-plugin limit handler", e)
   );
-  state.retryLimiter.on("failed", async function(error, info6) {
-    const [state2, request2, options] = info6.args;
+  state.retryLimiter.on("failed", async function(error, info7) {
+    const [state2, request2, options] = info7.args;
     const { pathname } = new URL(options.url, "http://github.test");
     const shouldRetryGraphQL = pathname.startsWith("/graphql") && error.status !== 401;
     if (!(shouldRetryGraphQL || error.status === 403 || error.status === 429)) {
@@ -34539,8 +34539,8 @@ function receiverOn(state, webhookNameOrNames, handler2) {
   }
   if (["*", "error"].includes(webhookNameOrNames)) {
     const webhookName = webhookNameOrNames === "*" ? "any" : webhookNameOrNames;
-    const message = `Using the "${webhookNameOrNames}" event with the regular Webhooks.on() function is not supported. Please use the Webhooks.on${webhookName.charAt(0).toUpperCase() + webhookName.slice(1)}() method instead`;
-    throw new Error(message);
+    const message2 = `Using the "${webhookNameOrNames}" event with the regular Webhooks.on() function is not supported. Please use the Webhooks.on${webhookName.charAt(0).toUpperCase() + webhookName.slice(1)}() method instead`;
+    throw new Error(message2);
   }
   if (!emitterEventNames.includes(webhookNameOrNames)) {
     state.log.warn(
@@ -35414,104 +35414,104 @@ ZodError.create = (issues) => {
 
 // ../../node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/locales/en.js
 var errorMap = (issue, _ctx) => {
-  let message;
+  let message2;
   switch (issue.code) {
     case ZodIssueCode.invalid_type:
       if (issue.received === ZodParsedType.undefined) {
-        message = "Required";
+        message2 = "Required";
       } else {
-        message = `Expected ${issue.expected}, received ${issue.received}`;
+        message2 = `Expected ${issue.expected}, received ${issue.received}`;
       }
       break;
     case ZodIssueCode.invalid_literal:
-      message = `Invalid literal value, expected ${JSON.stringify(issue.expected, util.jsonStringifyReplacer)}`;
+      message2 = `Invalid literal value, expected ${JSON.stringify(issue.expected, util.jsonStringifyReplacer)}`;
       break;
     case ZodIssueCode.unrecognized_keys:
-      message = `Unrecognized key(s) in object: ${util.joinValues(issue.keys, ", ")}`;
+      message2 = `Unrecognized key(s) in object: ${util.joinValues(issue.keys, ", ")}`;
       break;
     case ZodIssueCode.invalid_union:
-      message = `Invalid input`;
+      message2 = `Invalid input`;
       break;
     case ZodIssueCode.invalid_union_discriminator:
-      message = `Invalid discriminator value. Expected ${util.joinValues(issue.options)}`;
+      message2 = `Invalid discriminator value. Expected ${util.joinValues(issue.options)}`;
       break;
     case ZodIssueCode.invalid_enum_value:
-      message = `Invalid enum value. Expected ${util.joinValues(issue.options)}, received '${issue.received}'`;
+      message2 = `Invalid enum value. Expected ${util.joinValues(issue.options)}, received '${issue.received}'`;
       break;
     case ZodIssueCode.invalid_arguments:
-      message = `Invalid function arguments`;
+      message2 = `Invalid function arguments`;
       break;
     case ZodIssueCode.invalid_return_type:
-      message = `Invalid function return type`;
+      message2 = `Invalid function return type`;
       break;
     case ZodIssueCode.invalid_date:
-      message = `Invalid date`;
+      message2 = `Invalid date`;
       break;
     case ZodIssueCode.invalid_string:
       if (typeof issue.validation === "object") {
         if ("includes" in issue.validation) {
-          message = `Invalid input: must include "${issue.validation.includes}"`;
+          message2 = `Invalid input: must include "${issue.validation.includes}"`;
           if (typeof issue.validation.position === "number") {
-            message = `${message} at one or more positions greater than or equal to ${issue.validation.position}`;
+            message2 = `${message2} at one or more positions greater than or equal to ${issue.validation.position}`;
           }
         } else if ("startsWith" in issue.validation) {
-          message = `Invalid input: must start with "${issue.validation.startsWith}"`;
+          message2 = `Invalid input: must start with "${issue.validation.startsWith}"`;
         } else if ("endsWith" in issue.validation) {
-          message = `Invalid input: must end with "${issue.validation.endsWith}"`;
+          message2 = `Invalid input: must end with "${issue.validation.endsWith}"`;
         } else {
           util.assertNever(issue.validation);
         }
       } else if (issue.validation !== "regex") {
-        message = `Invalid ${issue.validation}`;
+        message2 = `Invalid ${issue.validation}`;
       } else {
-        message = "Invalid";
+        message2 = "Invalid";
       }
       break;
     case ZodIssueCode.too_small:
       if (issue.type === "array")
-        message = `Array must contain ${issue.exact ? "exactly" : issue.inclusive ? `at least` : `more than`} ${issue.minimum} element(s)`;
+        message2 = `Array must contain ${issue.exact ? "exactly" : issue.inclusive ? `at least` : `more than`} ${issue.minimum} element(s)`;
       else if (issue.type === "string")
-        message = `String must contain ${issue.exact ? "exactly" : issue.inclusive ? `at least` : `over`} ${issue.minimum} character(s)`;
+        message2 = `String must contain ${issue.exact ? "exactly" : issue.inclusive ? `at least` : `over`} ${issue.minimum} character(s)`;
       else if (issue.type === "number")
-        message = `Number must be ${issue.exact ? `exactly equal to ` : issue.inclusive ? `greater than or equal to ` : `greater than `}${issue.minimum}`;
+        message2 = `Number must be ${issue.exact ? `exactly equal to ` : issue.inclusive ? `greater than or equal to ` : `greater than `}${issue.minimum}`;
       else if (issue.type === "bigint")
-        message = `Number must be ${issue.exact ? `exactly equal to ` : issue.inclusive ? `greater than or equal to ` : `greater than `}${issue.minimum}`;
+        message2 = `Number must be ${issue.exact ? `exactly equal to ` : issue.inclusive ? `greater than or equal to ` : `greater than `}${issue.minimum}`;
       else if (issue.type === "date")
-        message = `Date must be ${issue.exact ? `exactly equal to ` : issue.inclusive ? `greater than or equal to ` : `greater than `}${new Date(Number(issue.minimum))}`;
+        message2 = `Date must be ${issue.exact ? `exactly equal to ` : issue.inclusive ? `greater than or equal to ` : `greater than `}${new Date(Number(issue.minimum))}`;
       else
-        message = "Invalid input";
+        message2 = "Invalid input";
       break;
     case ZodIssueCode.too_big:
       if (issue.type === "array")
-        message = `Array must contain ${issue.exact ? `exactly` : issue.inclusive ? `at most` : `less than`} ${issue.maximum} element(s)`;
+        message2 = `Array must contain ${issue.exact ? `exactly` : issue.inclusive ? `at most` : `less than`} ${issue.maximum} element(s)`;
       else if (issue.type === "string")
-        message = `String must contain ${issue.exact ? `exactly` : issue.inclusive ? `at most` : `under`} ${issue.maximum} character(s)`;
+        message2 = `String must contain ${issue.exact ? `exactly` : issue.inclusive ? `at most` : `under`} ${issue.maximum} character(s)`;
       else if (issue.type === "number")
-        message = `Number must be ${issue.exact ? `exactly` : issue.inclusive ? `less than or equal to` : `less than`} ${issue.maximum}`;
+        message2 = `Number must be ${issue.exact ? `exactly` : issue.inclusive ? `less than or equal to` : `less than`} ${issue.maximum}`;
       else if (issue.type === "bigint")
-        message = `BigInt must be ${issue.exact ? `exactly` : issue.inclusive ? `less than or equal to` : `less than`} ${issue.maximum}`;
+        message2 = `BigInt must be ${issue.exact ? `exactly` : issue.inclusive ? `less than or equal to` : `less than`} ${issue.maximum}`;
       else if (issue.type === "date")
-        message = `Date must be ${issue.exact ? `exactly` : issue.inclusive ? `smaller than or equal to` : `smaller than`} ${new Date(Number(issue.maximum))}`;
+        message2 = `Date must be ${issue.exact ? `exactly` : issue.inclusive ? `smaller than or equal to` : `smaller than`} ${new Date(Number(issue.maximum))}`;
       else
-        message = "Invalid input";
+        message2 = "Invalid input";
       break;
     case ZodIssueCode.custom:
-      message = `Invalid input`;
+      message2 = `Invalid input`;
       break;
     case ZodIssueCode.invalid_intersection_types:
-      message = `Intersection results could not be merged`;
+      message2 = `Intersection results could not be merged`;
       break;
     case ZodIssueCode.not_multiple_of:
-      message = `Number must be a multiple of ${issue.multipleOf}`;
+      message2 = `Number must be a multiple of ${issue.multipleOf}`;
       break;
     case ZodIssueCode.not_finite:
-      message = "Number must be finite";
+      message2 = "Number must be finite";
       break;
     default:
-      message = _ctx.defaultError;
+      message2 = _ctx.defaultError;
       util.assertNever(issue);
   }
-  return { message };
+  return { message: message2 };
 };
 var en_default = errorMap;
 
@@ -35637,8 +35637,8 @@ var isAsync = (x) => typeof Promise !== "undefined" && x instanceof Promise;
 // ../../node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/helpers/errorUtil.js
 var errorUtil;
 (function(errorUtil2) {
-  errorUtil2.errToObj = (message) => typeof message === "string" ? { message } : message || {};
-  errorUtil2.toString = (message) => typeof message === "string" ? message : message?.message;
+  errorUtil2.errToObj = (message2) => typeof message2 === "string" ? { message: message2 } : message2 || {};
+  errorUtil2.toString = (message2) => typeof message2 === "string" ? message2 : message2?.message;
 })(errorUtil || (errorUtil = {}));
 
 // ../../node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/types.js
@@ -35690,16 +35690,16 @@ function processCreateParams(params) {
   if (errorMap2)
     return { errorMap: errorMap2, description };
   const customMap = (iss, ctx) => {
-    const { message } = params;
+    const { message: message2 } = params;
     if (iss.code === "invalid_enum_value") {
-      return { message: message ?? ctx.defaultError };
+      return { message: message2 ?? ctx.defaultError };
     }
     if (typeof ctx.data === "undefined") {
-      return { message: message ?? required_error ?? ctx.defaultError };
+      return { message: message2 ?? required_error ?? ctx.defaultError };
     }
     if (iss.code !== "invalid_type")
       return { message: ctx.defaultError };
-    return { message: message ?? invalid_type_error ?? ctx.defaultError };
+    return { message: message2 ?? invalid_type_error ?? ctx.defaultError };
   };
   return { errorMap: customMap, description };
 }
@@ -35825,14 +35825,14 @@ var ZodType = class {
     const result = await (isAsync(maybeAsyncResult) ? maybeAsyncResult : Promise.resolve(maybeAsyncResult));
     return handleResult(ctx, result);
   }
-  refine(check, message) {
+  refine(check, message2) {
     const getIssueProperties = (val) => {
-      if (typeof message === "string" || typeof message === "undefined") {
-        return { message };
-      } else if (typeof message === "function") {
-        return message(val);
+      if (typeof message2 === "string" || typeof message2 === "undefined") {
+        return { message: message2 };
+      } else if (typeof message2 === "function") {
+        return message2(val);
       } else {
-        return message;
+        return message2;
       }
     };
     return this._refinement((val, ctx) => {
@@ -36368,11 +36368,11 @@ var ZodString = class _ZodString extends ZodType {
     }
     return { status: status.value, value: input.data };
   }
-  _regex(regex2, validation, message) {
+  _regex(regex2, validation, message2) {
     return this.refinement((data) => regex2.test(data), {
       validation,
       code: ZodIssueCode.invalid_string,
-      ...errorUtil.errToObj(message)
+      ...errorUtil.errToObj(message2)
     });
   }
   _addCheck(check) {
@@ -36381,37 +36381,37 @@ var ZodString = class _ZodString extends ZodType {
       checks: [...this._def.checks, check]
     });
   }
-  email(message) {
-    return this._addCheck({ kind: "email", ...errorUtil.errToObj(message) });
+  email(message2) {
+    return this._addCheck({ kind: "email", ...errorUtil.errToObj(message2) });
   }
-  url(message) {
-    return this._addCheck({ kind: "url", ...errorUtil.errToObj(message) });
+  url(message2) {
+    return this._addCheck({ kind: "url", ...errorUtil.errToObj(message2) });
   }
-  emoji(message) {
-    return this._addCheck({ kind: "emoji", ...errorUtil.errToObj(message) });
+  emoji(message2) {
+    return this._addCheck({ kind: "emoji", ...errorUtil.errToObj(message2) });
   }
-  uuid(message) {
-    return this._addCheck({ kind: "uuid", ...errorUtil.errToObj(message) });
+  uuid(message2) {
+    return this._addCheck({ kind: "uuid", ...errorUtil.errToObj(message2) });
   }
-  nanoid(message) {
-    return this._addCheck({ kind: "nanoid", ...errorUtil.errToObj(message) });
+  nanoid(message2) {
+    return this._addCheck({ kind: "nanoid", ...errorUtil.errToObj(message2) });
   }
-  cuid(message) {
-    return this._addCheck({ kind: "cuid", ...errorUtil.errToObj(message) });
+  cuid(message2) {
+    return this._addCheck({ kind: "cuid", ...errorUtil.errToObj(message2) });
   }
-  cuid2(message) {
-    return this._addCheck({ kind: "cuid2", ...errorUtil.errToObj(message) });
+  cuid2(message2) {
+    return this._addCheck({ kind: "cuid2", ...errorUtil.errToObj(message2) });
   }
-  ulid(message) {
-    return this._addCheck({ kind: "ulid", ...errorUtil.errToObj(message) });
+  ulid(message2) {
+    return this._addCheck({ kind: "ulid", ...errorUtil.errToObj(message2) });
   }
-  base64(message) {
-    return this._addCheck({ kind: "base64", ...errorUtil.errToObj(message) });
+  base64(message2) {
+    return this._addCheck({ kind: "base64", ...errorUtil.errToObj(message2) });
   }
-  base64url(message) {
+  base64url(message2) {
     return this._addCheck({
       kind: "base64url",
-      ...errorUtil.errToObj(message)
+      ...errorUtil.errToObj(message2)
     });
   }
   jwt(options) {
@@ -36441,8 +36441,8 @@ var ZodString = class _ZodString extends ZodType {
       ...errorUtil.errToObj(options?.message)
     });
   }
-  date(message) {
-    return this._addCheck({ kind: "date", message });
+  date(message2) {
+    return this._addCheck({ kind: "date", message: message2 });
   }
   time(options) {
     if (typeof options === "string") {
@@ -36458,14 +36458,14 @@ var ZodString = class _ZodString extends ZodType {
       ...errorUtil.errToObj(options?.message)
     });
   }
-  duration(message) {
-    return this._addCheck({ kind: "duration", ...errorUtil.errToObj(message) });
+  duration(message2) {
+    return this._addCheck({ kind: "duration", ...errorUtil.errToObj(message2) });
   }
-  regex(regex2, message) {
+  regex(regex2, message2) {
     return this._addCheck({
       kind: "regex",
       regex: regex2,
-      ...errorUtil.errToObj(message)
+      ...errorUtil.errToObj(message2)
     });
   }
   includes(value, options) {
@@ -36476,46 +36476,46 @@ var ZodString = class _ZodString extends ZodType {
       ...errorUtil.errToObj(options?.message)
     });
   }
-  startsWith(value, message) {
+  startsWith(value, message2) {
     return this._addCheck({
       kind: "startsWith",
       value,
-      ...errorUtil.errToObj(message)
+      ...errorUtil.errToObj(message2)
     });
   }
-  endsWith(value, message) {
+  endsWith(value, message2) {
     return this._addCheck({
       kind: "endsWith",
       value,
-      ...errorUtil.errToObj(message)
+      ...errorUtil.errToObj(message2)
     });
   }
-  min(minLength, message) {
+  min(minLength, message2) {
     return this._addCheck({
       kind: "min",
       value: minLength,
-      ...errorUtil.errToObj(message)
+      ...errorUtil.errToObj(message2)
     });
   }
-  max(maxLength, message) {
+  max(maxLength, message2) {
     return this._addCheck({
       kind: "max",
       value: maxLength,
-      ...errorUtil.errToObj(message)
+      ...errorUtil.errToObj(message2)
     });
   }
-  length(len, message) {
+  length(len, message2) {
     return this._addCheck({
       kind: "length",
       value: len,
-      ...errorUtil.errToObj(message)
+      ...errorUtil.errToObj(message2)
     });
   }
   /**
    * Equivalent to `.min(1)`
    */
-  nonempty(message) {
-    return this.min(1, errorUtil.errToObj(message));
+  nonempty(message2) {
+    return this.min(1, errorUtil.errToObj(message2));
   }
   trim() {
     return new _ZodString({
@@ -36708,19 +36708,19 @@ var ZodNumber = class _ZodNumber extends ZodType {
     }
     return { status: status.value, value: input.data };
   }
-  gte(value, message) {
-    return this.setLimit("min", value, true, errorUtil.toString(message));
+  gte(value, message2) {
+    return this.setLimit("min", value, true, errorUtil.toString(message2));
   }
-  gt(value, message) {
-    return this.setLimit("min", value, false, errorUtil.toString(message));
+  gt(value, message2) {
+    return this.setLimit("min", value, false, errorUtil.toString(message2));
   }
-  lte(value, message) {
-    return this.setLimit("max", value, true, errorUtil.toString(message));
+  lte(value, message2) {
+    return this.setLimit("max", value, true, errorUtil.toString(message2));
   }
-  lt(value, message) {
-    return this.setLimit("max", value, false, errorUtil.toString(message));
+  lt(value, message2) {
+    return this.setLimit("max", value, false, errorUtil.toString(message2));
   }
-  setLimit(kind, value, inclusive, message) {
+  setLimit(kind, value, inclusive, message2) {
     return new _ZodNumber({
       ...this._def,
       checks: [
@@ -36729,7 +36729,7 @@ var ZodNumber = class _ZodNumber extends ZodType {
           kind,
           value,
           inclusive,
-          message: errorUtil.toString(message)
+          message: errorUtil.toString(message2)
         }
       ]
     });
@@ -36740,68 +36740,68 @@ var ZodNumber = class _ZodNumber extends ZodType {
       checks: [...this._def.checks, check]
     });
   }
-  int(message) {
+  int(message2) {
     return this._addCheck({
       kind: "int",
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  positive(message) {
+  positive(message2) {
     return this._addCheck({
       kind: "min",
       value: 0,
       inclusive: false,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  negative(message) {
+  negative(message2) {
     return this._addCheck({
       kind: "max",
       value: 0,
       inclusive: false,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  nonpositive(message) {
+  nonpositive(message2) {
     return this._addCheck({
       kind: "max",
       value: 0,
       inclusive: true,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  nonnegative(message) {
+  nonnegative(message2) {
     return this._addCheck({
       kind: "min",
       value: 0,
       inclusive: true,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  multipleOf(value, message) {
+  multipleOf(value, message2) {
     return this._addCheck({
       kind: "multipleOf",
       value,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  finite(message) {
+  finite(message2) {
     return this._addCheck({
       kind: "finite",
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  safe(message) {
+  safe(message2) {
     return this._addCheck({
       kind: "min",
       inclusive: true,
       value: Number.MIN_SAFE_INTEGER,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     })._addCheck({
       kind: "max",
       inclusive: true,
       value: Number.MAX_SAFE_INTEGER,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
   get minValue() {
@@ -36924,19 +36924,19 @@ var ZodBigInt = class _ZodBigInt extends ZodType {
     });
     return INVALID;
   }
-  gte(value, message) {
-    return this.setLimit("min", value, true, errorUtil.toString(message));
+  gte(value, message2) {
+    return this.setLimit("min", value, true, errorUtil.toString(message2));
   }
-  gt(value, message) {
-    return this.setLimit("min", value, false, errorUtil.toString(message));
+  gt(value, message2) {
+    return this.setLimit("min", value, false, errorUtil.toString(message2));
   }
-  lte(value, message) {
-    return this.setLimit("max", value, true, errorUtil.toString(message));
+  lte(value, message2) {
+    return this.setLimit("max", value, true, errorUtil.toString(message2));
   }
-  lt(value, message) {
-    return this.setLimit("max", value, false, errorUtil.toString(message));
+  lt(value, message2) {
+    return this.setLimit("max", value, false, errorUtil.toString(message2));
   }
-  setLimit(kind, value, inclusive, message) {
+  setLimit(kind, value, inclusive, message2) {
     return new _ZodBigInt({
       ...this._def,
       checks: [
@@ -36945,7 +36945,7 @@ var ZodBigInt = class _ZodBigInt extends ZodType {
           kind,
           value,
           inclusive,
-          message: errorUtil.toString(message)
+          message: errorUtil.toString(message2)
         }
       ]
     });
@@ -36956,43 +36956,43 @@ var ZodBigInt = class _ZodBigInt extends ZodType {
       checks: [...this._def.checks, check]
     });
   }
-  positive(message) {
+  positive(message2) {
     return this._addCheck({
       kind: "min",
       value: BigInt(0),
       inclusive: false,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  negative(message) {
+  negative(message2) {
     return this._addCheck({
       kind: "max",
       value: BigInt(0),
       inclusive: false,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  nonpositive(message) {
+  nonpositive(message2) {
     return this._addCheck({
       kind: "max",
       value: BigInt(0),
       inclusive: true,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  nonnegative(message) {
+  nonnegative(message2) {
     return this._addCheck({
       kind: "min",
       value: BigInt(0),
       inclusive: true,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  multipleOf(value, message) {
+  multipleOf(value, message2) {
     return this._addCheck({
       kind: "multipleOf",
       value,
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
   get minValue() {
@@ -37115,18 +37115,18 @@ var ZodDate = class _ZodDate extends ZodType {
       checks: [...this._def.checks, check]
     });
   }
-  min(minDate, message) {
+  min(minDate, message2) {
     return this._addCheck({
       kind: "min",
       value: minDate.getTime(),
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
-  max(maxDate, message) {
+  max(maxDate, message2) {
     return this._addCheck({
       kind: "max",
       value: maxDate.getTime(),
-      message: errorUtil.toString(message)
+      message: errorUtil.toString(message2)
     });
   }
   get minDate() {
@@ -37358,26 +37358,26 @@ var ZodArray = class _ZodArray extends ZodType {
   get element() {
     return this._def.type;
   }
-  min(minLength, message) {
+  min(minLength, message2) {
     return new _ZodArray({
       ...this._def,
-      minLength: { value: minLength, message: errorUtil.toString(message) }
+      minLength: { value: minLength, message: errorUtil.toString(message2) }
     });
   }
-  max(maxLength, message) {
+  max(maxLength, message2) {
     return new _ZodArray({
       ...this._def,
-      maxLength: { value: maxLength, message: errorUtil.toString(message) }
+      maxLength: { value: maxLength, message: errorUtil.toString(message2) }
     });
   }
-  length(len, message) {
+  length(len, message2) {
     return new _ZodArray({
       ...this._def,
-      exactLength: { value: len, message: errorUtil.toString(message) }
+      exactLength: { value: len, message: errorUtil.toString(message2) }
     });
   }
-  nonempty(message) {
-    return this.min(1, message);
+  nonempty(message2) {
+    return this.min(1, message2);
   }
 };
 ZodArray.create = (schema, params) => {
@@ -37520,17 +37520,17 @@ var ZodObject = class _ZodObject extends ZodType {
   get shape() {
     return this._def.shape();
   }
-  strict(message) {
+  strict(message2) {
     errorUtil.errToObj;
     return new _ZodObject({
       ...this._def,
       unknownKeys: "strict",
-      ...message !== void 0 ? {
+      ...message2 !== void 0 ? {
         errorMap: (issue, ctx) => {
           const defaultError = this._def.errorMap?.(issue, ctx).message ?? ctx.defaultError;
           if (issue.code === "unrecognized_keys")
             return {
-              message: errorUtil.errToObj(message).message ?? defaultError
+              message: errorUtil.errToObj(message2).message ?? defaultError
             };
           return {
             message: defaultError
@@ -38286,23 +38286,23 @@ var ZodSet = class _ZodSet extends ZodType {
       return finalizeSet(elements);
     }
   }
-  min(minSize, message) {
+  min(minSize, message2) {
     return new _ZodSet({
       ...this._def,
-      minSize: { value: minSize, message: errorUtil.toString(message) }
+      minSize: { value: minSize, message: errorUtil.toString(message2) }
     });
   }
-  max(maxSize, message) {
+  max(maxSize, message2) {
     return new _ZodSet({
       ...this._def,
-      maxSize: { value: maxSize, message: errorUtil.toString(message) }
+      maxSize: { value: maxSize, message: errorUtil.toString(message2) }
     });
   }
-  size(size, message) {
-    return this.min(size, message).max(size, message);
+  size(size, message2) {
+    return this.min(size, message2).max(size, message2);
   }
-  nonempty(message) {
-    return this.min(1, message);
+  nonempty(message2) {
+    return this.min(1, message2);
   }
 };
 ZodSet.create = (valueType, params) => {
@@ -39233,7 +39233,8 @@ var configSchema = external_exports.object({
     scheduled: passSchema.extend({
       cron: external_exports.string().min(1).optional(),
       history: external_exports.boolean().optional(),
-      openIssue: external_exports.boolean().optional()
+      openIssue: external_exports.boolean().optional(),
+      badge: external_exports.boolean().optional()
     }).optional()
   }).optional(),
   rules: external_exports.record(ruleOverrideSchema).optional(),
@@ -39273,7 +39274,8 @@ function defaultConfig() {
         minConfidence: "low",
         cron: "0 3 * * 1",
         history: false,
-        openIssue: true
+        openIssue: true,
+        badge: true
       }
     },
     rules: {},
@@ -39437,6 +39439,7 @@ function parseConfigObject(input) {
     if (scheduled.cron !== void 0) config.passes.scheduled.cron = scheduled.cron;
     if (scheduled.history !== void 0) config.passes.scheduled.history = scheduled.history;
     if (scheduled.openIssue !== void 0) config.passes.scheduled.openIssue = scheduled.openIssue;
+    if (scheduled.badge !== void 0) config.passes.scheduled.badge = scheduled.badge;
   }
   if (value.rules !== void 0) config.rules = value.rules;
   if (value.verify?.commands !== void 0) config.verify.commands = value.verify.commands;
@@ -40351,7 +40354,7 @@ async function runRules(options) {
         const override = overrideFor(config, rule);
         return override !== void 0 && override !== "off" && override.options ? { ...override.options } : {};
       },
-      note: (message) => notes.push(`${rule.id}: ${message}`)
+      note: (message2) => notes.push(`${rule.id}: ${message2}`)
     };
     const produced = await withTimeout2(Promise.resolve(rule.detect(ctx)), timeoutMs, rule.id);
     ran.push(rule.id);
@@ -40567,12 +40570,12 @@ async function numberedLines(view, path) {
 }
 async function collectIgnores(view) {
   const directives = [];
-  for (const info6 of await view.files()) {
-    for (const [line, text] of await numberedLines(view, info6.path)) {
+  for (const info7 of await view.files()) {
+    for (const [line, text] of await numberedLines(view, info7.path)) {
       const parsed = parseIgnoreLine(text);
       if (!parsed) continue;
       directives.push({
-        file: info6.path,
+        file: info7.path,
         line,
         rules: parsed.rules,
         raw: text.trim(),
@@ -40710,9 +40713,9 @@ function detectAgent(signals, detect) {
   if (isBotLogin(signals.committer, bots)) {
     reasons.push(`committer \`${signals.committer ?? ""}\` is a bot`);
   }
-  const message = typeof signals.message === "string" ? signals.message : "";
-  if (message.length > 0 && trailers.length > 0) {
-    const lower = message.toLowerCase();
+  const message2 = typeof signals.message === "string" ? signals.message : "";
+  if (message2.length > 0 && trailers.length > 0) {
+    const lower = message2.toLowerCase();
     for (const marker of trailers) {
       const needle = marker.toLowerCase();
       if (needle.length > 0 && lower.includes(needle)) {
@@ -40727,10 +40730,10 @@ function detectAgent(signals, detect) {
 // ../core/src/view.ts
 async function diffFiles(view) {
   const files = [];
-  for (const info6 of await view.files()) {
-    const additions = await view.added(info6.path);
-    const file = { path: info6.path, status: info6.status, additions };
-    const patch = await view.patch(info6.path);
+  for (const info7 of await view.files()) {
+    const additions = await view.added(info7.path);
+    const file = { path: info7.path, status: info7.status, additions };
+    const patch = await view.patch(info7.path);
     if (patch) file.patch = patch;
     files.push(file);
   }
@@ -41028,6 +41031,177 @@ function toSarif(findings, options = {}) {
       }
     ]
   };
+}
+
+// ../core/src/health.ts
+var HEALTH_MARKER = "<!-- repo-doctor:health";
+var HEALTH_VERSION = 1;
+var MAX_TRACKED_IDS = 500;
+var MAX_REPORTED_FINDINGS = 10;
+var SEVERITY_LABEL2 = {
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  info: "Info"
+};
+function snapshotOf(input) {
+  const byCategory = {};
+  for (const finding2 of input.findings) {
+    byCategory[finding2.category] = (byCategory[finding2.category] ?? 0) + 1;
+  }
+  return {
+    version: HEALTH_VERSION,
+    score: input.score,
+    conclusion: input.conclusion,
+    total: input.findings.length,
+    bySeverity: countBySeverity(input.findings),
+    byCategory,
+    ids: [...new Set(input.findings.map((finding2) => finding2.id))].slice(0, MAX_TRACKED_IDS),
+    headSha: input.headSha,
+    at: input.at.toISOString()
+  };
+}
+function parseHealthSnapshot(body) {
+  if (body === "") return null;
+  const start = body.indexOf(HEALTH_MARKER);
+  if (start === -1) return null;
+  const open = body.indexOf("{", start);
+  const close = body.indexOf("-->", open);
+  if (open === -1 || close === -1) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(body.slice(open, close).trim());
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const value = parsed;
+  if (value.version !== HEALTH_VERSION) return null;
+  if (typeof value.score !== "number" || !Number.isFinite(value.score)) return null;
+  if (!Array.isArray(value.ids) || value.ids.some((id) => typeof id !== "string")) return null;
+  if (typeof value.at !== "string" || Number.isNaN(Date.parse(value.at))) return null;
+  return {
+    version: HEALTH_VERSION,
+    score: value.score,
+    conclusion: value.conclusion ?? "success",
+    total: typeof value.total === "number" ? value.total : value.ids.length,
+    bySeverity: { ...countBySeverity([]), ...value.bySeverity ?? {} },
+    byCategory: value.byCategory ?? {},
+    ids: value.ids,
+    headSha: typeof value.headSha === "string" ? value.headSha : "",
+    at: value.at
+  };
+}
+function delta(previous, snapshot) {
+  if (previous === null) return "no prior scan";
+  const change = snapshot.score - previous.score;
+  if (change === 0) return "unchanged since the last scan";
+  const arrow = change > 0 ? "\u25B2" : "\u25BC";
+  const amount = Math.abs(change);
+  return `${arrow} ${change > 0 ? "+" : "-"}${amount} since the last scan`;
+}
+function ago(previous, snapshot) {
+  if (previous === null) return "";
+  const then = Date.parse(previous.at);
+  const now = Date.parse(snapshot.at);
+  if (Number.isNaN(then) || Number.isNaN(now) || now < then) return "";
+  const days = Math.floor((now - then) / 864e5);
+  if (days === 0) return "earlier today";
+  if (days === 1) return "yesterday";
+  return `${days} days ago`;
+}
+function categoryTable(snapshot) {
+  const rows = Object.entries(snapshot.byCategory).sort(
+    (a, b) => (b[1] ?? 0) - (a[1] ?? 0) || a[0].localeCompare(b[0])
+  );
+  if (rows.length === 0) return [];
+  const lines = ["### Findings by category", "", "| Category | Count |", "| :-- | --: |"];
+  for (const [category, count] of rows) lines.push(`| ${category} | ${count ?? 0} |`);
+  return [...lines, ""];
+}
+function findingsTable(findings, previous) {
+  const shown = sortFindings(findings).slice(0, MAX_REPORTED_FINDINGS);
+  if (shown.length === 0) return ["No findings. Nothing to fix this week.", ""];
+  const known = new Set(previous?.ids ?? []);
+  const lines = [
+    "### Top findings",
+    "",
+    "| Severity | Rule | Location | Finding | Since |",
+    "| :-- | :-- | :-- | :-- | :-- |"
+  ];
+  for (const finding2 of shown) {
+    const since = previous === null ? finding2.baselined === true ? "baselined" : "new" : known.has(finding2.id) ? "known" : "new";
+    lines.push(
+      `| ${SEVERITY_LABEL2[finding2.severity]} | ${code(finding2.ruleId, 40)} | ${code(`${finding2.file}:${finding2.line}`, 120)} | ${inline(finding2.title, 120)} | ${since} |`
+    );
+  }
+  if (findings.length > shown.length) {
+    lines.push(
+      "",
+      `\u2026and ${findings.length - shown.length} more. Fix the top rows first; the rest rarely change the score.`
+    );
+  }
+  return [...lines, ""];
+}
+function renderHealthReport(input) {
+  const { snapshot, findings, previous } = input;
+  const trend = delta(previous, snapshot);
+  const title = `Repo health: ${snapshot.score}/100 (${trend})`;
+  const newIds = new Set(snapshot.ids);
+  const known = new Set(previous?.ids ?? []);
+  const fixed = previous === null ? 0 : previous.ids.filter((id) => !newIds.has(id)).length;
+  const added = previous === null ? 0 : snapshot.ids.filter((id) => !known.has(id)).length;
+  const counts = snapshot.bySeverity;
+  const lines = [
+    `## Repo health: ${snapshot.score}/100 \xB7 ${conclusionLabel(snapshot.conclusion)}`,
+    "",
+    `**${trend}**${previous === null ? "" : ` (last scan ${ago(previous, snapshot)})`} \xB7 ${snapshot.total} finding${snapshot.total === 1 ? "" : "s"} in the repository.`
+  ];
+  if (previous !== null) {
+    lines.push(
+      "",
+      `| New since last scan | Fixed since last scan |`,
+      `| --: | --: |`,
+      `| ${added} | ${fixed} |`
+    );
+  }
+  lines.push(
+    "",
+    "| Severity | Count |",
+    "| :-- | --: |",
+    ...SEVERITIES.map((severity) => `| ${SEVERITY_LABEL2[severity]} | ${counts[severity]} |`),
+    "",
+    ...categoryTable(snapshot),
+    ...findingsTable(findings, previous)
+  );
+  if (input.notes.length > 0) {
+    lines.push("### Notes", "");
+    for (const note of input.notes) lines.push(`- ${inline(note, 500)}`);
+    lines.push("");
+  }
+  lines.push("---");
+  const where = input.branch === void 0 ? "" : ` on ${code(input.branch, 80)}`;
+  const run = input.runUrl === void 0 ? "" : ` \xB7 [Run log](${input.runUrl})`;
+  lines.push(
+    `<sub>Scanned ${code(snapshot.headSha.slice(0, 7) || "HEAD")}${where} at ${snapshot.at}${run}. This issue is updated by the scheduled repo-doctor scan; edits are overwritten.</sub>`,
+    "",
+    `${HEALTH_MARKER} ${JSON.stringify(snapshot)} -->`
+  );
+  return { title: truncate(title, 240), body: lines.join("\n"), snapshot };
+}
+function badgeFor(score2) {
+  const color = score2 >= 90 ? "brightgreen" : score2 >= 80 ? "green" : score2 >= 70 ? "yellowgreen" : score2 >= 60 ? "yellow" : score2 >= 40 ? "orange" : "red";
+  return {
+    schemaVersion: 1,
+    label: "repo-doctor",
+    message: `${Math.round(score2)}/100`,
+    color
+  };
+}
+function renderBadge(score2) {
+  return `${JSON.stringify(badgeFor(score2), null, 2)}
+`;
 }
 
 // ../core/src/ai-prompt.ts
@@ -41427,6 +41601,211 @@ async function getCommitDetail(client, args) {
   return { commit: toCommit(parsed.data), files, notes };
 }
 
+// ../github/src/issues.ts
+var ISSUE_LABEL = "repo-doctor";
+var issueSchema = external_exports.object({
+  number: external_exports.number(),
+  title: external_exports.string(),
+  body: external_exports.string().nullish(),
+  state: external_exports.string(),
+  pull_request: external_exports.unknown().optional()
+}).passthrough();
+async function listIssuesByLabel(client, args) {
+  const response = await client.request("GET /repos/{owner}/{repo}/issues", {
+    owner: args.owner,
+    repo: args.repo,
+    labels: args.label,
+    state: args.state ?? "open",
+    per_page: 100
+  });
+  if (response.status !== 200 || !Array.isArray(response.data)) return [];
+  const issues = [];
+  for (const entry of response.data) {
+    const parsed = issueSchema.safeParse(entry);
+    if (!parsed.success) continue;
+    if (parsed.data.pull_request !== void 0) continue;
+    issues.push({
+      number: parsed.data.number,
+      title: parsed.data.title,
+      body: parsed.data.body ?? "",
+      state: parsed.data.state
+    });
+  }
+  return issues;
+}
+async function createIssue(client, args) {
+  const response = await client.request("POST /repos/{owner}/{repo}/issues", {
+    owner: args.owner,
+    repo: args.repo,
+    title: args.title,
+    body: args.body,
+    labels: args.labels
+  });
+  return typeof response.data?.number === "number" ? response.data.number : null;
+}
+async function updateIssue(client, args) {
+  const response = await client.request(
+    "PATCH /repos/{owner}/{repo}/issues/{issue_number}",
+    {
+      owner: args.owner,
+      repo: args.repo,
+      issue_number: args.issueNumber,
+      ...args.body === void 0 ? {} : { body: args.body },
+      ...args.title === void 0 ? {} : { title: args.title },
+      ...args.state === void 0 ? {} : { state: args.state }
+    }
+  );
+  return typeof response.data?.number === "number";
+}
+async function upsertIssue(client, args) {
+  const open = await listIssuesByLabel(client, {
+    owner: args.owner,
+    repo: args.repo,
+    label: args.label
+  });
+  const matches2 = open.filter((issue) => issue.body.includes(args.needle));
+  const [existing, ...duplicates] = matches2.sort((a, b) => a.number - b.number);
+  const closed = [];
+  for (const duplicate of duplicates) {
+    const done = await updateIssue(client, {
+      owner: args.owner,
+      repo: args.repo,
+      issueNumber: duplicate.number,
+      state: "closed"
+    });
+    if (done) closed.push(duplicate.number);
+  }
+  if (existing === void 0) {
+    const number = await createIssue(client, {
+      owner: args.owner,
+      repo: args.repo,
+      title: args.title,
+      body: args.body,
+      labels: [args.label]
+    });
+    return { number, created: true, closed };
+  }
+  await updateIssue(client, {
+    owner: args.owner,
+    repo: args.repo,
+    issueNumber: existing.number,
+    title: args.title,
+    body: args.body
+  });
+  return { number: existing.number, created: false, closed };
+}
+
+// ../github/src/data-branch.ts
+var refSchema = external_exports.object({ object: external_exports.object({ sha: external_exports.string() }) }).passthrough();
+var commitSchema2 = external_exports.object({ tree: external_exports.object({ sha: external_exports.string() }) }).passthrough();
+var treeSchema = external_exports.object({ tree: external_exports.array(external_exports.object({ path: external_exports.string(), sha: external_exports.string(), type: external_exports.string() })) }).passthrough();
+var createdSchema = external_exports.object({ sha: external_exports.string() }).passthrough();
+async function getHead(client, args) {
+  const response = await client.request("GET /repos/{owner}/{repo}/git/ref/{ref}", {
+    owner: args.owner,
+    repo: args.repo,
+    ref: "heads/" + args.branch
+  });
+  if (response.status === 404) return null;
+  const parsed = refSchema.safeParse(response.data);
+  if (!parsed.success) throw new Error("the branch ref could not be read");
+  return parsed.data.object.sha;
+}
+async function treeOf(client, args) {
+  const response = await client.request(
+    "GET /repos/{owner}/{repo}/git/commits/{commit_sha}",
+    {
+      owner: args.owner,
+      repo: args.repo,
+      commit_sha: args.commitSha
+    }
+  );
+  const parsed = commitSchema2.safeParse(response.data);
+  return parsed.success ? parsed.data.tree.sha : null;
+}
+async function blobAt(client, args) {
+  const response = await client.request("GET /repos/{owner}/{repo}/git/trees/{tree_sha}", {
+    owner: args.owner,
+    repo: args.repo,
+    tree_sha: args.treeSha,
+    recursive: "1"
+  });
+  const parsed = treeSchema.safeParse(response.data);
+  if (!parsed.success) return null;
+  const entry = parsed.data.tree.find((item) => item.path === args.path && item.type === "blob");
+  return entry?.sha ?? null;
+}
+async function createBlob(client, args) {
+  const response = await client.request("POST /repos/{owner}/{repo}/git/blobs", {
+    owner: args.owner,
+    repo: args.repo,
+    content: args.content,
+    encoding: "utf-8"
+  });
+  const parsed = createdSchema.safeParse(response.data);
+  return parsed.success ? parsed.data.sha : null;
+}
+async function createTree(client, args) {
+  const response = await client.request("POST /repos/{owner}/{repo}/git/trees", {
+    owner: args.owner,
+    repo: args.repo,
+    ...args.baseTree === void 0 ? {} : { base_tree: args.baseTree },
+    tree: [{ path: args.path, mode: "100644", type: "blob", sha: args.blobSha }]
+  });
+  const parsed = createdSchema.safeParse(response.data);
+  return parsed.success ? parsed.data.sha : null;
+}
+async function createCommit(client, args) {
+  const response = await client.request("POST /repos/{owner}/{repo}/git/commits", {
+    owner: args.owner,
+    repo: args.repo,
+    message: args.message,
+    tree: args.treeSha,
+    parents: args.parents
+  });
+  const parsed = createdSchema.safeParse(response.data);
+  return parsed.success ? parsed.data.sha : null;
+}
+async function writeFileToBranch(client, args) {
+  const head = await getHead(client, args);
+  const baseTree = head === null ? null : await treeOf(client, { ...args, commitSha: head });
+  const blobSha = await createBlob(client, args);
+  if (blobSha === null) return { changed: false, commitSha: null };
+  if (baseTree !== null) {
+    const existing = await blobAt(client, { ...args, treeSha: baseTree });
+    if (existing === blobSha) return { changed: false, commitSha: head };
+  }
+  const treeSha = await createTree(client, {
+    ...args,
+    blobSha,
+    ...baseTree === null ? {} : { baseTree }
+  });
+  if (treeSha === null) return { changed: false, commitSha: null };
+  const commitSha = await createCommit(client, {
+    ...args,
+    treeSha,
+    parents: head === null ? [] : [head]
+  });
+  if (commitSha === null) return { changed: false, commitSha: null };
+  if (head === null) {
+    await client.request("POST /repos/{owner}/{repo}/git/refs", {
+      owner: args.owner,
+      repo: args.repo,
+      ref: `refs/heads/${args.branch}`,
+      sha: commitSha
+    });
+  } else {
+    await client.request("PATCH /repos/{owner}/{repo}/git/refs/{ref}", {
+      owner: args.owner,
+      repo: args.repo,
+      ref: "heads/" + args.branch,
+      sha: commitSha,
+      force: true
+    });
+  }
+  return { changed: true, commitSha };
+}
+
 // ../github/src/checks.ts
 var CHECK_NAMES = {
   commit: "repo-doctor / commit",
@@ -41801,9 +42180,9 @@ var cache = /* @__PURE__ */ new WeakMap();
 async function scan(ctx) {
   const hits = [];
   const files = await ctx.view.files();
-  for (const info6 of files) {
-    if (!isSecretScannableFile(info6.path, ctx.config.ignore.paths)) continue;
-    const additions = await ctx.view.added(info6.path);
+  for (const info7 of files) {
+    if (!isSecretScannableFile(info7.path, ctx.config.ignore.paths)) continue;
+    const additions = await ctx.view.added(info7.path);
     if (additions.length === 0) continue;
     const recent = [];
     const remember = (text) => {
@@ -41812,10 +42191,10 @@ async function scan(ctx) {
     };
     for (const addition of additions) {
       const line = addition.text;
-      const isExample = isMarkdownExample(info6.path, line, recent);
+      const isExample = isMarkdownExample(info7.path, line, recent);
       remember(line);
       if (isExample) continue;
-      const hit = matchLine(info6.path, addition, line);
+      const hit = matchLine(info7.path, addition, line);
       if (hit) hits.push(hit);
     }
   }
@@ -41930,7 +42309,7 @@ var cache2 = /* @__PURE__ */ new WeakMap();
 async function scan2(ctx) {
   const hits = [];
   const files = await ctx.view.files();
-  const sqlPaths = files.map((info6) => info6.path).filter(
+  const sqlPaths = files.map((info7) => info7.path).filter(
     (path) => path.toLowerCase().endsWith(".sql") && !isIgnored(path, ctx.config.ignore.paths)
   );
   const rlsEnabled = /* @__PURE__ */ new Set();
@@ -41998,14 +42377,14 @@ async function scan2(ctx) {
   for (const hit of publicBuckets) {
     hits.push({ kind: "public-bucket", file: hit.file, line: hit.line });
   }
-  for (const info6 of files) {
-    if (isIgnored(info6.path, ctx.config.ignore.paths)) continue;
-    const additions = await ctx.view.added(info6.path);
+  for (const info7 of files) {
+    if (isIgnored(info7.path, ctx.config.ignore.paths)) continue;
+    const additions = await ctx.view.added(info7.path);
     if (additions.length === 0) continue;
-    if (!isClientFile(info6.path, additions)) continue;
+    if (!isClientFile(info7.path, additions)) continue;
     for (const addition of additions) {
       if (!SERVICE_KEY_PATTERNS.some((pattern) => pattern.test(addition.text))) continue;
-      hits.push({ kind: "service-key-client", file: info6.path, line: addition.line });
+      hits.push({ kind: "service-key-client", file: info7.path, line: addition.line });
     }
   }
   return hits;
@@ -42112,9 +42491,9 @@ function sortedBySeverity(vulns) {
   );
 }
 function summarize2(vuln) {
-  const summary = vuln.summary ? vuln.summary.replace(/\s+/g, " ").slice(0, 160) : "";
+  const summary2 = vuln.summary ? vuln.summary.replace(/\s+/g, " ").slice(0, 160) : "";
   const fixed = vuln.fixedIn ? ` \u2014 fixed in ${vuln.fixedIn}` : "";
-  return `- ${vuln.id} (${vuln.severity})${summary ? ` \u2014 ${summary}` : ""}${fixed}`;
+  return `- ${vuln.id} (${vuln.severity})${summary2 ? ` \u2014 ${summary2}` : ""}${fixed}`;
 }
 function minSeverityOf(options) {
   const value = options.minSeverity;
@@ -43241,12 +43620,12 @@ var AGT_022 = {
 var ID = "AGT-024";
 async function addedDirectives(view) {
   const directives = [];
-  for (const info6 of await view.files()) {
-    for (const addition of await view.added(info6.path)) {
+  for (const info7 of await view.files()) {
+    for (const addition of await view.added(info7.path)) {
       const parsed = parseIgnoreLine(addition.text);
       if (!parsed) continue;
       directives.push({
-        file: info6.path,
+        file: info7.path,
         line: addition.line,
         rules: parsed.rules,
         raw: addition.text.trim(),
@@ -44150,8 +44529,8 @@ ${stderr}`.trim() });
 // ../node/src/git.ts
 var import_node_child_process2 = require("node:child_process");
 var GitError = class extends Error {
-  constructor(message, args) {
-    super(message);
+  constructor(message2, args) {
+    super(message2);
     this.args = args;
     this.name = "GitError";
   }
@@ -44173,8 +44552,8 @@ async function git(args, options) {
       },
       (error, stdout, stderr) => {
         if (error) {
-          const message = (stderr || error.message).trim().split("\n")[0] ?? "git failed";
-          reject(new GitError(message.slice(0, 300), args));
+          const message2 = (stderr || error.message).trim().split("\n")[0] ?? "git failed";
+          reject(new GitError(message2.slice(0, 300), args));
           return;
         }
         resolve2(stdout);
@@ -44236,12 +44615,12 @@ async function fsView(options) {
     }
     const absolute = (0, import_node_path.join)(root, file.path);
     try {
-      const info6 = await (0, import_promises.stat)(absolute);
-      if (!info6.isFile()) {
+      const info7 = await (0, import_promises.stat)(absolute);
+      if (!info7.isFile()) {
         contents.set(file.path, null);
         continue;
       }
-      if (info6.size > MAX_FILE_BYTES) {
+      if (info7.size > MAX_FILE_BYTES) {
         tooLarge.push(file.path);
         contents.set(file.path, null);
         continue;
@@ -44278,8 +44657,8 @@ async function fsView(options) {
       if (contents.has(key)) return contents.get(key) ?? null;
       if (!isInsideRoot(root, key)) return null;
       try {
-        const info6 = await (0, import_promises.stat)((0, import_node_path.join)(root, key));
-        if (!info6.isFile() || info6.size > MAX_FILE_BYTES) return null;
+        const info7 = await (0, import_promises.stat)((0, import_node_path.join)(root, key));
+        if (!info7.isFile() || info7.size > MAX_FILE_BYTES) return null;
         const buffer = await (0, import_promises.readFile)((0, import_node_path.join)(root, key));
         return isBinary(buffer) ? null : buffer.toString("utf8");
       } catch {
@@ -44527,7 +44906,7 @@ function checkName(pass) {
 async function publishReport(input) {
   const { result, pass, gate } = input;
   const findings = result.fresh;
-  const summary = renderSummary({
+  const summary2 = renderSummary({
     score: result.score,
     findings,
     notes: [...input.notes, ...result.notes],
@@ -44545,7 +44924,7 @@ async function publishReport(input) {
     conclusion: result.conclusion,
     name: checkName(pass),
     title: input.title ?? (findings.length === 0 ? "repo-doctor passed" : `repo-doctor found ${findings.length} issue${findings.length === 1 ? "" : "s"}`),
-    summary,
+    summary: summary2,
     annotations: toAnnotations(findings)
   });
   const sarifPath = resolveSarifPath(core2.getInput("sarif-file") || "repo-doctor.sarif");
@@ -44750,9 +45129,132 @@ async function loadPrConfig(client, owner, repo, number) {
 }
 
 // src/scan.ts
-var core5 = __toESM(require_core(), 1);
+var core6 = __toESM(require_core(), 1);
 var import_node_fs3 = require("node:fs");
 var import_node_path4 = require("node:path");
+
+// src/health.ts
+var core5 = __toESM(require_core(), 1);
+var BADGE_BRANCH = "repo-doctor-data";
+var BADGE_PATH = "repo-doctor-badge.json";
+function visibleReport(body) {
+  return body.split("\n").filter((line) => !line.includes(HEALTH_MARKER)).join("\n").trim();
+}
+async function previousSnapshot(target) {
+  const issues = await listIssuesByLabel(target.client, {
+    owner: target.owner,
+    repo: target.repo,
+    label: ISSUE_LABEL
+  });
+  for (const issue of issues) {
+    if (!issue.body.includes(HEALTH_MARKER)) continue;
+    return parseHealthSnapshot(issue.body);
+  }
+  return null;
+}
+async function isPublic(target) {
+  const response = await target.client.request("GET /repos/{owner}/{repo}", {
+    owner: target.owner,
+    repo: target.repo
+  });
+  return response.data?.private === false;
+}
+async function publishHealth(target) {
+  const notes = [];
+  if (target.result.findings.length === 0 && target.result.ran.length === 0) return notes;
+  let previous = null;
+  try {
+    previous = await previousSnapshot(target);
+  } catch (error) {
+    notes.push(
+      `The previous scan could not be read, so this report has no trend: ${message(error)}`
+    );
+  }
+  const snapshot = snapshotOf({
+    score: target.result.score,
+    conclusion: target.result.conclusion,
+    findings: target.result.findings,
+    headSha: target.headSha,
+    at: target.now ?? /* @__PURE__ */ new Date()
+  });
+  const report = renderHealthReport({
+    snapshot,
+    findings: target.result.findings,
+    previous,
+    notes: target.notes,
+    ...target.runUrl === void 0 ? {} : { runUrl: target.runUrl }
+  });
+  await writeJobSummary(visibleReport(report.body), notes);
+  if (target.openIssue) {
+    try {
+      const outcome = await upsertIssue(target.client, {
+        owner: target.owner,
+        repo: target.repo,
+        label: ISSUE_LABEL,
+        title: report.title,
+        body: report.body,
+        needle: HEALTH_MARKER
+      });
+      if (outcome.number === null) {
+        notes.push(
+          "The health report issue could not be written \u2014 check that the job has `issues: write`."
+        );
+      } else {
+        core5.setOutput("health-issue", String(outcome.number));
+      }
+      if (outcome.closed.length > 0) {
+        notes.push(
+          `Closed ${outcome.closed.length} duplicate health report${outcome.closed.length === 1 ? "" : "s"} (#${outcome.closed.join(", #")}).`
+        );
+      }
+      core5.info(
+        `repo-doctor: ${outcome.created ? "opened" : "updated"} the health report (#${outcome.number ?? "?"})`
+      );
+    } catch (error) {
+      notes.push(
+        `The health report issue could not be written \u2014 grant \`issues: write\` to file it: ${message(error)}`
+      );
+    }
+  }
+  if (target.badge) await publishBadge(target, snapshot, notes);
+  return notes;
+}
+async function publishBadge(target, snapshot, notes) {
+  try {
+    if (!await isPublic(target)) {
+      notes.push("The badge is only published for public repositories; this one is private.");
+      return;
+    }
+    const outcome = await writeFileToBranch(target.client, {
+      owner: target.owner,
+      repo: target.repo,
+      branch: BADGE_BRANCH,
+      path: BADGE_PATH,
+      content: renderBadge(snapshot.score),
+      message: `chore: repo-doctor badge ${snapshot.score}/100`
+    });
+    const url = `https://raw.githubusercontent.com/${target.owner}/${target.repo}/${BADGE_BRANCH}/${BADGE_PATH}`;
+    core5.setOutput("badge", url);
+    core5.info(`repo-doctor: badge ${outcome.changed ? "updated" : "unchanged"} at ${url}`);
+  } catch (error) {
+    notes.push(
+      `The badge could not be published \u2014 grant \`contents: write\` to update it: ${message(error)}`
+    );
+  }
+}
+async function writeJobSummary(markdown, notes) {
+  if (process.env.GITHUB_STEP_SUMMARY === void 0) return;
+  try {
+    await core5.summary.addRaw(markdown).addEOL().write();
+  } catch (error) {
+    notes.push(`The job summary could not be written: ${message(error)}`);
+  }
+}
+function message(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// src/scan.ts
 async function loadScanConfig(workspace) {
   const read = async (path) => {
     try {
@@ -44762,8 +45264,8 @@ async function loadScanConfig(workspace) {
     }
   };
   const parsed = await loadConfig(read);
-  for (const warning5 of parsed.warnings) core5.warning(warning5);
-  core5.info(describeConfig(parsed.config));
+  for (const warning5 of parsed.warnings) core6.warning(warning5);
+  core6.info(describeConfig(parsed.config));
   const baseline = parseBaselineOrNull(await read(parsed.config.baseline));
   return { config: parsed.config, warnings: parsed.warnings, baseline };
 }
@@ -44771,8 +45273,8 @@ async function runScanPass(target) {
   const { workspace, config } = target;
   const scan3 = await scanFiles(workspace, { includeUntracked: false });
   const view = await fsView({ root: workspace, files: scan3, allowExec: false });
-  core5.info(`repo-doctor: scanning ${scan3.length} file(s) in ${workspace}`);
-  const pass = await runPass({
+  core6.info("repo-doctor: scanning " + scan3.length + " file(s) in " + workspace);
+  const result = await runPass({
     pass: target.pass,
     view: view.view,
     config,
@@ -44780,39 +45282,61 @@ async function runScanPass(target) {
     clients: target.clients,
     baseline: target.baseline
   });
+  const notes = [...target.configWarnings, ...view.notes];
+  const url = runUrl();
+  const health = await publishHealth({
+    client: target.client,
+    owner: target.owner,
+    repo: target.repo,
+    result,
+    notes,
+    headSha: target.headSha,
+    openIssue: config.passes.scheduled.openIssue,
+    badge: config.passes.scheduled.badge,
+    ...url === void 0 ? {} : { runUrl: url }
+  });
+  const allNotes = [...notes, ...health];
   await publishReport({
     client: target.client,
     owner: target.owner,
     repo: target.repo,
     pass: target.pass,
     headSha: target.headSha,
-    result: pass,
+    result,
     gate: failOnFor(config, target.pass),
-    notes: [...target.configWarnings, ...view.notes],
-    title: pass.fresh.length === 0 ? "repo-doctor found nothing" : `repo-doctor found ${pass.fresh.length} issue${pass.fresh.length === 1 ? "" : "s"} in the repository`
+    notes: allNotes,
+    title: result.fresh.length === 0 ? "repo-doctor found nothing" : "repo-doctor found " + result.fresh.length + " issue" + (result.fresh.length === 1 ? "" : "s") + " in the repository"
   });
+  return { result, notes: allNotes };
+}
+function runUrl() {
+  const server = process.env.GITHUB_SERVER_URL;
+  const repo = process.env.GITHUB_REPOSITORY;
+  const runId = process.env.GITHUB_RUN_ID;
+  if (!server || !repo || !runId) return void 0;
+  return server + "/" + repo + "/actions/runs/" + runId;
 }
 
 // src/index.ts
 async function main() {
-  const token = core6.getInput("github-token", { required: true });
+  const token = core7.getInput("github-token", { required: true });
   const target = readRepo();
   const client = createOctokitClient(createOctokitClientFrom(token));
   const requested = readPassInput();
   const eventName = process.env.GITHUB_EVENT_NAME ?? "";
   const decision = decideEvent(eventName, readEventPayload(), requested);
   if (decision.kind === "skip") return publishSkip(decision.reason);
-  core6.info(`repo-doctor: ${eventName} event, running the ${decision.kind} pass`);
+  core7.info(`repo-doctor: ${eventName} event, running the ${decision.kind} pass`);
   const clients = createClients();
   if (decision.kind === "pr") {
-    const { config, warnings: warnings2, pull } = await loadPrConfig(client, target.owner, target.repo, decision.number);
+    const { config: config2, warnings: warnings2, pull } = await loadPrConfig(client, target.owner, target.repo, decision.number);
     await runPrPass({
       client,
       owner: target.owner,
       repo: target.repo,
       number: decision.number,
       pull,
-      config: applyInputs(config, warnings2),
+      config: applyInputs(config2, warnings2),
       configWarnings: warnings2,
       clients
     });
@@ -44841,6 +45365,7 @@ async function main() {
   if (!headSha) throw new Error("GITHUB_SHA is not set; a check run must be attached to a commit");
   const loaded = await loadScanConfig(target.workspace);
   const warnings = [];
+  const config = applyInputs(loaded.config, warnings);
   await runScanPass({
     client,
     owner: target.owner,
@@ -44848,12 +45373,12 @@ async function main() {
     workspace: target.workspace,
     pass: decision.pass,
     headSha,
-    config: applyInputs(loaded.config, warnings),
+    config,
     configWarnings: [...loaded.warnings, ...warnings],
     clients,
     baseline: loaded.baseline
   });
 }
 main().catch((error) => {
-  core6.setFailed(error instanceof Error ? error.message : String(error));
+  core7.setFailed(error instanceof Error ? error.message : String(error));
 });

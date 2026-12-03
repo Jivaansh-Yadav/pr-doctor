@@ -85,7 +85,10 @@ export interface CommitSettings extends PassSettings {
 export interface ScheduledSettings extends PassSettings {
   cron: string;
   history: boolean;
+  /** Keep one "Repo Health Report" issue up to date. */
   openIssue: boolean;
+  /** Publish `repo-doctor-badge.json` on the `repo-doctor-data` branch for shields.io. */
+  badge: boolean;
 }
 
 export interface VerifySettings {

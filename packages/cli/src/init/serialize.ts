@@ -80,6 +80,7 @@ export function configToYaml(config: Config): string {
     `    cron: ${value(config.passes.scheduled.cron)}`,
     `    history: ${config.passes.scheduled.history}`,
     `    openIssue: ${config.passes.scheduled.openIssue}`,
+    `    badge: ${config.passes.scheduled.badge}`,
   ];
 
   const rules = Object.entries(config.rules);

@@ -49,6 +49,7 @@ import {
   getCompare,
   getFileAtRef,
   getRefSha,
+  ISSUE_LABEL,
   listIssuesByLabel,
   publishCheck,
   startCheck,
@@ -61,7 +62,6 @@ import { recordReview } from "./metrics.js";
 import type { ReviewDeps } from "./review.js";
 import type { Conclusion } from "./store.js";
 
-const ISSUE_LABEL = "repo-doctor";
 /** A push that touches more critical findings than this gets one issue, not one comment each. */
 const MAX_COMMIT_COMMENTS = 10;
 

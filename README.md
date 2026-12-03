@@ -70,9 +70,25 @@ jobs:
 | `sarif-file`   | `pr-doctor.sarif`           | Write SARIF 2.1.0 for code scanning; empty disables it.                                                                                                                         |
 
 Outputs: `score` (0–100), `conclusion` (`success` / `neutral` / `failure`), `findings` (count),
-`pass` (which pass ran) and `sarif` (the file's path). Feed the SARIF to `github/codeql-action/upload-sarif` to see the same
+`pass` (which pass ran) and `sarif` (the file's path); a scheduled run adds `health-issue` and
+`badge`. Feed the SARIF to `github/codeql-action/upload-sarif` to see the same
 findings in the Security tab; [GitHub Action](docs/GitHub-Action.md#code-scanning-optional) has the
 workflow.
+
+Add a `schedule:` trigger and the same workflow keeps a weekly **Repo health** issue — score, severity
+and category breakdown, the ten worst findings, and how many are new or fixed since the last scan —
+plus a job summary and a shields.io **badge** on the `repo-doctor-data` branch. It needs
+`issues: write` and `contents: write`; without them the scan still runs and says which grant is
+missing. [GitHub Action](docs/GitHub-Action.md#the-scheduled-pass-report-badge-and-trend) has the
+four-line badge snippet for a README.
+
+```yaml
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1" # the health report and the badge
+```
 
 Pull requests opened from a fork receive a read-only `GITHUB_TOKEN`, so the check run and the review
 comment cannot be posted. Use the App, or a GitHub App installation token, for those.

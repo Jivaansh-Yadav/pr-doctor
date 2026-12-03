@@ -50,12 +50,53 @@ Set `pass` to force one — useful for a second opinion on a merged commit, or t
 a pull request. An explicit `pass` that the event cannot satisfy (for example `pass: pr` on a push)
 is skipped rather than failed.
 
+## The scheduled pass: report, badge and trend
+
+A scan has no pull request to comment on, so it writes where a maintainer looks once a week.
+
+**One issue, updated forever.** The scan creates `Repo health: 87/100 (▲ +3)` labeled `repo-doctor`
+and rewrites it on every run: score, severity and category breakdown, the ten worst findings, how
+many are new since the last scan and how many are gone. The identity of that issue is a hidden
+marker in its body, not its title — the title carries the score, and the score moves. A duplicate
+that a crashed run or a reopened copy left behind is closed, so the repository keeps one report.
+
+**The trend has no database.** The previous score and finding ids live inside the same hidden
+marker, so the next run reads its own history out of the issue it is about to update. Nothing to
+host, nothing to migrate, and the history survives a fork. It also means a hand-edited issue loses
+its trend — the report says `no prior scan` and starts again from the current score.
+
+**The badge.** `repo-doctor-badge.json` in shields.io's endpoint format is committed to the orphan
+branch `repo-doctor-data`, one commit per score change and none when the score is stable. Add this
+to a README:
+
+```markdown
+![repo-doctor](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPO/repo-doctor-data/repo-doctor-badge.json)
+```
+
+The branch is public the moment the repository is, so the badge is only published for public
+repositories. It needs `contents: write`; set `passes.scheduled.badge: false` to stop writing it
+altogether. The issue needs `issues: write` and `passes.scheduled.openIssue: false` turns it off.
+
+**The job summary.** The same report, minus the hidden marker, is written to the run's summary page,
+so `workflow_dispatch` answers "how healthy is this repository?" without opening an issue.
+
+None of this can fail the job. A missing permission becomes a note in the check summary — the scan
+still reports what it found.
+
+```yaml
+permissions:
+  contents: write # badge on repo-doctor-data
+  issues: write # the health report
+  checks: write
+  security-events: write # SARIF upload
+```
+
 ## Inputs
 
 | Input          | Default                     | Meaning                                                                                                                             |
 | -------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `pass`         | `auto`                      | `auto` maps the event (see above). Force `commit`, `pr`, `scheduled` or `manual`.                                                   |
-| `github-token` | `${{ github.token }}`       | Needs `contents: read`, `pull-requests: write`, `checks: write`.                                                                    |
+| `github-token` | `${{ github.token }}`       | Needs `contents: read`, `pull-requests: write`, `checks: write`; `issues: write` and `contents: write` for the scheduled pass.      |
 | `fail-on`      | from `.repo-doctor.yml`     | `critical`, `high` or `never`. Overrides the config file.                                                                           |
 | `ai-review`    | `true`                      | Run the model pass. Ignored when `llm-api-key` is empty.                                                                            |
 | `llm-api-key`  | empty                       | Any OpenAI-compatible chat completions endpoint.                                                                                    |
@@ -70,13 +111,15 @@ workflow gets a warning annotation and the check summary says which value was us
 
 ## Outputs
 
-| Output       | Example           | Use                                                      |
-| ------------ | ----------------- | -------------------------------------------------------- |
-| `score`      | `75`              | Gate a later step, or publish it as a badge.             |
-| `conclusion` | `failure`         | `success` / `neutral` / `failure`, same as the check.    |
-| `findings`   | `1`               | Count of findings.                                       |
-| `pass`       | `commit`          | Which pass ran: `commit`, `pr`, `scheduled` or `manual`. |
-| `sarif`      | `pr-doctor.sarif` | Absolute path of the SARIF file, empty when disabled.    |
+| Output         | Example                                 | Use                                                      |
+| -------------- | --------------------------------------- | -------------------------------------------------------- |
+| `score`        | `75`                                    | Gate a later step, or publish it as a badge.             |
+| `conclusion`   | `failure`                               | `success` / `neutral` / `failure`, same as the check.    |
+| `findings`     | `1`                                     | Count of findings.                                       |
+| `pass`         | `commit`                                | Which pass ran: `commit`, `pr`, `scheduled` or `manual`. |
+| `sarif`        | `pr-doctor.sarif`                       | Absolute path of the SARIF file, empty when disabled.    |
+| `health-issue` | `12`                                    | Number of the health report issue. Scheduled pass only.  |
+| `badge`        | `https://raw.githubusercontent.com/...` | Raw URL of the badge JSON. Scheduled pass only.          |
 
 ```yaml
 - id: doctor

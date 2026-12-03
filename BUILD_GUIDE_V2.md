@@ -12,7 +12,7 @@ Continuation of `BUILD_GUIDE.md` (M0-M15 are done). Rules of engagement are in `
 - [x] M17 Rule framework, RepoView, registry (migrate existing analyzers to rules)
 - [x] M18 Pass system, profiles, baseline, inline ignores
 - [x] M19 Commit pass (push webhook)
-- [ ] M20 Scheduled / full-scan pass
+- [x] M20 Scheduled / full-scan pass
 - [x] M21 CLI, agent output format, hooks, `init`
 - [x] M22 Rule pack: agent safety (AGT)
 - [x] M23 Rule pack: test integrity and verify (TST, VER)
@@ -280,6 +280,9 @@ Presets:
 
 **Tests:** FsView on a fixture repo, binary and size skipping, issue create-then-update (no duplicates), SARIF schema validity (`zod` or JSON schema), baseline interplay, OIDC verification (valid, wrong repo, wrong audience, expired).
 **Acceptance:** a scheduled run on a fixture repo produces one issue, a valid SARIF file, and a badge JSON.
+
+**Done:** items 1, 2, 3 and 6. `FsView` already existed from M21 (`git ls-files`, binary and size caps, `.gitignore`, `exec` behind `allowExec`). New: `packages/core/src/health.ts` (report, hidden snapshot marker, badge JSON), `packages/github/src/issues.ts` (`upsertIssue`, duplicates closed), `packages/github/src/data-branch.ts` (orphan branch via blob/tree/commit/ref, no commit when the blob is unchanged), `packages/action/src/health.ts` (issue + badge + job summary, every failure a note), wired into `scan.ts` before the check run so the notes reach it. Config gained `passes.scheduled.badge`.
+**Deferred:** items 4 and 5 — the Worker cron dispatch and the OIDC ingest. Both are marked optional above and both need infrastructure the MVP does not otherwise use (an `Actions: write` installation token, a JWKS verifier, a metadata table); the Action's own `schedule:` trigger already runs the scan without either. `history` stays `false` until there are history rules to read it.
 
 ---
 

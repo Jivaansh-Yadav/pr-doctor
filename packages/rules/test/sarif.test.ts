@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { toSarif } from "@repo-doctor/core";
 import { contextWith, fileWithLines, runSelected } from "./utils.js";
 
@@ -22,5 +23,50 @@ describe("SARIF output", () => {
     expect(log.runs[0]!.results[0]!.properties.legacyId).toBe("secrets/aws-access-key");
     expect(log.runs[0]!.results[0]!.properties.category).toBe("secrets");
     expect(log.runs[0]!.results[0]!.properties.confidence).toBe("high");
+  });
+});
+
+describe("SARIF schema", () => {
+  it("produces a 2.1.0 document code scanning accepts", async () => {
+    const ctx = contextWith([fileWithLines("src/app.ts", ["eval(userInput)"])]);
+    const { findings } = await runSelected(["SEC-011"], ctx);
+    if (findings.length === 0) return;
+
+    const document = z
+      .object({
+        $schema: z.string().url(),
+        version: z.literal("2.1.0"),
+        runs: z
+          .array(
+            z.object({
+              tool: z.object({
+                driver: z.object({
+                  name: z.string(),
+                  informationUri: z.string().url(),
+                  rules: z.array(z.object({ id: z.string(), name: z.string().optional() })),
+                }),
+              }),
+              results: z.array(
+                z.object({
+                  ruleId: z.string(),
+                  level: z.enum(["error", "warning", "note", "none"]),
+                  message: z.object({ text: z.string().min(1) }),
+                  locations: z.array(
+                    z.object({
+                      physicalLocation: z.object({
+                        artifactLocation: z.object({ uri: z.string().min(1) }),
+                        region: z.object({ startLine: z.number().int().positive() }),
+                      }),
+                    }),
+                  ),
+                }),
+              ),
+            }),
+          )
+          .min(1),
+      })
+      .parse(toSarif(findings));
+
+    expect(document.runs[0]?.results.length).toBe(findings.length);
   });
 });

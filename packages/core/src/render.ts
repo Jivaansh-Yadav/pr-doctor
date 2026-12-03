@@ -23,7 +23,7 @@ const SEVERITY_LABEL: Record<Severity, string> = {
   info: "Info",
 };
 
-function truncate(text: string, max: number): string {
+export function truncate(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }
 
@@ -31,7 +31,7 @@ function truncate(text: string, max: number): string {
  * One line of text from a pull request or a model: newlines and control characters are collapsed so
  * a filename or an AI-written title cannot break the layout of the summary it lands in.
  */
-function inline(text: string, max = 200): string {
+export function inline(text: string, max = 200): string {
   let cleaned = "";
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;
@@ -45,7 +45,7 @@ function inline(text: string, max = 200): string {
  * the fence is always longer than the longest run inside it, and it is padded when the value starts
  * or ends with one (a CommonMark requirement for those code spans).
  */
-function code(text: string, max = 200): string {
+export function code(text: string, max = 200): string {
   const value = inline(text, max);
   let longest = 0;
   for (const run of value.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
