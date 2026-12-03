@@ -37,6 +37,10 @@ const review: StoredReview = {
   repo: "api",
   pullNumber: 12,
   headSha: "abc123def456",
+  pass: "pr",
+  ref: "refs/pull/12/head",
+  commitSha: "abc123def456",
+  agentAuthored: false,
   score: 87,
   conclusion: "neutral",
   counts: { critical: 0, high: 1, medium: 2, low: 0, info: 0 },
@@ -47,7 +51,7 @@ const review: StoredReview = {
 };
 
 describe("supabase store", () => {
-  it("upserts a review on (repository, pull, sha)", async () => {
+  it("upserts a review on (repository, pass, sha)", async () => {
     const { calls, fetchImpl } = fakeFetch(() => ({ status: 201 }));
     const store = createSupabaseStore({ url: "https://db.example", key: "service-key", fetchImpl });
 
@@ -55,7 +59,7 @@ describe("supabase store", () => {
     await store.saveReview(review);
 
     expect(calls).toHaveLength(2);
-    expect(calls[0]?.url).toBe("https://db.example/rest/v1/reviews?on_conflict=repository_id,pull_number,head_sha");
+    expect(calls[0]?.url).toBe("https://db.example/rest/v1/reviews?on_conflict=repository_id,pass,commit_sha,pull_number");
     expect(calls[0]?.method).toBe("POST");
     expect(calls[0]?.headers.prefer).toContain("resolution=merge-duplicates");
     expect(calls[0]?.headers.authorization).toBe("Bearer service-key");

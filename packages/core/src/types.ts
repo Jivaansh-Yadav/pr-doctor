@@ -66,6 +66,16 @@ export interface PassSettings {
   minConfidence: Confidence;
 }
 
+/** The commit pass has reporting options the pull request pass does not: it has no thread to reply in. */
+export interface CommitSettings extends PassSettings {
+  /** Also publish a check run on every analyzed commit, not only on the head of the push. */
+  perCommitChecks: boolean;
+  /** Comment on the commit that introduced a critical finding on the default branch. */
+  criticalCommitComment: boolean;
+  /** Open or update one issue for critical findings on the default branch. */
+  criticalIssue: boolean;
+}
+
 export interface ScheduledSettings extends PassSettings {
   cron: string;
   history: boolean;
@@ -86,7 +96,7 @@ export interface AgentSettings {
 export interface Config {
   version: 2;
   preset: Preset;
-  passes: { commit: PassSettings; pr: PassSettings; scheduled: ScheduledSettings };
+  passes: { commit: CommitSettings; pr: PassSettings; scheduled: ScheduledSettings };
   /** Rule id (`SEC-001`) or glob (`SEC-*`) mapped to `off` or an override. */
   rules: Record<string, RuleOverride | "off">;
   verify: VerifySettings;

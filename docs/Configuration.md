@@ -18,6 +18,9 @@ passes:
     categories: [secrets, agent-safety, test-integrity, verify]
     failOn: critical
     minConfidence: high
+    perCommitChecks: false
+    criticalCommitComment: true
+    criticalIssue: true
   pr:
     categories: all
     failOn: critical
@@ -86,6 +89,20 @@ refuses to block.
 `minConfidence` is the floor for the whole pass: `high` keeps only findings the engine is sure about,
 `low` shows everything a rule can produce. The default is `high` for commits (fewer interruptions) and
 `medium` for pull requests.
+
+### Reporting options on the commit pass
+
+A commit pass has no conversation to reply in, so where its result goes is configuration:
+
+| Key                     | Default | Effect                                                                                     |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `perCommitChecks`       | `false` | Also publish a `repo-doctor / commit` check on every analyzed commit, not only on the head. |
+| `criticalCommitComment` | `true`  | On the default branch, comment on the commit that introduced a critical finding.           |
+| `criticalIssue`         | `true`  | Maintain one issue labelled `repo-doctor` listing critical findings on the default branch.  |
+
+The issue needs the App's optional `Issues: write` permission; without it the pass logs a note and
+everything else still publishes. A push is deduped on `(repository, pass, commit)`, so a retry never
+publishes twice; these settings apply to the next push, not retroactively to a commit already scored.
 
 ## Presets
 

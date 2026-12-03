@@ -13,6 +13,7 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type {
   Category,
+  CommitSettings,
   Config,
   FailOn,
   Pass,
@@ -42,6 +43,12 @@ const passSchema = z.object({
   minConfidence: z.enum(CONFIDENCE).optional(),
 });
 
+const commitPassSchema = passSchema.extend({
+  perCommitChecks: z.boolean().optional(),
+  criticalCommitComment: z.boolean().optional(),
+  criticalIssue: z.boolean().optional(),
+});
+
 const ruleOverrideSchema = z.union([
   z.literal("off"),
   z.object({
@@ -55,7 +62,7 @@ const configSchema = z.object({
   preset: z.enum(["vibecoder", "strict", "minimal"]).optional(),
   passes: z
     .object({
-      commit: passSchema.optional(),
+      commit: commitPassSchema.optional(),
       pr: passSchema.optional(),
       scheduled: passSchema
         .extend({
@@ -103,6 +110,9 @@ export function defaultConfig(): Config {
         categories: ["secrets", "agent-safety", "test-integrity", "verify"],
         failOn: "critical",
         minConfidence: "high",
+        perCommitChecks: false,
+        criticalCommitComment: true,
+        criticalIssue: true,
       },
       pr: { categories: "all", failOn: "critical", minConfidence: "medium" },
       scheduled: {
@@ -256,6 +266,14 @@ export function parseConfigObject(input: unknown): ParsedConfig {
     }
     if (section.categories !== undefined) config.passes[pass].categories = section.categories;
     if (section.minConfidence !== undefined) config.passes[pass].minConfidence = section.minConfidence;
+  }
+
+  const commit = value.passes?.commit;
+  if (commit) {
+    const settings: CommitSettings = config.passes.commit;
+    if (commit.perCommitChecks !== undefined) settings.perCommitChecks = commit.perCommitChecks;
+    if (commit.criticalCommitComment !== undefined) settings.criticalCommitComment = commit.criticalCommitComment;
+    if (commit.criticalIssue !== undefined) settings.criticalIssue = commit.criticalIssue;
   }
 
   const scheduled = value.passes?.scheduled;

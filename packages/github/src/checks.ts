@@ -41,7 +41,7 @@ function outputOf(args: PublishCheckArgs, annotations: Annotation[]) {
 /** Create an `in_progress` check immediately so the PR shows that work has started. */
 export async function startCheck(
   client: GhClient,
-  args: RepoRef & { headSha: string; name?: string },
+  args: RepoRef & { headSha: string; name?: string; output?: { title: string; summary: string } },
 ): Promise<number | null> {
   const response = await client.request<{ id?: number }>("POST /repos/{owner}/{repo}/check-runs", {
     owner: args.owner,
@@ -49,7 +49,7 @@ export async function startCheck(
     name: args.name ?? CHECK_NAME,
     head_sha: args.headSha,
     status: "in_progress",
-    output: {
+    output: args.output ?? {
       title: "Reviewing this pull request",
       summary: "repo-doctor is analyzing the added lines. This usually takes a few seconds.",
     },

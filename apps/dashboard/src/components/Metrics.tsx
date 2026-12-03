@@ -33,8 +33,8 @@ export function RecentList({ items }: { items: RecentReview[] }) {
   return (
     <ul className="recent">
       {items.map((item) => (
-        <li key={`${item.pullNumber}-${item.createdAt}`}>
-          <span className="recent-pr">#{item.pullNumber}</span>
+        <li key={`${item.pullNumber ?? "commit"}-${item.createdAt}`}>
+          <span className="recent-pr">{item.pullNumber === null ? "commit" : `#${item.pullNumber}`}</span>
           <span className={`chip chip--${item.conclusion}`}>{VERDICT[item.conclusion]}</span>
           <span className="recent-findings">
             {item.findings === 0 ? "clean" : `${item.findings} finding${item.findings === 1 ? "" : "s"}`}

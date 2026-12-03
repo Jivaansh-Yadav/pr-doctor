@@ -32706,6 +32706,11 @@ var passSchema = external_exports.object({
   failOn: external_exports.enum(FAIL_ON).optional(),
   minConfidence: external_exports.enum(CONFIDENCE).optional()
 });
+var commitPassSchema = passSchema.extend({
+  perCommitChecks: external_exports.boolean().optional(),
+  criticalCommitComment: external_exports.boolean().optional(),
+  criticalIssue: external_exports.boolean().optional()
+});
 var ruleOverrideSchema = external_exports.union([
   external_exports.literal("off"),
   external_exports.object({
@@ -32717,7 +32722,7 @@ var configSchema = external_exports.object({
   version: external_exports.literal(2).optional(),
   preset: external_exports.enum(["vibecoder", "strict", "minimal"]).optional(),
   passes: external_exports.object({
-    commit: passSchema.optional(),
+    commit: commitPassSchema.optional(),
     pr: passSchema.optional(),
     scheduled: passSchema.extend({
       cron: external_exports.string().min(1).optional(),
@@ -32750,7 +32755,10 @@ function defaultConfig() {
       commit: {
         categories: ["secrets", "agent-safety", "test-integrity", "verify"],
         failOn: "critical",
-        minConfidence: "high"
+        minConfidence: "high",
+        perCommitChecks: false,
+        criticalCommitComment: true,
+        criticalIssue: true
       },
       pr: { categories: "all", failOn: "critical", minConfidence: "medium" },
       scheduled: {
@@ -32879,6 +32887,13 @@ function parseConfigObject(input) {
     }
     if (section.categories !== void 0) config.passes[pass].categories = section.categories;
     if (section.minConfidence !== void 0) config.passes[pass].minConfidence = section.minConfidence;
+  }
+  const commit = value.passes?.commit;
+  if (commit) {
+    const settings = config.passes.commit;
+    if (commit.perCommitChecks !== void 0) settings.perCommitChecks = commit.perCommitChecks;
+    if (commit.criticalCommitComment !== void 0) settings.criticalCommitComment = commit.criticalCommitComment;
+    if (commit.criticalIssue !== void 0) settings.criticalIssue = commit.criticalIssue;
   }
   const scheduled = value.passes?.scheduled;
   if (scheduled) {
@@ -34128,14 +34143,15 @@ function fixReplacement(finding2) {
 function blankLine(lines) {
   if (lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
 }
-function findingsSection(findings, max) {
+function findingsSection(findings, max, showCommits) {
   if (findings.length === 0) return [];
   const shown = findings.slice(0, max);
   const lines = ["### Findings", ""];
   shown.forEach((finding2, index) => {
+    const commit = showCommits && finding2.introducedIn !== void 0 ? ` \xB7 commit ${code(finding2.introducedIn.slice(0, 7), 12)}` : "";
     lines.push(
       `${index + 1}. **${SEVERITY_LABEL[finding2.severity]}** \u2014 ${inline(finding2.title, 240)}`,
-      `   ${code(`${finding2.file}:${finding2.line}`, 300)} \xB7 ${code(finding2.ruleId, 80)} \xB7 id ${code(finding2.id, 64)}`
+      `   ${code(`${finding2.file}:${finding2.line}`, 300)} \xB7 ${code(finding2.ruleId, 80)} \xB7 id ${code(finding2.id, 64)}${commit}`
     );
   });
   if (findings.length > shown.length) {
@@ -34162,7 +34178,7 @@ function renderSummary(input) {
     lines.push(`| ${SEVERITY_LABEL[severity]} | ${counts[severity]} |`);
   }
   lines.push("");
-  lines.push(...findingsSection(findings, maxFindings));
+  lines.push(...findingsSection(findings, maxFindings, input.showCommits === true));
   const notes = [.../* @__PURE__ */ new Set([...input.notes, ...input.stats?.notes ?? []])];
   if (notes.length > 0) {
     blankLine(lines);
@@ -42054,6 +42070,26 @@ async function getPullRequest(client, ref) {
     author: parsed.data.user?.login ?? null
   };
 }
+
+// ../github/src/commits.ts
+var fileSchema = external_exports.object({
+  filename: external_exports.string(),
+  status: external_exports.string().optional(),
+  patch: external_exports.string().optional(),
+  additions: external_exports.number().optional(),
+  deletions: external_exports.number().optional()
+}).passthrough();
+var commitSchema = external_exports.object({
+  sha: external_exports.string(),
+  commit: external_exports.object({
+    message: external_exports.string().optional(),
+    author: external_exports.object({ name: external_exports.string().optional(), email: external_exports.string().optional(), date: external_exports.string().optional() }).passthrough().nullish(),
+    committer: external_exports.object({ name: external_exports.string().optional(), email: external_exports.string().optional(), date: external_exports.string().optional() }).passthrough().nullish()
+  }).passthrough().optional(),
+  author: external_exports.object({ login: external_exports.string() }).passthrough().nullish(),
+  committer: external_exports.object({ login: external_exports.string() }).passthrough().nullish(),
+  parents: external_exports.array(external_exports.object({ sha: external_exports.string() }).passthrough()).optional()
+}).passthrough();
 
 // ../github/src/checks.ts
 var CHECK_NAMES = {

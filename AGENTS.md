@@ -39,11 +39,13 @@ History: M0-M15 (see `BUILD_GUIDE.md`) delivered the PR-only version (secrets, S
 packages/core/       types, Rule and RepoView interfaces, config, the rule runner (`run.ts`), one pass end to end (`engine.ts`: selection, baseline, inline ignores, score, conclusion), renderers, fingerprints. Pure; no fs, no child_process.
 packages/rules/      the registry, and rule packs, one folder per category (sec, agt, tst, ver, web, nxt, wrk, sba, and, py, dep, cic, doc, bug, llm, env, hyg). Pure.
 packages/node/       Node-only: FsView, command runner (verify), external tool adapters (SARIF/JSON), git helpers.
-packages/github/     Octokit wrappers, DiffView (built from GitHub API data), checks, reviews, issues, permissions.
+packages/github/     Octokit wrappers, DiffView (built from GitHub API data), checks, reviews,
+                     commits and compares, issues, permissions.
 packages/action/     GitHub Action (pass: auto | commit | pr | scheduled | manual)
 packages/cli/        `repo-doctor` CLI: check, scan, fix, baseline, init, explain, rules
 packages/mcp/        MCP server exposing check / explain / fix to coding agents
-apps/worker/         Hono webhook receiver, queue consumer, cron, public API
+apps/worker/         Hono webhook receiver, queue consumer, cron, public API,
+                     pull request pass (review.ts) and commit pass (commit-pass.ts)
 apps/dashboard/      React dashboard
 bench/               rule fixtures runner, agent-mistake corpus, noise test
 supabase/migrations/

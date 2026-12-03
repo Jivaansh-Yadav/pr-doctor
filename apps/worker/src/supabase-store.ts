@@ -17,8 +17,13 @@ interface ReviewRow {
   installation_id: number;
   owner: string;
   repo: string;
-  pull_number: number;
+  pull_number: number | null;
   head_sha: string;
+  /** Added by migration 0003. Absent on rows written before it, which were all pull request passes. */
+  pass?: string | null;
+  ref?: string | null;
+  commit_sha?: string | null;
+  agent_authored?: boolean | null;
   score: number;
   conclusion: string;
   counts: Record<string, number> | null;
@@ -69,8 +74,14 @@ function toReview(row: ReviewRow): StoredReview {
     installationId: row.installation_id,
     owner: row.owner,
     repo: row.repo,
-    pullNumber: row.pull_number,
+    pullNumber: row.pull_number === null || row.pull_number === 0 ? null : row.pull_number,
     headSha: row.head_sha,
+    pass: row.pass === "commit" || row.pass === "scheduled" || row.pass === "manual" || row.pass === "local"
+      ? row.pass
+      : "pr",
+    ref: row.ref ?? (row.pull_number === null ? "" : `refs/pull/${row.pull_number}/head`),
+    commitSha: row.commit_sha ?? row.head_sha,
+    agentAuthored: row.agent_authored === true,
     score: row.score,
     conclusion: row.conclusion === "failure" || row.conclusion === "success" ? row.conclusion : "neutral",
     counts: countsOf(row),
@@ -118,7 +129,7 @@ export function createSupabaseStore(config: SupabaseConfig): Store {
 
   return {
     async saveReview(review) {
-      await request("reviews?on_conflict=repository_id,pull_number,head_sha", {
+      await request("reviews?on_conflict=repository_id,pass,commit_sha,pull_number", {
         method: "POST",
         headers: { prefer: "resolution=merge-duplicates,return=minimal" },
         body: JSON.stringify({
@@ -126,8 +137,13 @@ export function createSupabaseStore(config: SupabaseConfig): Store {
           installation_id: review.installationId,
           owner: review.owner,
           repo: review.repo,
-          pull_number: review.pullNumber,
+          // 0 rather than null: the column is `not null` and the unique key names it directly.
+          pull_number: review.pullNumber ?? 0,
           head_sha: review.headSha,
+          pass: review.pass,
+          ref: review.ref,
+          commit_sha: review.commitSha,
+          agent_authored: review.agentAuthored,
           score: review.score,
           conclusion: review.conclusion,
           counts: review.counts,
@@ -135,6 +151,13 @@ export function createSupabaseStore(config: SupabaseConfig): Store {
           created_at: review.createdAt,
         }),
       });
+    },
+
+    async findReview(repositoryId, pass, commitSha) {
+      const rows = await request<ReviewRow[]>(
+        `reviews?repository_id=eq.${repositoryId}&pass=eq.${pass}&commit_sha=eq.${encodeURIComponent(commitSha)}&select=*&limit=1`,
+      );
+      return rows[0] ? toReview(rows[0]) : null;
     },
 
     async getLatestReview(repositoryId, pullNumber) {

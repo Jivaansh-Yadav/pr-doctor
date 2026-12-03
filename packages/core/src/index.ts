@@ -13,6 +13,8 @@ export * from "./run.js";
 export * from "./engine.js";
 export * from "./ignores.js";
 export * from "./baseline.js";
+export * from "./agent.js";
+export * from "./attribution.js";
 export * from "./view.js";
 export * from "./view-memory.js";
 export * from "./score.js";

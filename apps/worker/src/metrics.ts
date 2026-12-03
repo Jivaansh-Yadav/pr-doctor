@@ -10,7 +10,10 @@ export interface AnalyticsSink {
 export interface ReviewEvent {
   owner: string;
   repo: string;
-  pullNumber: number;
+  /** `null` for a commit pass. */
+  pullNumber: number | null;
+  /** Which pass produced the event; a commit pass and a PR pass on the same repo are different. */
+  pass?: "pr" | "commit";
   outcome: "completed" | "failed" | "aborted";
   conclusion: string;
   score: number;
@@ -23,8 +26,8 @@ export function recordReview(sink: AnalyticsSink | undefined, event: ReviewEvent
   try {
     sink.writeDataPoint({
       indexes: [event.repo],
-      blobs: [event.owner, event.repo, event.outcome, event.conclusion],
-      doubles: [event.pullNumber, event.score, event.findings, event.durationMs],
+      blobs: [event.owner, event.repo, event.outcome, event.conclusion, event.pass ?? "pr"],
+      doubles: [event.pullNumber ?? 0, event.score, event.findings, event.durationMs],
     });
   } catch {
     // Telemetry is best effort.

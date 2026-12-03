@@ -4,8 +4,9 @@ import { createLlmClient, createOsvClient } from "@repo-doctor/core";
 import { createOctokitClient, getInstallationOctokit, withRetry, type GhClient } from "@repo-doctor/github";
 import { handleCommand } from "./commands.js";
 import { readAppSetup, type Env } from "./env.js";
-import type { ReviewJob } from "./jobs.js";
+import type { QueueJob } from "./jobs.js";
 import { errorMessage, log } from "./log.js";
+import { reviewPush } from "./commit-pass.js";
 import { explainFinding, reviewPullRequest, type ReviewDeps } from "./review.js";
 import { createStore, type Store } from "./store.js";
 
@@ -31,7 +32,7 @@ export function buildDeps(env: Env, client: GhClient, store: Store): ReviewDeps 
   };
 }
 
-export async function handleQueue(batch: MessageBatch<ReviewJob>, env: Env): Promise<void> {
+export async function handleQueue(batch: MessageBatch<QueueJob>, env: Env): Promise<void> {
   const store = createStore(env);
 
   for (const message of batch.messages) {
@@ -41,7 +42,9 @@ export async function handleQueue(batch: MessageBatch<ReviewJob>, env: Env): Pro
       const client = withRetry(createOctokitClient(octokit));
       const deps = buildDeps(env, client, store);
 
-      if (job.command) {
+      if (job.kind === "push") {
+        await reviewPush(deps, job);
+      } else if (job.command) {
         await handleCommand(
           {
             client,
@@ -61,8 +64,9 @@ export async function handleQueue(batch: MessageBatch<ReviewJob>, env: Env): Pro
     } catch (error) {
       log("error", "queue job failed", {
         repo: `${job.owner}/${job.repo}`,
-        pr: job.pullNumber,
-        trigger: job.trigger,
+        pr: job.kind === "push" ? undefined : job.pullNumber,
+        ref: job.kind === "push" ? job.ref : undefined,
+        trigger: job.kind === "push" ? "push" : job.trigger,
         delivery: job.deliveryId,
         error: errorMessage(error),
         attempts: message.attempts,

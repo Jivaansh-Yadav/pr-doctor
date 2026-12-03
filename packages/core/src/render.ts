@@ -77,21 +77,27 @@ export interface SummaryInput {
   maxFindings?: number;
   /** False when rendering from the action, where the /repodoctor App commands are unavailable. */
   commands?: boolean;
+  /** Commit passes name the commit that introduced each finding; a PR pass has nothing to name. */
+  showCommits?: boolean;
 }
 
 function blankLine(lines: string[]): void {
   if (lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
 }
 
-function findingsSection(findings: readonly Finding[], max: number): string[] {
+function findingsSection(findings: readonly Finding[], max: number, showCommits: boolean): string[] {
   if (findings.length === 0) return [];
   const shown = findings.slice(0, max);
   const lines = ["### Findings", ""];
 
   shown.forEach((finding, index) => {
+    const commit =
+      showCommits && finding.introducedIn !== undefined
+        ? ` · commit ${code(finding.introducedIn.slice(0, 7), 12)}`
+        : "";
     lines.push(
       `${index + 1}. **${SEVERITY_LABEL[finding.severity]}** — ${inline(finding.title, 240)}`,
-      `   ${code(`${finding.file}:${finding.line}`, 300)} · ${code(finding.ruleId, 80)} · id ${code(finding.id, 64)}`,
+      `   ${code(`${finding.file}:${finding.line}`, 300)} · ${code(finding.ruleId, 80)} · id ${code(finding.id, 64)}${commit}`,
     );
   });
 
@@ -127,7 +133,7 @@ export function renderSummary(input: SummaryInput): string {
   }
   lines.push("");
 
-  lines.push(...findingsSection(findings, maxFindings));
+  lines.push(...findingsSection(findings, maxFindings, input.showCommits === true));
 
   const notes = [...new Set([...input.notes, ...(input.stats?.notes ?? [])])];
   if (notes.length > 0) {
@@ -264,6 +270,8 @@ export interface ReviewBodyInput {
   maxFindings?: number;
   /** False when rendering from the action, where the /repodoctor App commands are unavailable. */
   commands?: boolean;
+  /** Commit passes name the commit that introduced each finding; a PR pass has nothing to name. */
+  showCommits?: boolean;
 }
 
 /**
@@ -316,4 +324,66 @@ export function renderReviewBody(input: ReviewBodyInput): string {
       : "<sub>repo-doctor reviews added lines only. `/repodoctor rerun`, `/repodoctor explain <id>` and `/repodoctor ignore <id>` are available to maintainers.</sub>",
   );
   return lines.join("\n");
+}
+
+/**
+ * A comment on the commit that introduced a critical finding.
+ *
+ * It is posted on a commit, not on a pull request, so it has no `/repodoctor` commands: those are
+ * read from issue comments, and a commit comment is not one. It points at the config file instead.
+ */
+export function renderCommitComment(input: {
+  finding: Finding;
+  branch: string;
+  score: number;
+  introducedIn: string;
+}): string {
+  const { finding } = input;
+  return [
+    `## repo-doctor — ${SEVERITY_LABEL[finding.severity].toLowerCase()} finding on ${code(input.branch, 200)}`,
+    "",
+    `**${inline(finding.title, 240)}**`,
+    "",
+    `${code(`${finding.file}:${finding.line}`, 300)} · ${code(finding.ruleId, 80)} · id ${code(finding.id, 64)}`,
+    "",
+    inline(finding.why, 1_200),
+    "",
+    `**Fix:** ${inline(finding.fixHint, 600)}`,
+    "",
+    `Commit ${code(input.introducedIn.slice(0, 7), 12)} · score ${input.score}/100 for the push.`,
+    "",
+    "<sub>Only added lines are analyzed. To excuse this finding, put " +
+      `\`repo-doctor-ignore ${finding.ruleId}: <reason>\` on the line above it, or lower the gate in ` +
+      "`.repo-doctor.yml`.</sub>",
+  ].join("\n");
+}
+
+/** The repository-level issue for critical findings on the default branch. Deduped by fingerprint. */
+export function renderCriticalIssue(input: {
+  branch: string;
+  ref: string;
+  findings: readonly Finding[];
+}): string {
+  const rows = input.findings.map((finding) => {
+    const commit = finding.introducedIn === undefined ? "" : code(finding.introducedIn.slice(0, 7), 12);
+    return `| ${SEVERITY_LABEL[finding.severity]} | ${code(finding.ruleId, 80)} | ${code(
+      `${finding.file}:${finding.line}`,
+      300,
+    )} | ${commit} | ${inline(finding.title, 240)} | ${code(finding.id, 64)} |`;
+  });
+
+  return [
+    "<!-- repo-doctor:critical -->",
+    `## Critical findings on ${code(input.branch, 200)}`,
+    "",
+    "repo-doctor found critical issues on the default branch. Each one is listed with the commit that " +
+      "introduced it, so the fix can start from the line that needs it.",
+    "",
+    "| Severity | Rule | Location | Commit | Finding | Fingerprint |",
+    "| :-- | :-- | :-- | :-- | :-- | :-- |",
+    ...rows,
+    "",
+    "<sub>This issue is updated rather than duplicated: a fingerprint that is already listed here is " +
+      "never reported again. Closing it is respected until a new critical finding arrives.</sub>",
+  ].join("\n");
 }

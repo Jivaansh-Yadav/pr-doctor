@@ -114,6 +114,12 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
       return c.json({ ok: true, queued: "review" }, 202);
     }
 
+    if (decision.kind === "commit") {
+      await c.env.REVIEW_QUEUE.send(decision.job);
+      await c.env.DEDUPE.put(dedupeKey, "1", { expirationTtl: DELIVERY_TTL_SECONDS });
+      return c.json({ ok: true, queued: "commit" }, 202);
+    }
+
     // Commands and help replies are only for people who can already push to the repository.
     const { job } = decision;
     const actor = decision.kind === "command" ? decision.job.command?.actor : decision.actor;

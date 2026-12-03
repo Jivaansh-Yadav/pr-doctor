@@ -6,10 +6,10 @@ Continuation of `BUILD_GUIDE.md` (M0-M15 are done). Rules of engagement are in `
 > Read `AGENTS.md`, `BUILD_GUIDE_V2.md` and `RULES.md`. M0-M15 are complete. Find the first unchecked milestone in V2 and complete it following AGENTS.md section 10. Stop after each milestone and summarize what changed, what you tested, and anything added to `DECISIONS.md` or `BLOCKERS.md`.
 
 **Milestone checklist**
-- [ ] M16 Rename and config v2
-- [ ] M17 Rule framework, RepoView, registry (migrate existing analyzers to rules)
-- [ ] M18 Pass system, profiles, baseline, inline ignores
-- [ ] M19 Commit pass (push webhook)
+- [x] M16 Rename and config v2
+- [x] M17 Rule framework, RepoView, registry (migrate existing analyzers to rules)
+- [x] M18 Pass system, profiles, baseline, inline ignores
+- [x] M19 Commit pass (push webhook)
 - [ ] M20 Scheduled / full-scan pass
 - [ ] M21 CLI, agent output format, hooks, `init`
 - [ ] M22 Rule pack: agent safety (AGT)

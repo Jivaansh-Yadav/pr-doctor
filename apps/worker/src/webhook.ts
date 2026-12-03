@@ -4,7 +4,8 @@
  */
 
 import { z } from "zod";
-import type { ReviewJob, ReviewTrigger } from "./jobs.js";
+import type { PushJob, ReviewJob, ReviewTrigger } from "./jobs.js";
+import { decidePush } from "./push.js";
 import { HELP_TEXT, parseCommand } from "./commands.js";
 
 const repositorySchema = z
@@ -61,6 +62,7 @@ export type WebhookDecision =
   | { kind: "ping" }
   | { kind: "ignored"; reason: string }
   | { kind: "review"; job: ReviewJob }
+  | { kind: "commit"; job: PushJob }
   | { kind: "command"; job: ReviewJob }
   | { kind: "reply"; job: ReviewJob; actor: string; body: string }
   | { kind: "invalid"; reason: string };
@@ -89,6 +91,7 @@ function baseJob(
 export function decide(event: string, payload: unknown, deliveryId: string): WebhookDecision {
   if (event === "ping") return { kind: "ping" };
   if (event === "pull_request") return decidePullRequest(payload, deliveryId);
+  if (event === "push") return decidePush(payload, deliveryId);
   if (event === "issue_comment") return decideIssueComment(payload, deliveryId);
   return { kind: "ignored", reason: `event ${event || "(none)"} is not handled` };
 }
