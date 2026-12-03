@@ -1,8 +1,9 @@
 # repo-doctor
 
-Security review for pull request diffs. It reads the added lines of a pull request and reports
-leaked secrets, unsafe Supabase/SQL, vulnerable dependencies and risky code, as a check run, a
-review with inline comments, and a dashboard.
+Security review for the lines a change adds. It reads a pull request **and** every push, and reports
+leaked secrets, unsafe Supabase/SQL, vulnerable dependencies and risky code, as a check run, a review
+with inline comments (pull requests) or a commit comment and issue (critical findings on the default
+branch), and a dashboard.
 
 Everything is computed from **added lines only**. No source code is stored, and nothing from the
 pull request reaches a model before secrets have been redacted.
@@ -29,6 +30,7 @@ package.json:14                        high      DEP-001  axios@1.6.0 has 1 advi
 | Install | Hosted worker + webhook | One workflow file |
 | Needs | GitHub App credentials, a queue, optional database | Nothing but a token |
 | Slash commands | Yes | No |
+| Commit pass on push | Yes | Not yet (planned) |
 | Dashboard | Yes | No |
 | Retries and dedupe | Yes | Workflow-level |
 
@@ -251,7 +253,11 @@ cheapest way to prove a new rule works.
 
 - **Added lines only.** Deleted and untouched code is never inspected, so a secret that already
   exists in the repository is not reported again.
-- **300 files per pull request.** Beyond that the review is truncated and says so.
+- **300 files per pull request or compared range.** Beyond that the review is truncated and says so.
+- **20 commits per push are analyzed individually.** GitHub truncates the payload's commit list at
+  twenty, so the count of the rest comes from its reported `size`; they stay covered by the aggregate
+  diff and the summary says how many. Attribution is a lookup, so a finding on a huge push still names
+  the commit that added the line when that commit is inside the range that was read.
 - **AI review:** 12k characters per file, 60k total, 15 files (`maxFiles`), 30 s timeout, one retry
   on unparsable output. Any failure is a note, not an error.
 - **Check runs** hold at most 50 annotations per call; larger sets are chunked, and anything past
@@ -269,7 +275,8 @@ cheapest way to prove a new rule works.
 4. Secrets are redacted before anything is sent to a model.
 5. Pull request content is untrusted data: the prompt says so, and the model's output is verified
    against the real diff before it is published.
-6. Configuration comes from the base ref, never from the pull request head.
+6. Configuration comes from the base ref, never from the pull request head — and from `before` for a
+   push, never from the pushed commit.
 7. The App requests the smallest permission set that lets it publish a check and a review.
 8. Slash commands require write access on the repository.
 9. Both tables have RLS enabled with no policy for `anon` or `authenticated`; the dashboard reads

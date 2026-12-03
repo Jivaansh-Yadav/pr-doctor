@@ -5,11 +5,12 @@ import type { Conclusion, RepositoryRecord, StoredReview } from "./store.js";
 export interface TrendPoint {
   createdAt: string;
   score: number;
-  pullNumber: number;
+  /** `null` for a commit pass, which scored a commit rather than a pull request. */
+  pullNumber: number | null;
 }
 
 export interface RecentReview {
-  pullNumber: number;
+  pullNumber: number | null;
   score: number;
   conclusion: Conclusion;
   findings: number;
@@ -25,7 +26,7 @@ export interface RepositorySummary {
   repository: { owner: string; name: string; fullName: string };
   latest:
     | {
-        pullNumber: number;
+        pullNumber: number | null;
         headSha: string;
         score: number;
         conclusion: Conclusion;

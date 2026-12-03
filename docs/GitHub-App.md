@@ -19,11 +19,14 @@ GitHub → Settings → Developer settings → **New GitHub App** —
 | Repository permissions → Pull requests | **Read and write**                                              |
 | Repository permissions → Contents      | **Read only**                                                   |
 | Repository permissions → Metadata      | **Read only**                                                   |
+| Repository permissions → Issues        | **Read and write** — optional, for critical findings            |
 | Everything else                        | No access                                                       |
-| Subscribe to events                    | **Pull request**, **Issue comment**, **Ping**                   |
+| Subscribe to events                    | **Pull request**, **Push**, **Issue comment**, **Ping**         |
 
 That is the entire permission set. There is no write access to code, no access to Actions secrets, no
-organisation administration.
+organisation administration. `Issues: write` is the only escalation and it exists for one purpose:
+the repository issue that lists critical findings on the default branch. Leave it out and everything
+else still works — the issue is skipped and the check summary says why.
 
 Then generate a private key (`.pem`), note the App ID, and install the App on the repositories you
 want reviewed.
@@ -56,6 +59,12 @@ GitHub ──webhook──▶ POST /webhook
 | `pull_request.ready_for_review` | review (drafts were skipped)                               |
 | `pull_request.*` draft          | ignored until it is not a draft                            |
 | `pull_request.*` from a bot     | ignored — this is what stops a loop with other bots        |
+| `push` to a branch               | commit pass on the pushed range                            |
+| `push` that creates a branch     | commit pass, scored from the commits themselves            |
+| `push` that rewrites history     | commit pass, with a note that history was rewritten        |
+| `push` that deletes a branch     | ignored — nothing to analyze                               |
+| `push` of a tag                  | ignored — a tag repeats commits a branch pass already saw     |
+| `push` with no commits           | ignored                                                   |
 | `issue_comment.created` on a PR | command, if the first line starts with `/repodoctor`         |
 | `issue_comment` on an issue     | ignored                                                    |
 | `ping`                          | `200 { ok: true }` — the "test" button in the App settings |
@@ -72,6 +81,43 @@ Two jobs for the same commit would post two reviews. Three things prevent it:
 2. The review comment carries `<!-- pr-doctor -->`; if it exists, it is **edited**, never duplicated.
 3. The check run is created against the head SHA, so a rerun replaces the previous result for that
    commit.
+
+
+## What happens on a push
+
+```
+GitHub ──push webhook──▶ decide() ──commit job──▶ queue
+                                                    │ 1. config from `before` (or the default branch,
+                                                    │    for a new branch)
+                                                    │ 2. compare before...after  → one diff, one score
+                                                    │ 3. commit detail x N       → attribution
+                                                    │ 4. agent detection         → agents.profile
+                                                    │ 5. ref still at `after`?   → publish, or drop
+                                                    ▼
+                                     repo-doctor / commit check on the pushed commit
+                                     (+ critical: commit comment and one issue)
+```
+
+A push is scored once, as the whole change it introduced. Each finding is then attributed to the
+commit that added its line, so the check summary names a seven-character sha next to every finding.
+The last twenty commits are read individually; a larger push is analyzed as one aggregate diff and
+the note says how many commits were only covered that way.
+
+### Idempotency for pushes
+
+1. `X-GitHub-Delivery` in KV drops a redelivered webhook.
+2. The stored row for `(repository, pass, commit_sha)` drops a second job for the same commit — a
+   retry that arrives after the first job finished does no work at all.
+3. Before publishing, the ref is read again. If it no longer points at the analyzed sha, a newer push
+   has landed and the older result is dropped rather than overwriting the newer check.
+
+### Critical findings on the default branch
+
+A critical finding on the default branch is the case nobody is watching: there is no reviewer and no
+pull request. The commit pass therefore comments on the commit that introduced it, and maintains one
+issue labelled `repo-doctor` titled `Critical finding on <branch>`. The issue is matched by
+fingerprint, so the same finding is never listed twice and a closed issue is reopened only by a new
+fingerprint. Both are bounded: at most ten commit comments per push, one issue read and one write.
 
 ## Commands
 

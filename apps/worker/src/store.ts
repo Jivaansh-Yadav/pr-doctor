@@ -9,6 +9,9 @@ import { createSupabaseStore } from "./supabase-store.js";
 
 export type Conclusion = "success" | "failure" | "neutral";
 
+/** Which pass produced a stored result. The dashboard groups by it; the store dedupes on it. */
+export type StoredPass = "pr" | "commit" | "scheduled" | "manual" | "local";
+
 export interface StoredFinding {
   id: string;
   /** Permanent rule id (`SEC-001`). Column name kept for the D1 schema. */
@@ -24,8 +27,15 @@ export interface StoredReview {
   installationId: number;
   owner: string;
   repo: string;
-  pullNumber: number;
+  /** `null` for a pass that was not about a pull request, which is every commit pass. */
+  pullNumber: number | null;
   headSha: string;
+  pass: StoredPass;
+  /** The ref the pass scored (`refs/heads/main`, `refs/pull/12/head`). */
+  ref: string;
+  /** The commit whose diff was scored. Dedupe key together with the repository and the pass. */
+  commitSha: string;
+  agentAuthored: boolean;
   score: number;
   conclusion: Conclusion;
   counts: Record<Severity, number>;
@@ -47,6 +57,8 @@ export interface Store {
   saveReview(review: StoredReview): Promise<void>;
   getLatestReview(repositoryId: number, pullNumber?: number): Promise<StoredReview | null>;
   listReviews(repositoryId: number, limit: number): Promise<StoredReview[]>;
+  /** Dedupe for push deliveries: has this exact commit already been scored by this pass? */
+  findReview(repositoryId: number, pass: StoredPass, commitSha: string): Promise<StoredReview | null>;
   listIgnores(repositoryId: number): Promise<string[]>;
   addIgnore(repositoryId: number, findingId: string, actor: string): Promise<void>;
   findRepository(fullName: string): Promise<RepositoryRecord | null>;
@@ -60,7 +72,9 @@ export function memoryStore(): Store {
   const ignores = new Map<number, Set<string>>();
   const repositories = new Map<string, RepositoryRecord>();
 
-  const keyOf = (review: StoredReview) => `${review.repositoryId}:${review.pullNumber}:${review.headSha}`;
+  // A commit pass stores `pullNumber: null`; the key uses 0 for it, exactly like the database does.
+  const keyOf = (review: StoredReview) =>
+    `${review.repositoryId}:${review.pass}:${review.commitSha}:${review.pullNumber ?? 0}`;
 
   return {
     async saveReview(review) {
@@ -72,6 +86,10 @@ export function memoryStore(): Store {
         .filter((review) => pullNumber === undefined || review.pullNumber === pullNumber)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return matching[0] ?? null;
+    },
+    async findReview(repositoryId, pass, commitSha) {
+      const review = reviews.get(`${repositoryId}:${pass}:${commitSha}:0`);
+      return review ?? null;
     },
     async listReviews(repositoryId, limit) {
       return [...reviews.values()]

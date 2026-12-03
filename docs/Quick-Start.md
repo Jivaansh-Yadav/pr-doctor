@@ -102,7 +102,7 @@ Then, in the settings of the App you just created:
 | Webhook URL            | `https://<worker-host>/webhook`                                     |
 | Webhook secret         | the value you gave `GITHUB_WEBHOOK_SECRET`                          |
 | Events                 | _Pull request_, _Issue comment_, _Ping_                             |
-| Repository permissions | Contents: read, Pull requests: write, Checks: write, Metadata: read |
+| Repository permissions | Contents: read, Pull requests: write, Checks: write, Metadata: read (add Issues: write for critical-finding issues) |
 
 Install it on one repository, open a pull request, and the same three artefacts appear within
 seconds — this time from the queue, with delivery dedupe and retries.

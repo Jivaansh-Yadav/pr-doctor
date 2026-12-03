@@ -159,7 +159,8 @@ function Dashboard({ summary }: { summary: RepositorySummary }) {
             <h1 className="repo-name">{summary.repository.fullName}</h1>
             <p className="verdict">
               <span className={`dot dot--${latest.conclusion}`} />
-              {VERDICT_LABEL[latest.conclusion]} · PR #{latest.pullNumber} · {relativeTime(latest.createdAt)}
+              {VERDICT_LABEL[latest.conclusion]} · {latest.pullNumber === null ? "commit pass" : `PR #${latest.pullNumber}`} ·{" "}
+              {relativeTime(latest.createdAt)}
             </p>
             <ul className="counts">
               <li>

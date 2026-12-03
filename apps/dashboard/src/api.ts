@@ -9,11 +9,12 @@ export interface RepositoryRef {
 export interface TrendPoint {
   createdAt: string;
   score: number;
-  pullNumber: number;
+  /** `null` for a commit pass, which scored a commit rather than a pull request. */
+  pullNumber: number | null;
 }
 
 export interface RecentReview {
-  pullNumber: number;
+  pullNumber: number | null;
   score: number;
   conclusion: "success" | "failure" | "neutral";
   findings: number;

@@ -1,4 +1,4 @@
-import type { ReviewJob } from "./jobs.js";
+import type { QueueJob } from "./jobs.js";
 import type { AnalyticsSink } from "./metrics.js";
 
 export interface Env {
@@ -7,7 +7,7 @@ export interface Env {
   GITHUB_PRIVATE_KEY: string;
   GITHUB_WEBHOOK_SECRET: string;
   DEDUPE: KVNamespace;
-  REVIEW_QUEUE: Queue<ReviewJob>;
+  REVIEW_QUEUE: Queue<QueueJob>;
   ENVIRONMENT?: string;
   DASHBOARD_ORIGIN?: string;
   LLM_API_KEY?: string;

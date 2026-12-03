@@ -81,6 +81,8 @@ two clients.
 | One pass: baseline, ignores, score, gate  | `packages/core/src/engine.ts`                       |
 | Inline `repo-doctor-ignore` directives    | `packages/core/src/ignores.ts`                      |
 | `.repo-doctor/baseline.json`              | `packages/core/src/baseline.ts`                     |
+| Was this change written by an agent?      | `packages/core/src/agent.ts`                        |
+| Which commit introduced a finding         | `packages/core/src/attribution.ts`                  |
 | The change as a view                      | `packages/core/src/view.ts`, `packages/github/src/diff-view.ts` |
 | Tolerant SQL statement splitting         | `packages/core/src/sql.ts`                         |
 | Fingerprints / finding ids               | `packages/core/src/id.ts`                          |
@@ -89,7 +91,10 @@ two clients.
 | Score and conclusion                     | `packages/core/src/score.ts`                       |
 | Everything rendered for GitHub           | `packages/core/src/render.ts`                      |
 | Octokit, retries, pagination             | `packages/github/src/*`                            |
+| Compare, commit detail, commit comments  | `packages/github/src/commits.ts`                   |
 | Webhook decision table                   | `apps/worker/src/webhook.ts`                       |
+| Push payload → commit job                | `apps/worker/src/push.ts`                          |
+| Commit pass orchestration                | `apps/worker/src/commit-pass.ts`                   |
 | Command parsing and authorization        | `apps/worker/src/commands.ts`                      |
 | Review orchestration and error reporting | `apps/worker/src/review.ts`                        |
 | Dedupe, rate limit, routing              | `apps/worker/src/index.ts`                         |
@@ -112,7 +117,8 @@ command without argument, non-PR comment — is a unit test with no Worker runti
 
 Queue consumption is one job per message, batch 3, 3 retries, then the DLQ. The consumer builds its
 dependencies (installation Octokit, OSV client, optional LLM client, store) per message so a failure
-cannot poison the next.
+cannot poison the next. One queue carries two job shapes, told apart by `kind`: `review` (a pull
+request, or a command on one) and `push` (a commit pass).
 
 ## Storage
 
@@ -121,16 +127,53 @@ Optional, and metadata only:
 ```sql
 repositories(id, owner, name, full_name, installation_id, is_private, is_public, created_at, updated_at)
 reviews(id, repository_id, installation_id, owner, repo, pull_number, head_sha,
+        pass, ref, commit_sha, agent_authored,
         score, conclusion, counts, findings, created_at)
 ignores(repository_id, finding_id, actor, created_at)
 ```
 
-`reviews` has `unique (repository_id, pull_number, head_sha)`: a redelivered webhook or a rerun updates
-the same row instead of adding a second one.
+`reviews` has `unique (repository_id, pass, commit_sha, pull_number)`. A commit pass writes
+`pull_number = 0`, so a redelivered push is deduped on `(repository, pass, sha)` — exactly invariant
+2 — while two pull requests that happen to share a head sha stay two rows. `pass`, `ref`,
+`commit_sha` and `agent_authored` arrived in migration `0003`; the dashboard reads them through the
+worker like everything else.
 
 No column can hold source code: paths and line numbers, never line text. RLS is enabled on all three
 tables with no policy for `anon` or `authenticated`, plus `revoke` grants as defence in depth — the
 dashboard reads through the worker with the service key, and the public API is the only surface.
+
+## The commit pass
+
+A push is one analysis, not one per commit. `GET /compare/{before}...{after}` gives the diff the
+score is computed from, so a twenty-commit push costs one pass; the per-commit endpoint is fetched
+only to answer *which commit introduced this line*, and at most twenty times. The last twenty commits
+are the ones analyzed individually — they are the ones a reviewer is looking at — and the note says
+how many were only covered by the aggregate. GitHub truncates the payload's `commits` array at twenty
+while always reporting `size`, so the omitted count comes from `size`; a truncated payload is not a
+small push.
+
+Five decisions are worth naming:
+
+- **New branch.** `before` is all zeros, so there is no previous commit to read `.repo-doctor.yml`
+  from. The oldest analyzed commit's parent is the commit the branch started from, and comparing
+  against it gives the branch's real diff — a file added and removed again before the push does not
+  show up as added. A branch that starts at a root commit has no parent, so its commits are the diff.
+  Config comes from the default branch: a branch must not be born with rules that suit it.
+- **Force push.** `forced: true` means history was rewritten. The pass still scores `before...after`
+  and notes it, because the alternative — skipping — would let a rewritten branch land unreviewed.
+- **Attribution.** Each finding is matched to the earliest commit whose diff added its line; when a
+  later commit shifted the line, the commit that first touched the file is used and the check summary
+  still names it. Attribution is a hint that is labelled as one, never a claim.
+- **Agent detection.** Branch prefix, bot account (`[bot]` or a configured name) or a message marker
+  makes the push agent-authored. Three independent signals, each recorded with its reason, so
+  "agent-authored" in a report can be checked. The flag feeds the `strict` agent profile.
+- **Publishing.** A commit pass has no conversation, so it writes one check run named
+  `repo-doctor / commit` on the head of the push. Critical findings on the default branch also get a
+  comment on the introducing commit and one repository issue listing every critical fingerprint;
+  the issue is updated, never duplicated.
+
+A result is published only when the ref still points at the analyzed sha: another push may have
+landed while the pass ran, and the older result must not overwrite the newer one's check.
 
 ## Why a check run _and_ a review
 
@@ -152,5 +195,7 @@ identical review per push.
   cached for the invocation).
 - The heavy part is GitHub API: listing files (paginated, 300 cap), posting annotations (50 per call),
   posting comments (30 max).
+- A commit pass is bounded at 1 compare (2 for a new branch) + 20 commit reads + up to 21 check runs
+  (`perCommitChecks`) + at most 10 commit comments + 1 issue read and 1 issue write.
 - CPU is dominated by regex over added lines only, so a 5000-line PR is roughly as expensive as a
   500-line one with the same number of additions.

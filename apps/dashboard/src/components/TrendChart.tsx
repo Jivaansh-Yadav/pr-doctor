@@ -65,7 +65,7 @@ export function TrendChart({ points }: { points: TrendPoint[] }) {
       <path className="trend-area" d={area} />
       <polyline className="trend-line" points={line} />
       {coords.map(({ x, y, point }) => (
-        <circle key={`${point.pullNumber}-${point.createdAt}`} className="trend-dot" cx={x} cy={y} r={2.2} />
+        <circle key={`${point.pullNumber ?? "commit"}-${point.createdAt}`} className="trend-dot" cx={x} cy={y} r={2.2} />
       ))}
     </svg>
   );
