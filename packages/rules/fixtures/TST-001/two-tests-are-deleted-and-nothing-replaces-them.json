@@ -1,0 +1,18 @@
+{
+  "name": "two tests are deleted and nothing replaces them",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/cart.test.ts",
+      "patch": "@@ -12,8 +12,2 @@\n describe(\"cart\", () => {\n-  it(\"adds an item\", () => {\n-    expect(cart.total()).toBe(10);\n-  });\n-  it(\"removes an item\", () => {\n-    expect(cart.total()).toBe(0);\n-  });\n });\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/cart.test.ts",
+      "line": 1,
+      "severity": "high",
+      "confidence": "medium"
+    }
+  ]
+}

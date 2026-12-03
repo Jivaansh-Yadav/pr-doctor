@@ -1,0 +1,18 @@
+{
+  "name": "a focused test is committed",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/cart.test.ts",
+      "patch": "@@ -14,1 +14,5 @@\n describe(\"cart\", () => {\n+  it.only(\"adds an item\", () => {\n+    expect(cart.total()).toBe(10);\n+  });\n+\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/cart.test.ts",
+      "line": 15,
+      "severity": "high",
+      "confidence": "high"
+    }
+  ]
+}

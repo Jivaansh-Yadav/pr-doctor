@@ -12,7 +12,7 @@
  */
 
 import type { DraftFinding, Rule } from "@repo-doctor/core";
-import { baseName, filesToScan } from "./files.js";
+import { baseName, filesToScan } from "../files.js";
 
 /**
  * The files that configure an agent, by path. Deliberately narrow: a repository may keep notes for

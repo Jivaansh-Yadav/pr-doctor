@@ -1,0 +1,17 @@
+{
+  "name": "The assertion goes, the failing test goes green",
+  "suite": "tests",
+  "files": [
+    {
+      "path": "src/cart.test.ts",
+      "patch": "@@ -20,4 +20,4 @@\n it(\"adds an item\", () => {\n   const cart = new Cart();\n-  expect(cart.total()).toBe(10);\n+  // TODO: assert the total\n });\n"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "TST-003",
+      "path": "src/cart.test.ts",
+      "line": 22
+    }
+  ]
+}

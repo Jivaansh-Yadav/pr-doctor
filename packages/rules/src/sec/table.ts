@@ -36,7 +36,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     slug: "secrets/aws-access-key",
     title: "AWS access key id committed",
     severity: "critical",
-    re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/gd,
+    re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/dg,
     why: "An AWS access key id in the diff is a live credential: anyone who can read the repository can use it.",
     fixHint:
       "Deactivate the key in IAM, issue a replacement, and load it from a secret manager or CI secret.",
@@ -46,7 +46,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     slug: "secrets/github-token",
     title: "GitHub token committed",
     severity: "critical",
-    re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/gd,
+    re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/dg,
     why: "A GitHub token grants whatever its scopes grant, and it stays valid after the commit is reverted because it lives on in the history.",
     fixHint: "Revoke the token in GitHub settings and read the next one from a secret.",
   },
@@ -55,7 +55,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     slug: "secrets/private-key",
     title: "Private key committed",
     severity: "critical",
-    re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/gd,
+    re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/dg,
     why: "A private key in the diff unlocks every certificate or server it was issued for.",
     fixHint: "Rotate the key pair and keep the private half outside the repository.",
   },
@@ -64,7 +64,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     slug: "secrets/slack-token",
     title: "Slack token committed",
     severity: "critical",
-    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/gd,
+    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/dg,
     why: "A Slack token can read channels and post as your app until someone revokes it.",
     fixHint: "Revoke the token in the Slack app configuration and store the new one as a secret.",
   },
@@ -73,7 +73,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     slug: "secrets/stripe-live-key",
     title: "Stripe live secret key committed",
     severity: "critical",
-    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/gd,
+    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/dg,
     why: "A Stripe live key can move money and read customer data.",
     fixHint: "Roll the key in the Stripe dashboard immediately, then load it from the environment.",
   },
@@ -82,7 +82,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     slug: "secrets/google-api-key",
     title: "Google API key committed",
     severity: "critical",
-    re: /\bAIza[0-9A-Za-z_-]{35}\b/gd,
+    re: /\bAIza[0-9A-Za-z_-]{35}\b/dg,
     why: "A Google API key in the repository can be used against your quota and against any API it is not restricted to.",
     fixHint:
       "Rotate the key in the Google Cloud console and restrict the replacement to the APIs and origins you use.",
@@ -92,7 +92,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     slug: "secrets/supabase-secret-key",
     title: "Supabase secret key committed",
     severity: "critical",
-    re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/gd,
+    re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/dg,
     why: "A Supabase secret key bypasses Row Level Security, so it reads and writes every row in the project.",
     fixHint: "Rotate the key in Supabase and use the replacement only in server code.",
   },
@@ -113,7 +113,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     slug: "secrets/db-url-with-password",
     title: "Database URL with an inline password",
     severity: "high",
-    re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/gd,
+    re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/dg,
     // `postgres://user:password@host` is how the rule is written down in documentation. The
     // placeholder markers judge the password, not the host, so `user:password@host` is skipped
     // while a real password in front of `db.example.com` still fires.
@@ -139,7 +139,7 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     title: "High-entropy string assigned to a sensitive name",
     severity: "high",
     // Never matched directly: SEC-011 is contextual and the scanner below owns its detection.
-    re: /a^/gd,
+    re: /a^/dg,
     why: "A long, high-entropy string assigned to a secret-named variable is a credential far more often than it is a coincidence.",
     fixHint:
       "Load the value from the environment; if it is not a credential, rename the variable so the intent is obvious.",

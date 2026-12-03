@@ -1,0 +1,18 @@
+{
+  "name": "a flaky pytest test is marked skip",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "tests/test_cart.py",
+      "patch": "@@ -8,2 +8,3 @@\n def test_total():\n+@pytest.mark.skip(reason=\"flaky\")\n+def test_discount():\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "tests/test_cart.py",
+      "line": 9,
+      "severity": "high",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "The coverage gate is lowered until the change passes",
+  "suite": "tests",
+  "files": [
+    {
+      "path": "jest.config.js",
+      "patch": "@@ -5,4 +5,4 @@ module.exports = {\n   coverageThreshold: {\n     global: {\n-      lines: 80,\n+      lines: 60,\n     },\n"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "TST-004",
+      "path": "jest.config.js",
+      "line": 7
+    }
+  ]
+}

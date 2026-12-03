@@ -15,7 +15,8 @@ A case is a small JSON file:
 }
 ```
 
-- `suite` is `agent`, `secrets`, `supabase`, `deps`, `ai` or `clean`. A `clean` case must produce nothing.
+- `suite` is `agent`, `secrets`, `supabase`, `deps`, `ai`, `tests`, `verify` or `clean`. A `clean`
+  case must produce nothing.
 - `expect[].line` is optional; omit it when only the rule and the file matter.
 - `osv` maps `name@version` to the advisories the fake OSV client returns, so dependency cases work
   offline.

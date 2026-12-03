@@ -18,5 +18,8 @@ export const FAKE_CREDENTIALS: Record<string, string> = {
 
 /** Replace every `{{NAME}}` with its fake credential; unknown placeholders are left alone. */
 export function expandCredentials(text: string): string {
-  return text.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name: string) => FAKE_CREDENTIALS[name] ?? whole);
+  return text.replace(
+    /\{\{([A-Z_]+)\}\}/g,
+    (whole, name: string) => FAKE_CREDENTIALS[name] ?? whole,
+  );
 }

@@ -1,0 +1,11 @@
+{
+  "name": "the word skip appears in prose",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "docs/testing.md",
+      "patch": "@@ -10,2 +10,3 @@\n ## Running tests\n+Do not commit `.skip` or `.only`; CI fails the build when it finds one.\n"
+    }
+  ],
+  "expect": []
+}

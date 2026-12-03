@@ -1,6 +1,6 @@
 # Benchmark
 
-`pnpm bench` runs thirty-two hand-written pull request diffs, compares what the engine reports with
+`pnpm bench` runs thirty-nine hand-written pull request diffs, compares what the engine reports with
 what each case declares, prints a table, rewrites `bench/RESULTS.md`, and exits non-zero if the result
 is worse than the gate.
 
@@ -8,11 +8,13 @@ is worse than the gate.
 suite     cases  tp   fp   fn   clean
 agent     9      8    0    0    0
 ai        2      2    0    0    0
-clean     6      0    0    0    0
+clean     7      0    0    0    0
 deps      3      3    0    0    0
 secrets   6      6    0    0    0
 supabase  6      6    0    0    0
-all       32     25   0    0    0
+tests     5      5    0    0    0
+verify    1      1    0    0    0
+all       39     31   0    0    0
 
 precision 100.0%  recall 100.0%
 ```
@@ -47,21 +49,23 @@ precision gate is 90% because a tool that cries wolf twice in ten findings is al
 }
 ```
 
-| Field                     | Meaning                                                      |
-| ------------------------- | ------------------------------------------------------------ |
-| `name`                    | shown in the table and in failures                           |
-| `suite`                   | `agent`, `secrets`, `supabase`, `deps`, `ai` or `clean`      |
-| `files[].path`            | the path the diff is attributed to                           |
-| `files[].patch`           | a real unified patch, hunks and all                          |
-| `expect[].rule`           | the rule id that must appear                                 |
-| `expect[].path` / `.line` | where it must appear; `line` is optional                     |
-| `osv`                     | `name@version` → advisories, so dependency cases run offline |
-| `llm`                     | the model response the fake LLM client returns               |
-| `registry`                | package name → `exists`; a name left out counts as published |
+| Field                     | Meaning                                                                    |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `name`                    | shown in the table and in failures                                         |
+| `suite`                   | `agent`, `secrets`, `supabase`, `deps`, `ai`, `tests`, `verify` or `clean` |
+| `files[].path`            | the path the diff is attributed to                                         |
+| `files[].patch`           | a real unified patch, hunks and all                                        |
+| `files[].content`         | the file body, for a rule that reads one (`verify`)                        |
+| `expect[].rule`           | the rule id that must appear                                               |
+| `expect[].path` / `.line` | where it must appear; `line` is optional                                   |
+| `osv`                     | `name@version` → advisories, so dependency cases run offline               |
+| `llm`                     | the model response the fake LLM client returns                             |
+| `registry`                | package name → `exists`; a name left out counts as published               |
+| `exec`                    | command → `{ code, stdout, stderr }`; an unlisted command succeeds         |
 
-`clean` cases are the other half of the contract: six ordinary pull requests — a docs change, an
+`clean` cases are the other half of the contract: seven ordinary pull requests — a docs change, an
 `.env.example`, a lockfile update, a migration that _does_ enable RLS, a React component, a workflow
-step — each of which must produce **nothing**. They are the reason the placeholder detection exists:
+step, a new test — each of which must produce **nothing**. They are the reason the placeholder detection exists:
 an `.env.example` full of `<your-key-here>` must not fire.
 
 ## Credentials in the fixtures

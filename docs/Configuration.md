@@ -66,22 +66,22 @@ Anything you leave out takes the default above.
 The same file configures five passes. Each one decides which rules run, how confident a rule must be
 before it speaks, and what to do when it is unhappy.
 
-| Pass        | Triggered by                       | Rules allowed | Gate default |
-| ----------- | ---------------------------------- | ------------- | ------------ |
-| `commit`    | `push` (App) or `pass: auto` (Action) | `fast` only   | `critical`   |
-| `pr`        | `pull_request`                     | `fast`, `medium` | `critical` |
-| `scheduled` | cron or `workflow_dispatch`        | everything    | `never`      |
-| `manual`    | `/repodoctor scan`, CLI `scan`     | everything    | `never`      |
-| `local`     | CLI `check`, pre-commit hook, MCP  | `fast`        | `critical`   |
+| Pass        | Triggered by                          | Rules allowed    | Gate default |
+| ----------- | ------------------------------------- | ---------------- | ------------ |
+| `commit`    | `push` (App) or `pass: auto` (Action) | `fast` only      | `critical`   |
+| `pr`        | `pull_request`                        | `fast`, `medium` | `critical`   |
+| `scheduled` | cron or `workflow_dispatch`           | everything       | `never`      |
+| `manual`    | `/repodoctor scan`, CLI `scan`        | everything       | `never`      |
+| `local`     | CLI `check`, pre-commit hook, MCP     | `fast`           | `critical`   |
 
 `failOn` values are `critical`, `high`, `medium` and `never`:
 
-| `failOn`   | `failure` when                                  | Otherwise                                                    |
-| ---------- | ----------------------------------------------- | ------------------------------------------------------------ |
-| `critical` | a critical finding exists                       | `neutral` if there are findings, `success` if there are none |
-| `high`     | a critical or high finding exists               | same                                                         |
-| `medium`   | a critical, high or medium finding exists       | same                                                         |
-| `never`    | never                                           | always `success`                                             |
+| `failOn`   | `failure` when                            | Otherwise                                                    |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------ |
+| `critical` | a critical finding exists                 | `neutral` if there are findings, `success` if there are none |
+| `high`     | a critical or high finding exists         | same                                                         |
+| `medium`   | a critical, high or medium finding exists | same                                                         |
+| `never`    | never                                     | always `success`                                             |
 
 `info` findings never block, whatever the gate. `failOn: never` still reports everything — it only
 refuses to block.
@@ -94,10 +94,10 @@ refuses to block.
 
 A commit pass has no conversation to reply in, so where its result goes is configuration:
 
-| Key                     | Default | Effect                                                                                     |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| Key                     | Default | Effect                                                                                      |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------- |
 | `perCommitChecks`       | `false` | Also publish a `repo-doctor / commit` check on every analyzed commit, not only on the head. |
-| `criticalCommitComment` | `true`  | On the default branch, comment on the commit that introduced a critical finding.           |
+| `criticalCommitComment` | `true`  | On the default branch, comment on the commit that introduced a critical finding.            |
 | `criticalIssue`         | `true`  | Maintain one issue labelled `repo-doctor` listing critical findings on the default branch.  |
 
 The issue needs the App's optional `Issues: write` permission; without it the pass logs a note and
@@ -108,11 +108,11 @@ publishes twice; these settings apply to the next push, not retroactively to a c
 
 A preset picks a starting point; explicit keys always win over it.
 
-| Preset          | What it means                                                                       |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `minimal`       | `secrets`, `supabase` and `cicd` only, on the commit and PR passes.                 |
-| `vibecoder`     | Every Tier 1 and Tier 2 rule, agent-safety and test-integrity everywhere, verify on. |
-| `strict`        | Every rule, and `failOn: high` on the commit and PR passes.                          |
+| Preset      | What it means                                                                        |
+| ----------- | ------------------------------------------------------------------------------------ |
+| `minimal`   | `secrets`, `supabase` and `cicd` only, on the commit and PR passes.                  |
+| `vibecoder` | Every Tier 1 and Tier 2 rule, agent-safety and test-integrity everywhere, verify on. |
+| `strict`    | Every rule, and `failOn: high` on the commit and PR passes.                          |
 
 ## `rules`
 
@@ -154,11 +154,11 @@ silently dropped:
 1 finding suppressed by `ignore.rules` in `.repo-doctor.yml`.
 ```
 
-| Prefer              | When                                                              |
-| ------------------- | ----------------------------------------------------------------- |
-| `ignore.rules`      | A rule is wrong for this repository, for every change.            |
-| `repo-doctor-ignore` | One line is wrong, and the reason is worth writing down.          |
-| `/repodoctor ignore <id>` | One finding is wrong for this pull request, this once.      |
+| Prefer                    | When                                                     |
+| ------------------------- | -------------------------------------------------------- |
+| `ignore.rules`            | A rule is wrong for this repository, for every change.   |
+| `repo-doctor-ignore`      | One line is wrong, and the reason is worth writing down. |
+| `/repodoctor ignore <id>` | One finding is wrong for this pull request, this once.   |
 
 ## Inline ignores
 
@@ -172,21 +172,34 @@ change is reported as a mass suppression.
 
 ## `verify`
 
-Only the Action, the CLI and MCP run these — never the Worker, never a fork with secrets.
+The `VER` pack runs the repository's own commands. Nothing here runs unless the caller asked for it:
+the Action with `verify: true`, the CLI with `check --verify`, or MCP with the same flag. The Worker
+has no checkout, and the commit pass never executes a pull request's code.
 
 ```yaml
 verify:
   commands:
-    lint: pnpm lint
-    typecheck: pnpm typecheck
-    test: pnpm test
-    build: pnpm build
+    build: make dist # only for the step you want to override
   timeoutSec: 600
 ```
 
-Commands run in this order and stop at the first failure that makes the next one meaningless: a
-missing lockfile stops before `build`. `timeoutSec` is per command. The last lines of a failing
-command are captured, secrets are redacted, and the first error line becomes the `fixHint`.
+By default the steps come from the repository, not from config: the package manager is read from the
+lockfile (`pnpm-lock.yaml`, `yarn.lock`, `bun.lockb`, `package-lock.json`), and `lint`, `typecheck`,
+`test` and `build` run only if `package.json` declares a script with that name — with `install
+--frozen-lockfile` first. A project with no `lint` script is not made to run one.
+
+`commands` replaces that detection per step. Any command works, so `build: make dist` is enough for a
+Makefile project. An empty value (`lint: ""`) switches one step off and leaves the rest on.
+`timeoutSec` is per command, and a command that overruns it is reported as a timeout rather than a
+failure.
+
+The steps run in this order and stop at the first failure: `install`, `lint`, `typecheck`, `test`,
+`build`. A broken lockfile stops before `build`, and one failing step is one finding, not five. The
+first error line the command printed becomes the `fixHint`, credentials in that line are redacted,
+and the finding is reported against `package.json` because the manifest is what says what runs.
+
+Verification commands run with a minimal environment: `PATH`, `HOME`, the locale and `CI=true`, and
+nothing else. Repository code must not inherit the token that is reviewing it.
 
 ## `agents`
 
@@ -221,27 +234,28 @@ repo-doctor baseline show     # what is in it
 
 ## Precedence
 
-| Setting   | Wins                                                                          |
-| --------- | ----------------------------------------------------------------------------- |
-| `failOn`  | Action input `fail-on` > `.repo-doctor.yml` `passes.<pass>.failOn` > preset   |
-| AI review | Action input `ai-review: "false"` > `rules.AIR-001` > default on              |
-| OSV       | Action input `osv: "false"` > `rules.DEP-*` > default on                      |
+| Setting   | Wins                                                                        |
+| --------- | --------------------------------------------------------------------------- |
+| `failOn`  | Action input `fail-on` > `.repo-doctor.yml` `passes.<pass>.failOn` > preset |
+| AI review | Action input `ai-review: "false"` > `rules.AIR-001` > default on            |
+| OSV       | Action input `osv: "false"` > `rules.DEP-*` > default on                    |
 
 ## Broken configuration is not fatal
 
 A review must not be blocked because the config file has a typo. Every problem is collected as a
 warning and shown under **Review notes** in the check summary, next to the findings:
 
-| Problem                                   | Behaviour                                             |
-| ----------------------------------------- | ----------------------------------------------------- |
-| File is not valid YAML                    | defaults used, `config: could not be parsed …`        |
-| Unknown top-level key                     | key ignored, warning names it                         |
-| `passes.pr.failOn: sometimes`             | default `critical`, warning                           |
-| `ignore.paths: "docs/"` (string, not list) | default `[]`, warning                                 |
-| `verify.timeoutSec: 0`                    | default 600, warning                                  |
-| `rules.SEC-001: sometimes`                | override dropped, warning                             |
-| `.repo-doctor.yml` cannot be fetched      | defaults used, warning names the reason               |
-| version 1 file found                      | mapped to version 2, one deprecation warning          |
+| Problem                                    | Behaviour                                      |
+| ------------------------------------------ | ---------------------------------------------- |
+| File is not valid YAML                     | defaults used, `config: could not be parsed …` |
+| Unknown top-level key                      | key ignored, warning names it                  |
+| `passes.pr.failOn: sometimes`              | default `critical`, warning                    |
+| `ignore.paths: "docs/"` (string, not list) | default `[]`, warning                          |
+| `verify.timeoutSec: 0`                     | default 600, warning                           |
+| `verify.commands.lint: 42`                 | override dropped, warning                      |
+| `rules.SEC-001: sometimes`                 | override dropped, warning                      |
+| `.repo-doctor.yml` cannot be fetched       | defaults used, warning names the reason        |
+| version 1 file found                       | mapped to version 2, one deprecation warning   |
 
 That is the whole contract: **the review always runs**, and anything surprising is visible in the
 summary instead of silently changing the result.

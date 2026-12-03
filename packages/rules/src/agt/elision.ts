@@ -11,7 +11,7 @@
  */
 
 import type { DraftFinding, Rule, Severity } from "@repo-doctor/core";
-import { commentBody, filesToScan, isData, isFixture, isProse } from "./files.js";
+import { commentBody, filesToScan, isData, isFixture, isProse } from "../files.js";
 
 interface Marker {
   pattern: RegExp;

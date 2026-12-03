@@ -25,12 +25,13 @@ const GATES = ["critical", "high", "medium", "never"] as const;
 
 export const checkSpec: CommandSpec = {
   name: "check",
-  summary: "Review a change (staged, a branch diff, named files, or the working tree).",
+  summary:
+    "Review a change (staged, a branch diff, named files, or the working tree). `--verify` also runs the repository's own commands.",
   usage:
-    "repo-doctor check [--staged | --diff <base> | --paths <file...>] [--pass local|commit|pr] [--format text|json|agent|sarif|md] [--fail-on critical|high|medium|never]",
+    "repo-doctor check [--staged | --diff <base> | --paths <file...>] [--pass local|commit|pr] [--format text|json|agent|sarif|md] [--fail-on critical|high|medium|never] [--verify]",
   values: ["diff", "pass", "format", "fail-on"],
   lists: ["paths"],
-  flags: ["staged", "online", "help"],
+  flags: ["staged", "online", "verify", "help"],
 };
 
 export async function checkCommand(ctx: RunContext, argv: readonly string[]): Promise<number> {
@@ -64,8 +65,9 @@ export async function checkCommand(ctx: RunContext, argv: readonly string[]): Pr
     pass,
     ...(gateGiven ? { gate } : {}),
     online: hasFlag(parsed, "online"),
-    // A pre-commit check must not run a repository's shell commands; `scan` may.
-    allowExec: false,
+    // A pre-commit check must not run a repository's shell commands unless the caller asked for it:
+    // `--verify` is that ask, and it is the only thing that turns the verify pack on here.
+    allowExec: hasFlag(parsed, "verify"),
   });
 
   ctx.io.out(renderReport(report, format, ctx.io.colour));

@@ -14,6 +14,7 @@ import {
   type Config,
   type RuleClients,
 } from "@repo-doctor/core";
+import { runCommand } from "@repo-doctor/node";
 import { RULES } from "@repo-doctor/rules";
 import type { PassInput } from "./events.js";
 import { PASS_INPUTS } from "./events.js";
@@ -79,8 +80,20 @@ export function createClients(): RuleClients {
       })
     : undefined;
 
+  // Verification runs the repository's own commands in the checkout. It is off unless the workflow
+  // says `verify: true`, because it is the one input that executes code from the pull request.
+  const verify = (core.getInput("verify") || "").trim().toLowerCase() === "true";
+  const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
+  const exec = verify
+    ? {
+        run: (cmd: string, options: { timeoutSec: number }) =>
+          runCommand(cmd, { cwd: workspace, timeoutSec: options.timeoutSec, minimalEnv: true }),
+      }
+    : undefined;
+
   return {
     ...(llm ? { llm } : {}),
+    ...(exec ? { exec } : {}),
     ...(ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8_000 }) } : {}),
     ...(ruleIds.has("AGT-004") ? { registry: createRegistryClient({ timeoutMs: 8_000 }) } : {}),
   };

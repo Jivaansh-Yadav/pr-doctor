@@ -10,7 +10,13 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import type { Dirent } from "node:fs";
 import { join, normalize, sep } from "node:path";
-import { parsePatch, type AddedLine, type DiffFile, type FileInfo, type RepoView } from "@repo-doctor/core";
+import {
+  parsePatch,
+  type AddedLine,
+  type DiffFile,
+  type FileInfo,
+  type RepoView,
+} from "@repo-doctor/core";
 import { runCommand } from "./exec.js";
 import { trackedFiles, untrackedFiles } from "./git.js";
 
@@ -150,7 +156,8 @@ export async function fsView(options: FsViewOptions): Promise<FsViewResult> {
   };
 
   if (options.allowExec === true) {
-    view.exec = (cmd, opts) => runCommand(cmd, { cwd: root, timeoutSec: opts.timeoutSec });
+    view.exec = (cmd, opts) =>
+      runCommand(cmd, { cwd: root, timeoutSec: opts.timeoutSec, minimalEnv: true });
   }
 
   return { view, notes };
@@ -231,7 +238,10 @@ async function walkFiles(root: string): Promise<string[] | null> {
  * the walk is the fallback rather than an error: a scan that refuses to run is worse than a scan
  * that reads one directory too many.
  */
-export async function scanFiles(root: string, options: { includeUntracked?: boolean } = {}): Promise<DiffFile[]> {
+export async function scanFiles(
+  root: string,
+  options: { includeUntracked?: boolean } = {},
+): Promise<DiffFile[]> {
   let tracked: string[];
   try {
     tracked = await trackedFiles(root);

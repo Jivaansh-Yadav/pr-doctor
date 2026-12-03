@@ -1,0 +1,17 @@
+{
+  "name": "strict mode switched off to silence the type checker",
+  "suite": "tests",
+  "files": [
+    {
+      "path": "tsconfig.json",
+      "patch": "@@ -4,3 +4,3 @@\n {\n   \"compilerOptions\": {\n-    \"strict\": true,\n+    \"strict\": false,\n"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "TST-005",
+      "path": "tsconfig.json",
+      "line": 6
+    }
+  ]
+}

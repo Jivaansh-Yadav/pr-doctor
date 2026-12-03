@@ -38,7 +38,9 @@ const FAIL_ON = ["critical", "high", "medium", "never"] as const;
 const CONFIDENCE = ["high", "medium", "low"] as const;
 
 const passSchema = z.object({
-  categories: z.union([z.literal("all"), z.array(z.enum(CATEGORIES as unknown as [Category, ...Category[]]))]).optional(),
+  categories: z
+    .union([z.literal("all"), z.array(z.enum(CATEGORIES as unknown as [Category, ...Category[]]))])
+    .optional(),
   failOn: z.enum(FAIL_ON).optional(),
   minConfidence: z.enum(CONFIDENCE).optional(),
 });
@@ -125,15 +127,22 @@ export function defaultConfig(): Config {
       },
     },
     rules: {},
-    verify: {
-      commands: { lint: "pnpm lint", typecheck: "pnpm typecheck", test: "pnpm test", build: "pnpm build" },
-      timeoutSec: 600,
-    },
+    // Empty by default: the steps come from the scripts the repository declares, so a project with no
+    // `lint` script is not made to run one. An override here replaces detection for that step.
+    verify: { commands: {}, timeoutSec: 600 },
     agents: {
       detect: {
         branchPrefixes: ["claude/", "copilot/", "cursor/", "codex/", "agent/"],
         trailers: ["Co-authored-by: Claude", "Co-authored-by: Copilot", "Generated with"],
-        bots: ["copilot", "copilot-swe-agent", "claude", "codex", "cursor", "devin", "dependabot[bot]"],
+        bots: [
+          "copilot",
+          "copilot-swe-agent",
+          "claude",
+          "codex",
+          "cursor",
+          "devin",
+          "dependabot[bot]",
+        ],
       },
       profile: "strict",
     },
@@ -143,7 +152,11 @@ export function defaultConfig(): Config {
 }
 
 /** `strict` tightens the gate; `minimal` runs only the categories a first setup needs. */
-function applyPreset(config: Config, preset: Preset, explicit: Readonly<Record<Pass, boolean>>): void {
+function applyPreset(
+  config: Config,
+  preset: Preset,
+  explicit: Readonly<Record<Pass, boolean>>,
+): void {
   config.preset = preset;
   if (preset === "strict") {
     for (const pass of ["commit", "pr"] as const) {
@@ -194,12 +207,19 @@ function migrateV1(input: Record<string, unknown>, warnings: string[]): Config {
 
   const supabase = isRecord(rules.supabaseRls) ? rules.supabaseRls : {};
   if (supabase.enabled === false) config.rules["SBA-*"] = "off";
-  const publicTables = stringList(supabase.publicTables, "rules.supabaseRls.publicTables", warnings);
+  const publicTables = stringList(
+    supabase.publicTables,
+    "rules.supabaseRls.publicTables",
+    warnings,
+  );
   if (publicTables.length > 0) config.rules["SBA-001"] = { options: { publicTables } };
 
   const deps = isRecord(rules.dependencies) ? rules.dependencies : {};
   if (deps.enabled === false) config.rules["DEP-*"] = "off";
-  if (typeof deps.minSeverity === "string" && (SEVERITIES as readonly string[]).includes(deps.minSeverity)) {
+  if (
+    typeof deps.minSeverity === "string" &&
+    (SEVERITIES as readonly string[]).includes(deps.minSeverity)
+  ) {
     config.rules["DEP-001"] = { severity: deps.minSeverity as Severity };
   }
 
@@ -207,7 +227,9 @@ function migrateV1(input: Record<string, unknown>, warnings: string[]): Config {
   if (ai.enabled === false) config.rules["AIR-001"] = "off";
   if (typeof ai.maxFiles === "number" && Number.isInteger(ai.maxFiles) && ai.maxFiles > 0) {
     config.rules["AIR-001"] = {
-      ...(config.rules["AIR-001"] && config.rules["AIR-001"] !== "off" ? config.rules["AIR-001"] : {}),
+      ...(config.rules["AIR-001"] && config.rules["AIR-001"] !== "off"
+        ? config.rules["AIR-001"]
+        : {}),
       options: { maxFiles: ai.maxFiles },
     };
   }
@@ -229,13 +251,17 @@ function stringList(value: unknown, path: string, warnings: string[]): string[] 
 export function parseConfigObject(input: unknown): ParsedConfig {
   if (input === undefined || input === null) return { config: defaultConfig(), warnings: [] };
   if (!isRecord(input)) {
-    return { config: defaultConfig(), warnings: ["config: expected a YAML mapping, using defaults"] };
+    return {
+      config: defaultConfig(),
+      warnings: ["config: expected a YAML mapping, using defaults"],
+    };
   }
 
   // A version 1 file is recognised by its keys, not only by `version: 1`: the field was optional.
   const isV1 =
     input.version === 1 ||
-    (input.version === undefined && Object.keys(input).some((key) => V1_KEYS.has(key) && key !== "version"));
+    (input.version === undefined &&
+      Object.keys(input).some((key) => V1_KEYS.has(key) && key !== "version"));
   if (isV1) {
     const warnings: string[] = [];
     const config = migrateV1(input, warnings);
@@ -245,7 +271,10 @@ export function parseConfigObject(input: unknown): ParsedConfig {
   const parsed = configSchema.safeParse(input);
   if (!parsed.success) {
     const warnings = parsed.error.issues.map(issueText);
-    return { config: defaultConfig(), warnings: warnings.length > 0 ? warnings : ["config: invalid, using defaults"] };
+    return {
+      config: defaultConfig(),
+      warnings: warnings.length > 0 ? warnings : ["config: invalid, using defaults"],
+    };
   }
 
   const value = parsed.data;
@@ -256,7 +285,13 @@ export function parseConfigObject(input: unknown): ParsedConfig {
     if (!(key in configSchema.shape)) warnings.push(`${key}: unknown option, ignored`);
   }
 
-  const explicit: Record<Pass, boolean> = { commit: false, pr: false, scheduled: false, manual: false, local: false };
+  const explicit: Record<Pass, boolean> = {
+    commit: false,
+    pr: false,
+    scheduled: false,
+    manual: false,
+    local: false,
+  };
   for (const pass of ["commit", "pr"] as const) {
     const section = value.passes?.[pass];
     if (!section) continue;
@@ -265,21 +300,24 @@ export function parseConfigObject(input: unknown): ParsedConfig {
       explicit[pass] = true;
     }
     if (section.categories !== undefined) config.passes[pass].categories = section.categories;
-    if (section.minConfidence !== undefined) config.passes[pass].minConfidence = section.minConfidence;
+    if (section.minConfidence !== undefined)
+      config.passes[pass].minConfidence = section.minConfidence;
   }
 
   const commit = value.passes?.commit;
   if (commit) {
     const settings: CommitSettings = config.passes.commit;
     if (commit.perCommitChecks !== undefined) settings.perCommitChecks = commit.perCommitChecks;
-    if (commit.criticalCommitComment !== undefined) settings.criticalCommitComment = commit.criticalCommitComment;
+    if (commit.criticalCommitComment !== undefined)
+      settings.criticalCommitComment = commit.criticalCommitComment;
     if (commit.criticalIssue !== undefined) settings.criticalIssue = commit.criticalIssue;
   }
 
   const scheduled = value.passes?.scheduled;
   if (scheduled) {
     if (scheduled.failOn !== undefined) config.passes.scheduled.failOn = scheduled.failOn;
-    if (scheduled.categories !== undefined) config.passes.scheduled.categories = scheduled.categories;
+    if (scheduled.categories !== undefined)
+      config.passes.scheduled.categories = scheduled.categories;
     if (scheduled.minConfidence !== undefined) {
       config.passes.scheduled.minConfidence = scheduled.minConfidence;
     }
@@ -294,8 +332,10 @@ export function parseConfigObject(input: unknown): ParsedConfig {
   if (value.agents?.detect?.branchPrefixes !== undefined) {
     config.agents.detect.branchPrefixes = value.agents.detect.branchPrefixes;
   }
-  if (value.agents?.detect?.trailers !== undefined) config.agents.detect.trailers = value.agents.detect.trailers;
-  if (value.agents?.detect?.bots !== undefined) config.agents.detect.bots = value.agents.detect.bots;
+  if (value.agents?.detect?.trailers !== undefined)
+    config.agents.detect.trailers = value.agents.detect.trailers;
+  if (value.agents?.detect?.bots !== undefined)
+    config.agents.detect.bots = value.agents.detect.bots;
   if (value.agents?.profile !== undefined) config.agents.profile = value.agents.profile;
   if (value.ignore?.paths !== undefined) config.ignore.paths = value.ignore.paths;
   if (value.ignore?.rules !== undefined) config.ignore.rules = value.ignore.rules;
@@ -337,7 +377,9 @@ export function parseConfig(yamlText: string | null | undefined): ParsedConfig {
  * Read the config the way every caller should: the version 2 file first, then the version 1 file
  * with a deprecation warning. `read` returns `null` for a missing file.
  */
-export async function loadConfig(read: (path: string) => Promise<string | null>): Promise<ParsedConfig> {
+export async function loadConfig(
+  read: (path: string) => Promise<string | null>,
+): Promise<ParsedConfig> {
   const current = await read(CONFIG_PATH);
   if (current !== null && current.trim() !== "") return parseConfig(current);
 
@@ -381,7 +423,13 @@ export function describeConfig(config: Config): string {
     `passes.commit: ${passLine(config.passes.commit)}`,
     `passes.pr: ${passLine(config.passes.pr)}`,
     `passes.scheduled: ${passLine(config.passes.scheduled)} (cron ${config.passes.scheduled.cron}, history ${config.passes.scheduled.history})`,
-    `rules: ${Object.keys(config.rules).length === 0 ? "none" : Object.entries(config.rules).map(([id, value]) => `${id}=${value === "off" ? "off" : JSON.stringify(value)}`).join(", ")}`,
+    `rules: ${
+      Object.keys(config.rules).length === 0
+        ? "none"
+        : Object.entries(config.rules)
+            .map(([id, value]) => `${id}=${value === "off" ? "off" : JSON.stringify(value)}`)
+            .join(", ")
+    }`,
     `verify: ${Object.keys(config.verify.commands).join(", ") || "none"} (timeout ${config.verify.timeoutSec}s)`,
     `agents.profile: ${config.agents.profile}`,
     `ignore.paths: [${config.ignore.paths.join(", ")}]`,

@@ -11,7 +11,7 @@
  */
 
 import type { DraftFinding, Rule, Severity } from "@repo-doctor/core";
-import { filesToScan } from "./files.js";
+import { filesToScan } from "../files.js";
 
 interface Invisible {
   name: string;

@@ -1,0 +1,15 @@
+{
+  "name": "the typecheck step passes",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "package.json",
+      "content": "{\n  \"name\": \"demo\",\n  \"scripts\": {\n    \"lint\": \"eslint .\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"build\": \"tsc -b\"\n  }\n}"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "content": "lockfileVersion: '9.0'\n"
+    }
+  ],
+  "expect": []
+}

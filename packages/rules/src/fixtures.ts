@@ -14,6 +14,7 @@ import {
   type LlmClient,
   type OsvClient,
   type OsvVuln,
+  type ExecClient,
   type RegistryClient,
   type RegistryPackage,
   type Rule,
@@ -50,6 +51,20 @@ export const fixtureSchema = z.object({
     )
     .optional(),
   llm: z.object({ response: z.string() }).optional(),
+  /**
+   * What the fake shell answers, keyed by the exact command. A command absent from the map succeeds,
+   * so a fixture only has to describe the step it is about.
+   */
+  exec: z
+    .record(
+      z.string(),
+      z.object({
+        code: z.number().int(),
+        stdout: z.string().optional(),
+        stderr: z.string().optional(),
+      }),
+    )
+    .optional(),
   /** What the fake npm registry knows. A name absent from the map does not exist. */
   registry: z
     .record(
@@ -124,6 +139,17 @@ function registryClient(table: NonNullable<Fixture["registry"]> | undefined): Re
   };
 }
 
+/** A command the fixture did not mention succeeds: fixtures describe the failure, not the pipeline. */
+function execClient(table: NonNullable<Fixture["exec"]> | undefined): ExecClient {
+  return {
+    async run(cmd: string) {
+      const entry = table?.[cmd];
+      if (entry === undefined) return { code: 0, stdout: "", stderr: "" };
+      return { code: entry.code, stdout: entry.stdout ?? "", stderr: entry.stderr ?? "" };
+    },
+  };
+}
+
 export interface FixtureResult {
   findings: Array<{ file: string; line: number; severity: string; confidence: string }>;
 }
@@ -155,6 +181,8 @@ export async function runFixture(
       ...(fixture.osv ? { osv: osvClient(fixture.osv) } : {}),
       ...(fixture.llm ? { llm: llmClient(expandCredentials(fixture.llm.response)) } : {}),
       ...(fixture.registry ? { registry: registryClient(fixture.registry) } : {}),
+      // A verify fixture is the only one that needs a shell; the fake answers per command.
+      exec: execClient(fixture.exec),
     },
   });
 

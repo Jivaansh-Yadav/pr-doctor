@@ -1,0 +1,11 @@
+{
+  "name": "an assertion is moved",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/cart.test.ts",
+      "patch": "@@ -20,4 +20,4 @@\n it(\"adds an item\", () => {\n-  expect(cart.total()).toBe(9);\n+  expect(cart.total()).toBe(10);\n });\n"
+    }
+  ],
+  "expect": []
+}

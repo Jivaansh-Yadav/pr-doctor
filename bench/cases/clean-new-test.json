@@ -1,0 +1,15 @@
+{
+  "name": "A change that adds a test and turns a warning into an error",
+  "suite": "clean",
+  "files": [
+    {
+      "path": "src/cart.test.ts",
+      "patch": "@@ -20,2 +20,6 @@\n it(\"adds an item\", () => {\n+  const cart = new Cart();\n+  expect(cart.total()).toBe(10);\n+  expect(cart.items).toHaveLength(0);\n+  expect(cart.count()).toBe(1);\n });\n"
+    },
+    {
+      "path": "eslint.config.js",
+      "patch": "@@ -8,2 +8,2 @@ export default [\n   {\n-    rules: { \"no-console\": \"warn\" },\n+    rules: { \"no-console\": \"error\" },\n"
+    }
+  ],
+  "expect": []
+}

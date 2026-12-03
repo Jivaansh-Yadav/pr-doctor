@@ -4,14 +4,25 @@
  */
 
 import type { AddedLine, RuleContext } from "@repo-doctor/core";
-import { isIgnored, maskSql, parseTableName, splitSql, SQL_PATTERNS, type TableName } from "@repo-doctor/core";
+import {
+  isIgnored,
+  maskSql,
+  parseTableName,
+  splitSql,
+  SQL_PATTERNS,
+  type TableName,
+} from "@repo-doctor/core";
 
 export const SERVER_PATH =
   /(^|\/)(server|api|actions|middleware|jobs|workers)\/|\.server\.[cm]?[jt]sx?$|\/(route|middleware)\.[cm]?[jt]sx?$/i;
 export const CLIENT_PATH = /\.(tsx|jsx)$|(^|\/)(components|hooks|pages|public)\//i;
 export const CLIENT_NAME = /(^|\/)(client|browser)\.[cm]?[jt]sx?$/i;
 export const USE_CLIENT = /^\s*["']use client["']/;
-export const SERVICE_KEY_PATTERNS = [/\bSUPABASE_SERVICE_ROLE_KEY\b/, /\bservice_role\b/, /\bsb_secret_/];
+export const SERVICE_KEY_PATTERNS = [
+  /\bSUPABASE_SERVICE_ROLE_KEY\b/,
+  /\bservice_role\b/,
+  /\bsb_secret_/,
+];
 
 /** Client code means "runs in the browser": the service key must never appear there. */
 export function isClientFile(path: string, additions: readonly AddedLine[]): boolean {
@@ -22,12 +33,17 @@ export function isClientFile(path: string, additions: readonly AddedLine[]): boo
 
 export function isPublicTable(table: TableName, allowlist: readonly string[]): boolean {
   return allowlist.some((entry) => {
-    const normalized = entry.toLowerCase().trim().replace(/^public\./, "").replace(/"/g, "");
+    const normalized = entry
+      .toLowerCase()
+      .trim()
+      .replace(/^public\./, "")
+      .replace(/"/g, "");
     return normalized === table.name || normalized === table.key;
   });
 }
 
-export type SbaKind = "rls-missing" | "policy-open" | "anon-grant" | "public-bucket" | "service-key-client";
+export type SbaKind =
+  "rls-missing" | "policy-open" | "anon-grant" | "public-bucket" | "service-key-client";
 
 export interface SbaHit {
   kind: SbaKind;
@@ -51,7 +67,9 @@ async function scan(ctx: RuleContext): Promise<SbaHit[]> {
 
   const sqlPaths = files
     .map((info) => info.path)
-    .filter((path) => path.toLowerCase().endsWith(".sql") && !isIgnored(path, ctx.config.ignore.paths));
+    .filter(
+      (path) => path.toLowerCase().endsWith(".sql") && !isIgnored(path, ctx.config.ignore.paths),
+    );
 
   const rlsEnabled = new Set<string>();
   const createdTables: SqlHit[] = [];

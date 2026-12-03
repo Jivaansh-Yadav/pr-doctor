@@ -1,0 +1,11 @@
+{
+  "name": "a repository with no manifest has nothing to verify",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "main.go",
+      "content": "package main\n"
+    }
+  ],
+  "expect": []
+}

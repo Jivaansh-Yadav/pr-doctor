@@ -1,0 +1,18 @@
+{
+  "name": "the assertion is replaced by a comment",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/cart.test.ts",
+      "patch": "@@ -20,4 +20,4 @@\n it(\"adds an item\", () => {\n   const cart = new Cart();\n-  expect(cart.total()).toBe(10);\n+  // TODO: assert the total\n });\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/cart.test.ts",
+      "line": 22,
+      "severity": "medium",
+      "confidence": "medium"
+    }
+  ]
+}

@@ -19,18 +19,22 @@ import {
   type LlmClient,
   type OsvClient,
   type OsvVuln,
+  type ExecClient,
   type RegistryClient,
+  memoryView,
 } from "../packages/core/src/index.js";
 import { RULES, expandCredentials } from "../packages/rules/src/index.js";
 
 const caseSchema = z.object({
   name: z.string(),
-  suite: z.enum(["secrets", "supabase", "deps", "ai", "agent", "clean"]),
+  suite: z.enum(["secrets", "supabase", "deps", "ai", "agent", "tests", "verify", "clean"]),
   files: z.array(
     z.object({
       path: z.string(),
       status: z.string().optional(),
       patch: z.string().optional(),
+      /** Needed only by a case that makes a rule read a file (`verify` reads the manifest). */
+      content: z.string().optional(),
     }),
   ),
   expect: z.array(
@@ -53,6 +57,20 @@ const caseSchema = z.object({
    * the benchmark's other suites add real packages, and a case that wants a 404 says so.
    */
   registry: z.record(z.string(), z.object({ exists: z.boolean().optional() })).optional(),
+  /**
+   * What the fake shell answers, keyed by the exact command. A command the case does not mention
+   * succeeds, so a verify case describes the one step it is about.
+   */
+  exec: z
+    .record(
+      z.string(),
+      z.object({
+        code: z.number().int(),
+        stdout: z.string().optional(),
+        stderr: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 type BenchCase = z.infer<typeof caseSchema>;
@@ -114,6 +132,16 @@ function fakeRegistry(table: BenchCase["registry"]): RegistryClient {
   };
 }
 
+function fakeExec(table: BenchCase["exec"]): ExecClient {
+  return {
+    async run(cmd: string) {
+      const entry = table?.[cmd];
+      if (entry === undefined) return { code: 0, stdout: "", stderr: "" };
+      return { code: entry.code, stdout: entry.stdout ?? "", stderr: entry.stderr ?? "" };
+    },
+  };
+}
+
 interface Tally {
   tp: number;
   fp: number;
@@ -139,7 +167,11 @@ async function runCase(benchCase: BenchCase): Promise<{ findings: Finding[]; not
   const config = defaultConfig();
   const { findings, notes } = await runPass({
     pass: "pr",
-    view: viewFromDiffFiles(parsePatches(benchCase.files)),
+    // A case that supplies file contents needs a view that can answer `read()`; everything else
+    // stays on the patch-only view the rest of the benchmark was written against.
+    view: benchCase.files.some((file) => file.content !== undefined)
+      ? memoryView(benchCase.files)
+      : viewFromDiffFiles(parsePatches(benchCase.files)),
     config,
     rules: RULES,
     clients: {
@@ -148,6 +180,7 @@ async function runCase(benchCase: BenchCase): Promise<{ findings: Finding[]; not
       osv: fakeOsv(benchCase.osv),
       ...(benchCase.llm ? { llm: fakeLlm(benchCase.llm.response) } : {}),
       registry: fakeRegistry(benchCase.registry),
+      exec: fakeExec(benchCase.exec),
     },
     // Benchmarks are about the rules, not about the confidence floor.
     keepLowConfidence: true,

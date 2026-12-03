@@ -1,0 +1,15 @@
+{
+  "name": "a script with test-shaped helpers is deleted",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "scripts/seed.ts",
+      "status": "removed"
+    },
+    {
+      "path": "docs/testing.md",
+      "patch": "@@ -4,2 +4,3 @@\n # Testing\n+Run `pnpm test` before you push.\n"
+    }
+  ],
+  "expect": []
+}

@@ -1,6 +1,10 @@
 /**
- * Shared helpers for the agent-safety pack. Small on purpose: each rule below reads the changed
- * files, skips what the config told it to skip, and gets out of the way.
+ * Shared helpers for the rule packs. Small on purpose: each rule reads the changed files, skips
+ * what the config told it to skip, and gets out of the way.
+ *
+ * Moved out of `agt/` in M23, when the test-integrity pack needed the same questions — is this a
+ * test file, is this prose, is this a fixture — and a second copy would have been the beginning of
+ * two answers to the same question.
  */
 
 import { changedFiles, isIgnored, type AddedLine, type RuleContext } from "@repo-doctor/core";

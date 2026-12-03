@@ -20,6 +20,7 @@ import {
   untrackedFiles,
   workingChanges,
 } from "../src/index.js";
+import { baseEnv } from "../src/exec.js";
 import { fsView } from "../src/fs-view.js";
 
 const FAKE_KEY = ["AKIA", "3J7QK2M5XWZ8YV4T"].join("");
@@ -30,7 +31,18 @@ function gitSync(cwd: string, ...args: string[]): void {
 
 describe("git parsing", () => {
   it("reads a status list with a rename and a deletion", () => {
-    const raw = ["A", "src/new.ts", "M", "src/a b.ts", "R100", "src/old.ts", "src/renamed.ts", "D", "gone.ts", ""].join("\0");
+    const raw = [
+      "A",
+      "src/new.ts",
+      "M",
+      "src/a b.ts",
+      "R100",
+      "src/old.ts",
+      "src/renamed.ts",
+      "D",
+      "gone.ts",
+      "",
+    ].join("\0");
     // The status list names the files; `attachPatches` adds the hunks afterwards.
     expect(parseNameStatus(raw)).toEqual([
       { path: "src/new.ts", status: "added" },
@@ -91,10 +103,16 @@ describe("git parsing", () => {
   });
 
   it("keeps a file with no hunks in the list, without a patch", () => {
-    const files = attachPatches([{ path: "logo.png", status: "modified" }], "diff --git a/logo.png b/logo.png\nBinary files differ\n");
+    const files = attachPatches(
+      [{ path: "logo.png", status: "modified" }],
+      "diff --git a/logo.png b/logo.png\nBinary files differ\n",
+    );
     expect(files).toEqual([{ path: "logo.png", status: "modified", additions: [] }]);
   });
 });
+
+/** Assembled, not written: this file should not contain a token-shaped string. */
+const FAKE_TOKEN = ["ghp", "0123456789abcdefghij"].join("_");
 
 describe("command runner", () => {
   it("captures stdout and the exit code", async () => {
@@ -113,6 +131,54 @@ describe("command runner", () => {
     expect(result.code).toBe(124);
     expect(result.stderr).toContain("timed out");
   }, 10_000);
+
+  it("keeps the platform basics in a minimal environment", () => {
+    const kept = baseEnv(true);
+    expect(kept.PATH).toBe(process.env.PATH);
+    expect(kept.CI).toBe("true");
+  });
+
+  it("drops every credential-shaped variable in a minimal environment", () => {
+    // Verification runs the repository's own code. What the reviewer is holding must not reach it.
+    const saved = { ...process.env };
+    try {
+      process.env.GITHUB_TOKEN = FAKE_TOKEN;
+      process.env.NPM_TOKEN = "npm_secret";
+      process.env.AWS_SECRET_ACCESS_KEY = "secret";
+      const kept = baseEnv(true);
+      expect(kept.GITHUB_TOKEN).toBeUndefined();
+      expect(kept.NPM_TOKEN).toBeUndefined();
+      expect(kept.AWS_SECRET_ACCESS_KEY).toBeUndefined();
+      // The full environment is still the default for a command the user asked for by hand.
+      expect(baseEnv(false).GITHUB_TOKEN).toBe(FAKE_TOKEN);
+    } finally {
+      for (const name of ["GITHUB_TOKEN", "NPM_TOKEN", "AWS_SECRET_ACCESS_KEY"]) {
+        if (saved[name] === undefined) delete process.env[name];
+      }
+    }
+  });
+
+  it("passes a minimal environment down to the command itself", async () => {
+    const saved = process.env.LEAKY_VAR;
+    process.env.LEAKY_VAR = "visible";
+    try {
+      const withToken = await runCommand('printf %s "${LEAKY_VAR-unset}"', {
+        cwd: tmpdir(),
+        timeoutSec: 10,
+      });
+      expect(withToken.stdout).toBe("visible");
+
+      const minimal = await runCommand('printf %s "${LEAKY_VAR-unset}"', {
+        cwd: tmpdir(),
+        timeoutSec: 10,
+        minimalEnv: true,
+      });
+      expect(minimal.stdout).toBe("unset");
+    } finally {
+      if (saved === undefined) delete process.env.LEAKY_VAR;
+      else process.env.LEAKY_VAR = saved;
+    }
+  });
 });
 
 describe("git in a real repository", () => {
@@ -266,7 +332,9 @@ describe("filesystem view", () => {
 
   it("lists a scan as whole-file changes, optionally including untracked files", async () => {
     const files = await scanFiles(root, { includeUntracked: true });
-    expect(files.map((file) => file.path)).toEqual(expect.arrayContaining(["src/whole.ts", "package.json"]));
+    expect(files.map((file) => file.path)).toEqual(
+      expect.arrayContaining(["src/whole.ts", "package.json"]),
+    );
   });
 
   it("walks a checkout that has no .git, so a scan works from a tarball too", async () => {
@@ -276,7 +344,11 @@ describe("filesystem view", () => {
       await mkdir(join(plain, "node_modules", "left-pad"), { recursive: true });
       await writeFile(join(plain, "src", "a.ts"), "export const a = 1;\n", "utf8");
       await writeFile(join(plain, "package.json"), "{}\n", "utf8");
-      await writeFile(join(plain, "node_modules", "left-pad", "index.js"), "module.exports = 1;\n", "utf8");
+      await writeFile(
+        join(plain, "node_modules", "left-pad", "index.js"),
+        "module.exports = 1;\n",
+        "utf8",
+      );
 
       const files = await scanFiles(plain);
       expect(files.map((file) => file.path).sort()).toEqual(["package.json", "src/a.ts"]);
@@ -293,7 +365,10 @@ describe("filesystem view", () => {
   });
 
   it("exposes exec only when the caller allows it", async () => {
-    const noExec = await fsView({ root, files: [{ path: "src/whole.ts", status: "modified", additions: [] }] });
+    const noExec = await fsView({
+      root,
+      files: [{ path: "src/whole.ts", status: "modified", additions: [] }],
+    });
     expect(noExec.view.exec).toBeUndefined();
 
     const withExec = await fsView({ root, files: [], allowExec: true });
@@ -303,7 +378,10 @@ describe("filesystem view", () => {
 
   it("marks a secret-shaped line in an added file", async () => {
     await writeFile(join(root, "src/secret.ts"), `export const k = "${FAKE_KEY}";\n`, "utf8");
-    const { view } = await fsView({ root, files: await scanFiles(root, { includeUntracked: true }) });
+    const { view } = await fsView({
+      root,
+      files: await scanFiles(root, { includeUntracked: true }),
+    });
     const additions = await view.added("src/secret.ts");
     expect(additions.map((line) => line.text).join("\n")).toContain(FAKE_KEY);
   });

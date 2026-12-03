@@ -78,7 +78,9 @@ function categoryAllowed(config: Config, pass: Pass, rule: Rule): boolean {
  */
 export function selectRules(rules: readonly Rule[], options: SelectOptions): Rule[] {
   const { pass, config } = options;
-  const maxCost = pass === "commit" ? "fast" : pass === "local" ? "fast" : "slow";
+  // A local run can afford a slow rule when the caller opted in (verification), and a commit hook
+  // cannot: the shell is the gate there, not the cost, so `check` stays fast by default.
+  const maxCost = pass === "commit" ? "fast" : "slow";
   const costRank = { fast: 0, medium: 1, slow: 2 } as const;
 
   return rules.filter((rule) => {
@@ -96,7 +98,9 @@ export function selectRules(rules: readonly Rule[], options: SelectOptions): Rul
  */
 export function rulesIgnoredByConfig(rules: readonly Rule[], config: Config): Rule[] {
   if (config.ignore.rules.length === 0) return [];
-  return rules.filter((rule) => isIgnored(rule.id, config.ignore.rules) || isIgnored(rule.slug, config.ignore.rules));
+  return rules.filter(
+    (rule) => isIgnored(rule.id, config.ignore.rules) || isIgnored(rule.slug, config.ignore.rules),
+  );
 }
 
 /** The override that applies to a rule: its id, its legacy slug, then a family glob. */
@@ -139,7 +143,10 @@ async function addedText(view: RepoView, path: string, line: number): Promise<st
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)), ms);
+    timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)),
+      ms,
+    );
   });
   return Promise.race([promise, timeout]).finally(() => {
     if (timer) clearTimeout(timer);
@@ -199,13 +206,19 @@ export async function runRules(options: RunOptions): Promise<RunResult> {
   const timeoutMs = options.ruleTimeoutMs ?? DEFAULT_RULE_TIMEOUT_MS;
   const agentAuthored = options.agentAuthored ?? false;
   const now = options.now ?? (() => new Date());
-  const clients = options.clients ?? {};
+  const clients: RuleClients = { ...(options.clients ?? {}) };
+  // A rule asks for the shell through `needs`, so a view that can run one becomes a client. The view
+  // is per pass, which is what keeps "may I run code here" a per-pass decision.
+  if (clients.exec === undefined && view.exec !== undefined) {
+    clients.exec = { run: (cmd, opts) => view.exec!(cmd, opts) };
+  }
 
   const selected = selectRules(options.rules, { pass, config }).filter((rule) =>
     options.only ? options.only.includes(rule.id) || options.only.includes(rule.slug) : true,
   );
   const disabled = rulesIgnoredByConfig(selected, config);
-  const active = disabled.length === 0 ? selected : selected.filter((rule) => !disabled.includes(rule));
+  const active =
+    disabled.length === 0 ? selected : selected.filter((rule) => !disabled.includes(rule));
   if (disabled.length > 0) {
     notes.push(
       `${disabled.length} rule${disabled.length === 1 ? "" : "s"} disabled by \`ignore.rules\` in \`.repo-doctor.yml\`: ${disabled.map((rule) => rule.id).join(", ")}.`,
@@ -246,11 +259,7 @@ export async function runRules(options: RunOptions): Promise<RunResult> {
       note: (message: string) => notes.push(`${rule.id}: ${message}`),
     };
 
-    const produced = await withTimeout(
-      Promise.resolve(rule.detect(ctx)),
-      timeoutMs,
-      rule.id,
-    );
+    const produced = await withTimeout(Promise.resolve(rule.detect(ctx)), timeoutMs, rule.id);
     ran.push(rule.id);
     return produced;
   });

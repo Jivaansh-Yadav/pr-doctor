@@ -12,7 +12,7 @@
  */
 
 import type { DraftFinding, Rule } from "@repo-doctor/core";
-import { filesToScan, isCode, isData, isFixture, isTest } from "./files.js";
+import { filesToScan, isCode, isData, isFixture, isTest } from "../files.js";
 
 /** Calls that run their argument, reach the shell, build SQL, or open a file. */
 const SINKS: ReadonlyArray<{ pattern: RegExp; label: string }> = [

@@ -21,26 +21,26 @@ A project that vendored the CLI can also call `node_modules/.bin/repo-doctor`.
 
 ## Commands
 
-| Command | What it does | Exit code |
-|---|---|---|
-| `check` | Reviews one change: staged, a branch diff, named files, or the working tree. | 0 clean / 1 blocked / 2 usage / 3 degraded |
-| `scan` | Reviews the whole repository, online, with every rule. | same |
-| `fix` | Applies the fixes a rule marked `safe`. | same |
-| `baseline` | `show` or `update` `.repo-doctor/baseline.json`. | same |
-| `explain` | Explains a rule id, a rule slug, or a 16-character finding id. | same |
-| `rules` | Lists the registry, filtered by category or tier. | 0 / 2 |
-| `init` | Writes the config, the workflow, the pre-commit hook and the `AGENTS.md` block. | 0 / 2 / 3 |
+| Command    | What it does                                                                    | Exit code                                  |
+| ---------- | ------------------------------------------------------------------------------- | ------------------------------------------ |
+| `check`    | Reviews one change: staged, a branch diff, named files, or the working tree.    | 0 clean / 1 blocked / 2 usage / 3 degraded |
+| `scan`     | Reviews the whole repository, online, with every rule.                          | same                                       |
+| `fix`      | Applies the fixes a rule marked `safe`.                                         | same                                       |
+| `baseline` | `show` or `update` `.repo-doctor/baseline.json`.                                | same                                       |
+| `explain`  | Explains a rule id, a rule slug, or a 16-character finding id.                  | same                                       |
+| `rules`    | Lists the registry, filtered by category or tier.                               | 0 / 2                                      |
+| `init`     | Writes the config, the workflow, the pre-commit hook and the `AGENTS.md` block. | 0 / 2 / 3                                  |
 
 `repo-doctor help <command>` prints one command's usage.
 
 ## Exit codes
 
-| Code | Meaning | What a script should do |
-|---|---|---|
-| `0` | Nothing at or above the gate. | Continue. |
-| `1` | Findings at or above the gate. | Stop, or fix them. |
-| `2` | The command was used wrongly: unknown option, unknown format, missing path, bad ref. | Fix the invocation. |
-| `3` | The check could not finish: a write failed, a rule crashed, the config would not parse. | Look at the message; do not treat as clean. |
+| Code | Meaning                                                                                 | What a script should do                     |
+| ---- | --------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `0`  | Nothing at or above the gate.                                                           | Continue.                                   |
+| `1`  | Findings at or above the gate.                                                          | Stop, or fix them.                          |
+| `2`  | The command was used wrongly: unknown option, unknown format, missing path, bad ref.    | Fix the invocation.                         |
+| `3`  | The check could not finish: a write failed, a rule crashed, the config would not parse. | Look at the message; do not treat as clean. |
 
 Code `3` exists so "I could not look" is never confused with "I looked and found nothing".
 
@@ -48,13 +48,13 @@ Code `3` exists so "I could not look" is never confused with "I looked and found
 
 `--format text|json|agent|sarif|md`, default `text`.
 
-| Format | For |
-|---|---|
-| `text` | A person at a terminal. Colour only when stdout is a TTY and `NO_COLOR` is unset. |
-| `json` | A script: score, conclusion, stats, every finding with its patch. |
-| `agent` | A model. Compact, stable keys, ASCII only, and a `next` line saying what to do. |
-| `sarif` | GitHub code scanning. |
-| `md` | A job summary or a comment. |
+| Format  | For                                                                               |
+| ------- | --------------------------------------------------------------------------------- |
+| `text`  | A person at a terminal. Colour only when stdout is a TTY and `NO_COLOR` is unset. |
+| `json`  | A script: score, conclusion, stats, every finding with its patch.                 |
+| `agent` | A model. Compact, stable keys, ASCII only, and a `next` line saying what to do.   |
+| `sarif` | GitHub code scanning.                                                             |
+| `md`    | A job summary or a comment.                                                       |
 
 `agent` is the one to use in a loop with a coding agent:
 
@@ -88,32 +88,32 @@ is reported, it does not block.
 
 `check` reviews one scope, chosen by exactly one flag:
 
-| Flag | Reads |
-|---|---|
-| `--staged` | What the next commit would contain. |
-| `--diff <base>` | `<base>...HEAD`. |
-| `--paths <file...>` | The named files, whole. |
-| _(none)_ | The working tree, including untracked files. |
+| Flag                | Reads                                        |
+| ------------------- | -------------------------------------------- |
+| `--staged`          | What the next commit would contain.          |
+| `--diff <base>`     | `<base>...HEAD`.                             |
+| `--paths <file...>` | The named files, whole.                      |
+| _(none)_            | The working tree, including untracked files. |
 
 A path that is not in the repository, or a ref that does not exist, is a usage error — not an empty
 review.
 
 ## Which config a command uses
 
-| Command | Config from | Baseline from |
-|---|---|---|
-| `check` | The working tree (`.repo-doctor.yml`, else the deprecated `.prdoctor.yml`, else defaults) | The working tree |
-| `scan` | The working tree | The working tree |
-| `init --migrate` | The old `.prdoctor.yml` | — |
-| Action, pr pass | The base ref | The base ref |
-| Action, commit pass | The commit before the push, or the default branch for a new branch | The same ref |
+| Command             | Config from                                                                               | Baseline from    |
+| ------------------- | ----------------------------------------------------------------------------------------- | ---------------- |
+| `check`             | The working tree (`.repo-doctor.yml`, else the deprecated `.prdoctor.yml`, else defaults) | The working tree |
+| `scan`              | The working tree                                                                          | The working tree |
+| `init --migrate`    | The old `.prdoctor.yml`                                                                   | —                |
+| Action, pr pass     | The base ref                                                                              | The base ref     |
+| Action, commit pass | The commit before the push, or the default branch for a new branch                        | The same ref     |
 
 The App and the Action read the config from a reference the change cannot edit. A local check cannot
 do that — there is no server to ask — so it reads the working tree and says which file it used at
 the top of the report. That is the honest trade: a contributor who loosens the config locally sees
 the loosened answer locally, and the pull request is still judged by the base ref.
 
-`check` is offline and never runs a command. `scan` is online (OSV) and may run the `verify`
+`check` is offline and never runs a command unless you pass `--verify`. `scan` is online (OSV) and may run the `verify`
 commands declared in the config. The split is deliberate: a pre-commit hook must not wait on the
 network or execute a project's test suite.
 
@@ -123,6 +123,7 @@ network or execute a project's test suite.
 repo-doctor check --staged --fail-on never     # report, never block
 repo-doctor check --staged --fail-on high      # block on high and critical
 repo-doctor check --staged --online            # add the OSV lookup
+repo-doctor check --diff main --verify         # also run the repo's own lint/test/build
 ```
 
 `--fail-on` overrides the config for this run only. `--pass local|commit|pr` decides which pass's
@@ -166,12 +167,12 @@ repo-doctor init --migrate                # carry .prdoctor.yml settings into .r
 
 What it writes:
 
-| Path | What it is |
-|---|---|
-| `.repo-doctor.yml` | The config, with the preset's categories spelled out. Validated by parsing it before writing. |
-| `.github/workflows/repo-doctor.yml` | push, pull_request, schedule and workflow_dispatch, with `pass: auto`. |
-| `.githooks/pre-commit` | `repo-doctor check --staged --fail-on critical`, plus `core.hooksPath .githooks`. |
-| `AGENTS.md` | A block between `<!-- repo-doctor:start -->` and `<!-- repo-doctor:end -->`, the only part `init` will ever rewrite. |
+| Path                                | What it is                                                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `.repo-doctor.yml`                  | The config, with the preset's categories spelled out. Validated by parsing it before writing.                        |
+| `.github/workflows/repo-doctor.yml` | push, pull_request, schedule and workflow_dispatch, with `pass: auto`.                                               |
+| `.githooks/pre-commit`              | `repo-doctor check --staged --fail-on critical`, plus `core.hooksPath .githooks`.                                    |
+| `AGENTS.md`                         | A block between `<!-- repo-doctor:start -->` and `<!-- repo-doctor:end -->`, the only part `init` will ever rewrite. |
 
 `init` is idempotent: it compares before writing, keeps a file that differs, and only replaces it
 with `--force`. If `AGENTS.md` has one marker without the other it reports a conflict and changes

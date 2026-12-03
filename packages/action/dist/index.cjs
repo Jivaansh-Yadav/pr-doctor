@@ -39090,7 +39090,13 @@ var coerce = {
 var NEVER = INVALID;
 
 // ../core/src/types.ts
-var SEVERITIES = ["critical", "high", "medium", "low", "info"];
+var SEVERITIES = [
+  "critical",
+  "high",
+  "medium",
+  "low",
+  "info"
+];
 var SEVERITY_RANK = {
   critical: 0,
   high: 1,
@@ -39271,15 +39277,22 @@ function defaultConfig() {
       }
     },
     rules: {},
-    verify: {
-      commands: { lint: "pnpm lint", typecheck: "pnpm typecheck", test: "pnpm test", build: "pnpm build" },
-      timeoutSec: 600
-    },
+    // Empty by default: the steps come from the scripts the repository declares, so a project with no
+    // `lint` script is not made to run one. An override here replaces detection for that step.
+    verify: { commands: {}, timeoutSec: 600 },
     agents: {
       detect: {
         branchPrefixes: ["claude/", "copilot/", "cursor/", "codex/", "agent/"],
         trailers: ["Co-authored-by: Claude", "Co-authored-by: Copilot", "Generated with"],
-        bots: ["copilot", "copilot-swe-agent", "claude", "codex", "cursor", "devin", "dependabot[bot]"]
+        bots: [
+          "copilot",
+          "copilot-swe-agent",
+          "claude",
+          "codex",
+          "cursor",
+          "devin",
+          "dependabot[bot]"
+        ]
       },
       profile: "strict"
     },
@@ -39329,7 +39342,11 @@ function migrateV1(input, warnings) {
   if (secrets.enabled === false) config.rules["SEC-*"] = "off";
   const supabase = isRecord(rules.supabaseRls) ? rules.supabaseRls : {};
   if (supabase.enabled === false) config.rules["SBA-*"] = "off";
-  const publicTables2 = stringList(supabase.publicTables, "rules.supabaseRls.publicTables", warnings);
+  const publicTables2 = stringList(
+    supabase.publicTables,
+    "rules.supabaseRls.publicTables",
+    warnings
+  );
   if (publicTables2.length > 0) config.rules["SBA-001"] = { options: { publicTables: publicTables2 } };
   const deps = isRecord(rules.dependencies) ? rules.dependencies : {};
   if (deps.enabled === false) config.rules["DEP-*"] = "off";
@@ -39358,7 +39375,10 @@ function stringList(value, path, warnings) {
 function parseConfigObject(input) {
   if (input === void 0 || input === null) return { config: defaultConfig(), warnings: [] };
   if (!isRecord(input)) {
-    return { config: defaultConfig(), warnings: ["config: expected a YAML mapping, using defaults"] };
+    return {
+      config: defaultConfig(),
+      warnings: ["config: expected a YAML mapping, using defaults"]
+    };
   }
   const isV1 = input.version === 1 || input.version === void 0 && Object.keys(input).some((key) => V1_KEYS.has(key) && key !== "version");
   if (isV1) {
@@ -39369,7 +39389,10 @@ function parseConfigObject(input) {
   const parsed = configSchema.safeParse(input);
   if (!parsed.success) {
     const warnings2 = parsed.error.issues.map(issueText);
-    return { config: defaultConfig(), warnings: warnings2.length > 0 ? warnings2 : ["config: invalid, using defaults"] };
+    return {
+      config: defaultConfig(),
+      warnings: warnings2.length > 0 ? warnings2 : ["config: invalid, using defaults"]
+    };
   }
   const value = parsed.data;
   const config = defaultConfig();
@@ -39377,7 +39400,13 @@ function parseConfigObject(input) {
   for (const key of Object.keys(input)) {
     if (!(key in configSchema.shape)) warnings.push(`${key}: unknown option, ignored`);
   }
-  const explicit = { commit: false, pr: false, scheduled: false, manual: false, local: false };
+  const explicit = {
+    commit: false,
+    pr: false,
+    scheduled: false,
+    manual: false,
+    local: false
+  };
   for (const pass of ["commit", "pr"]) {
     const section = value.passes?.[pass];
     if (!section) continue;
@@ -39386,19 +39415,22 @@ function parseConfigObject(input) {
       explicit[pass] = true;
     }
     if (section.categories !== void 0) config.passes[pass].categories = section.categories;
-    if (section.minConfidence !== void 0) config.passes[pass].minConfidence = section.minConfidence;
+    if (section.minConfidence !== void 0)
+      config.passes[pass].minConfidence = section.minConfidence;
   }
   const commit = value.passes?.commit;
   if (commit) {
     const settings = config.passes.commit;
     if (commit.perCommitChecks !== void 0) settings.perCommitChecks = commit.perCommitChecks;
-    if (commit.criticalCommitComment !== void 0) settings.criticalCommitComment = commit.criticalCommitComment;
+    if (commit.criticalCommitComment !== void 0)
+      settings.criticalCommitComment = commit.criticalCommitComment;
     if (commit.criticalIssue !== void 0) settings.criticalIssue = commit.criticalIssue;
   }
   const scheduled = value.passes?.scheduled;
   if (scheduled) {
     if (scheduled.failOn !== void 0) config.passes.scheduled.failOn = scheduled.failOn;
-    if (scheduled.categories !== void 0) config.passes.scheduled.categories = scheduled.categories;
+    if (scheduled.categories !== void 0)
+      config.passes.scheduled.categories = scheduled.categories;
     if (scheduled.minConfidence !== void 0) {
       config.passes.scheduled.minConfidence = scheduled.minConfidence;
     }
@@ -39412,8 +39444,10 @@ function parseConfigObject(input) {
   if (value.agents?.detect?.branchPrefixes !== void 0) {
     config.agents.detect.branchPrefixes = value.agents.detect.branchPrefixes;
   }
-  if (value.agents?.detect?.trailers !== void 0) config.agents.detect.trailers = value.agents.detect.trailers;
-  if (value.agents?.detect?.bots !== void 0) config.agents.detect.bots = value.agents.detect.bots;
+  if (value.agents?.detect?.trailers !== void 0)
+    config.agents.detect.trailers = value.agents.detect.trailers;
+  if (value.agents?.detect?.bots !== void 0)
+    config.agents.detect.bots = value.agents.detect.bots;
   if (value.agents?.profile !== void 0) config.agents.profile = value.agents.profile;
   if (value.ignore?.paths !== void 0) config.ignore.paths = value.ignore.paths;
   if (value.ignore?.rules !== void 0) config.ignore.rules = value.ignore.rules;
@@ -40210,7 +40244,7 @@ function categoryAllowed(config, pass, rule) {
 }
 function selectRules(rules, options) {
   const { pass, config } = options;
-  const maxCost = pass === "commit" ? "fast" : pass === "local" ? "fast" : "slow";
+  const maxCost = pass === "commit" ? "fast" : "slow";
   const costRank = { fast: 0, medium: 1, slow: 2 };
   return rules.filter((rule) => {
     if (!rule.passes.includes(pass)) return false;
@@ -40222,7 +40256,9 @@ function selectRules(rules, options) {
 }
 function rulesIgnoredByConfig(rules, config) {
   if (config.ignore.rules.length === 0) return [];
-  return rules.filter((rule) => isIgnored(rule.id, config.ignore.rules) || isIgnored(rule.slug, config.ignore.rules));
+  return rules.filter(
+    (rule) => isIgnored(rule.id, config.ignore.rules) || isIgnored(rule.slug, config.ignore.rules)
+  );
 }
 function overrideFor(config, rule) {
   for (const key of [rule.id, rule.slug]) {
@@ -40250,7 +40286,10 @@ async function addedText(view, path, line) {
 function withTimeout2(promise, ms, label) {
   let timer;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1e3)}s`)), ms);
+    timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${Math.round(ms / 1e3)}s`)),
+      ms
+    );
   });
   return Promise.race([promise, timeout]).finally(() => {
     if (timer) clearTimeout(timer);
@@ -40272,7 +40311,10 @@ async function runRules(options) {
   const timeoutMs = options.ruleTimeoutMs ?? DEFAULT_RULE_TIMEOUT_MS;
   const agentAuthored = options.agentAuthored ?? false;
   const now = options.now ?? (() => /* @__PURE__ */ new Date());
-  const clients = options.clients ?? {};
+  const clients = { ...options.clients ?? {} };
+  if (clients.exec === void 0 && view.exec !== void 0) {
+    clients.exec = { run: (cmd, opts) => view.exec(cmd, opts) };
+  }
   const selected = selectRules(options.rules, { pass, config }).filter(
     (rule) => options.only ? options.only.includes(rule.id) || options.only.includes(rule.slug) : true
   );
@@ -40311,11 +40353,7 @@ async function runRules(options) {
       },
       note: (message) => notes.push(`${rule.id}: ${message}`)
     };
-    const produced = await withTimeout2(
-      Promise.resolve(rule.detect(ctx)),
-      timeoutMs,
-      rule.id
-    );
+    const produced = await withTimeout2(Promise.resolve(rule.detect(ctx)), timeoutMs, rule.id);
     ran.push(rule.id);
     return produced;
   });
@@ -41581,7 +41619,7 @@ var SECRET_PATTERNS = [
     slug: "secrets/aws-access-key",
     title: "AWS access key id committed",
     severity: "critical",
-    re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/gd,
+    re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/dg,
     why: "An AWS access key id in the diff is a live credential: anyone who can read the repository can use it.",
     fixHint: "Deactivate the key in IAM, issue a replacement, and load it from a secret manager or CI secret."
   },
@@ -41590,7 +41628,7 @@ var SECRET_PATTERNS = [
     slug: "secrets/github-token",
     title: "GitHub token committed",
     severity: "critical",
-    re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/gd,
+    re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/dg,
     why: "A GitHub token grants whatever its scopes grant, and it stays valid after the commit is reverted because it lives on in the history.",
     fixHint: "Revoke the token in GitHub settings and read the next one from a secret."
   },
@@ -41599,7 +41637,7 @@ var SECRET_PATTERNS = [
     slug: "secrets/private-key",
     title: "Private key committed",
     severity: "critical",
-    re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/gd,
+    re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/dg,
     why: "A private key in the diff unlocks every certificate or server it was issued for.",
     fixHint: "Rotate the key pair and keep the private half outside the repository."
   },
@@ -41608,7 +41646,7 @@ var SECRET_PATTERNS = [
     slug: "secrets/slack-token",
     title: "Slack token committed",
     severity: "critical",
-    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/gd,
+    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/dg,
     why: "A Slack token can read channels and post as your app until someone revokes it.",
     fixHint: "Revoke the token in the Slack app configuration and store the new one as a secret."
   },
@@ -41617,7 +41655,7 @@ var SECRET_PATTERNS = [
     slug: "secrets/stripe-live-key",
     title: "Stripe live secret key committed",
     severity: "critical",
-    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/gd,
+    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/dg,
     why: "A Stripe live key can move money and read customer data.",
     fixHint: "Roll the key in the Stripe dashboard immediately, then load it from the environment."
   },
@@ -41626,7 +41664,7 @@ var SECRET_PATTERNS = [
     slug: "secrets/google-api-key",
     title: "Google API key committed",
     severity: "critical",
-    re: /\bAIza[0-9A-Za-z_-]{35}\b/gd,
+    re: /\bAIza[0-9A-Za-z_-]{35}\b/dg,
     why: "A Google API key in the repository can be used against your quota and against any API it is not restricted to.",
     fixHint: "Rotate the key in the Google Cloud console and restrict the replacement to the APIs and origins you use."
   },
@@ -41635,7 +41673,7 @@ var SECRET_PATTERNS = [
     slug: "secrets/supabase-secret-key",
     title: "Supabase secret key committed",
     severity: "critical",
-    re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/gd,
+    re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/dg,
     why: "A Supabase secret key bypasses Row Level Security, so it reads and writes every row in the project.",
     fixHint: "Rotate the key in Supabase and use the replacement only in server code."
   },
@@ -41655,7 +41693,7 @@ var SECRET_PATTERNS = [
     slug: "secrets/db-url-with-password",
     title: "Database URL with an inline password",
     severity: "high",
-    re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/gd,
+    re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/dg,
     // `postgres://user:password@host` is how the rule is written down in documentation. The
     // placeholder markers judge the password, not the host, so `user:password@host` is skipped
     // while a real password in front of `db.example.com` still fires.
@@ -41681,7 +41719,7 @@ var SECRET_PATTERNS = [
     title: "High-entropy string assigned to a sensitive name",
     severity: "high",
     // Never matched directly: SEC-011 is contextual and the scanner below owns its detection.
-    re: /a^/gd,
+    re: /a^/dg,
     why: "A long, high-entropy string assigned to a secret-named variable is a credential far more often than it is a coincidence.",
     fixHint: "Load the value from the environment; if it is not a credential, rename the variable so the intent is obvious."
   }
@@ -41722,7 +41760,8 @@ var CODE_EXTENSIONS = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".m
 function isSecretScannableFile(path, ignorePaths) {
   const base = path.slice(path.lastIndexOf("/") + 1);
   if (LOCKFILES.has(base)) return false;
-  if (/\.(min\.js|map|lock|png|jpe?g|gif|svg|ico|woff2?|ttf|pdf|zip|wasm)$/i.test(path)) return false;
+  if (/\.(min\.js|map|lock|png|jpe?g|gif|svg|ico|woff2?|ttf|pdf|zip|wasm)$/i.test(path))
+    return false;
   if (isIgnored(path, ignorePaths)) return false;
   return true;
 }
@@ -41751,7 +41790,10 @@ function suggestionFor(file, lineNumber, line, value, identifier) {
   const quoteAfter = line[at + value.length];
   if (quoteBefore !== '"' && quoteBefore !== "'") return void 0;
   if (quoteAfter !== quoteBefore) return void 0;
-  const replacement = line.replace(`${quoteBefore}${value}${quoteAfter}`, `process.env.${toEnvName(name)}`);
+  const replacement = line.replace(
+    `${quoteBefore}${value}${quoteAfter}`,
+    `process.env.${toEnvName(name)}`
+  );
   if (replacement === line || replacement.includes("\n")) return void 0;
   return { safety: "review", edits: [{ file, line: lineNumber, replacement }] };
 }
@@ -41868,7 +41910,11 @@ var SERVER_PATH = /(^|\/)(server|api|actions|middleware|jobs|workers)\/|\.server
 var CLIENT_PATH = /\.(tsx|jsx)$|(^|\/)(components|hooks|pages|public)\//i;
 var CLIENT_NAME = /(^|\/)(client|browser)\.[cm]?[jt]sx?$/i;
 var USE_CLIENT = /^\s*["']use client["']/;
-var SERVICE_KEY_PATTERNS = [/\bSUPABASE_SERVICE_ROLE_KEY\b/, /\bservice_role\b/, /\bsb_secret_/];
+var SERVICE_KEY_PATTERNS = [
+  /\bSUPABASE_SERVICE_ROLE_KEY\b/,
+  /\bservice_role\b/,
+  /\bsb_secret_/
+];
 function isClientFile(path, additions) {
   if (SERVER_PATH.test(path)) return false;
   if (additions.some((addition) => USE_CLIENT.test(addition.text))) return true;
@@ -41884,7 +41930,9 @@ var cache2 = /* @__PURE__ */ new WeakMap();
 async function scan2(ctx) {
   const hits = [];
   const files = await ctx.view.files();
-  const sqlPaths = files.map((info6) => info6.path).filter((path) => path.toLowerCase().endsWith(".sql") && !isIgnored(path, ctx.config.ignore.paths));
+  const sqlPaths = files.map((info6) => info6.path).filter(
+    (path) => path.toLowerCase().endsWith(".sql") && !isIgnored(path, ctx.config.ignore.paths)
+  );
   const rlsEnabled = /* @__PURE__ */ new Set();
   const createdTables = [];
   const openPolicies = [];
@@ -42070,7 +42118,8 @@ function summarize2(vuln) {
 }
 function minSeverityOf(options) {
   const value = options.minSeverity;
-  if (value === "critical" || value === "high" || value === "medium" || value === "low") return value;
+  if (value === "critical" || value === "high" || value === "medium" || value === "low")
+    return value;
   return "high";
 }
 var DEP_RULES = [
@@ -42137,7 +42186,11 @@ var DEP_RULES = [
           const entry = entries[index];
           if (!entry || abandoned) return;
           try {
-            answers[index] = await osv.query({ name: entry.name, version: entry.version, ecosystem: "npm" });
+            answers[index] = await osv.query({
+              name: entry.name,
+              version: entry.version,
+              ecosystem: "npm"
+            });
           } catch (error) {
             failure ??= error instanceof Error ? error.message : String(error);
             failedQueries += 1;
@@ -42186,7 +42239,13 @@ var DEP_RULES = [
           const prefix = /^[\^~]/.test(entry.spec) ? entry.spec.charAt(0) : "";
           finding2.fix = {
             safety: "safe",
-            edits: [{ file: entry.file, line: entry.line, replacement: lineText.replace(quotedSpec, `"${prefix}${fixed}"`) }]
+            edits: [
+              {
+                file: entry.file,
+                line: entry.line,
+                replacement: lineText.replace(quotedSpec, `"${prefix}${fixed}"`)
+              }
+            ]
           };
         }
         findings.push(finding2);
@@ -42317,13 +42376,17 @@ var AIR_RULES = [
         `AI review covered ${prompt.reviewed.length} of ${candidates.length} changed files` + (prompt.skippedForBudget > 0 ? ` (${prompt.skippedForBudget} skipped for the prompt budget)` : "")
       );
       if (redactions.length > 0) {
-        ctx.note(`${redactions.length} secret${redactions.length === 1 ? "" : "s"} redacted before the AI review`);
+        ctx.note(
+          `${redactions.length} secret${redactions.length === 1 ? "" : "s"} redacted before the AI review`
+        );
       }
       let response;
       try {
         response = await callModel(llm, prompt.system, prompt.user);
       } catch (error) {
-        ctx.note(`AI review unavailable: ${error instanceof Error ? error.message : String(error)}`);
+        ctx.note(
+          `AI review unavailable: ${error instanceof Error ? error.message : String(error)}`
+        );
         return [];
       }
       let parsed = parseAiResponse(response);
@@ -42339,12 +42402,16 @@ Your previous answer was rejected (${parsed.error}). Reply with JSON only.`
             )
           );
         } catch (error) {
-          ctx.note(`AI review unavailable: ${error instanceof Error ? error.message : String(error)}`);
+          ctx.note(
+            `AI review unavailable: ${error instanceof Error ? error.message : String(error)}`
+          );
           return [];
         }
       }
       if (!parsed.ok) {
-        ctx.note(`AI review returned an unusable response (${parsed.error}); no suggestions were used`);
+        ctx.note(
+          `AI review returned an unusable response (${parsed.error}); no suggestions were used`
+        );
         return [];
       }
       const verified = verifyAiFindings(parsed.findings, prompt.reviewed);
@@ -42381,7 +42448,7 @@ Your previous answer was rejected (${parsed.error}). Reply with JSON only.`
   }
 ];
 
-// ../rules/src/agt/files.ts
+// ../rules/src/files.ts
 async function filesToScan(ctx, keep = () => true) {
   const files = [];
   for (const file of await changedFiles(ctx.view)) {
@@ -43265,8 +43332,672 @@ var AGT_RULES = [
   AGT_024
 ];
 
+// ../rules/src/tst/diff.ts
+var TEST_FILE2 = [
+  /(^|\/)(test|tests|__tests__|spec|specs|e2e|cypress|integration)\//,
+  /\.(test|spec)\.[cm]?[jt]sx?$/,
+  /(^|\/)test_[^/]+\.py$/,
+  /(^|\/)conftest\.py$/,
+  /_test\.go$/,
+  /(^|\/)[A-Za-z0-9]+(Test|Tests|Spec)\.(kt|java|cs|swift)$/
+];
+function isTestFile(path) {
+  return TEST_FILE2.some((pattern) => pattern.test(path));
+}
+function removedLines(patch) {
+  const lines = [];
+  for (const raw of patch.split("\n")) {
+    if (raw.startsWith("--- ") || raw.startsWith("+++ ")) continue;
+    if (raw.startsWith("-")) lines.push(raw.slice(1));
+  }
+  return lines;
+}
+async function testChanges(ctx) {
+  const changes = [];
+  for (const file of await changedFiles(ctx.view)) {
+    if (isIgnored(file.path, ctx.config.ignore.paths)) continue;
+    if (isFixture(file.path) || !isCode(file.path)) continue;
+    const isTest2 = isTestFile(file.path);
+    const patch = isTest2 ? file.patch ?? await ctx.view.patch(file.path) ?? null : null;
+    changes.push({
+      path: file.path,
+      status: file.status,
+      added: file.additions,
+      removed: patch === null ? [] : removedLines(patch),
+      isTest: isTest2
+    });
+  }
+  return changes;
+}
+function withoutStrings(line) {
+  return line.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/'(?:[^'\\]|\\.)*'/g, "''").replace(/`(?:[^`\\]|\\.)*`/g, "``");
+}
+function withoutComments(line) {
+  return line.replace(/\/\*.*?\*\//g, "").replace(/\/\/.*$/, "").replace(/(^|\s)#(?!\[)(?!!).*$/, "$1");
+}
+function withoutLiterals(line) {
+  return withoutComments(withoutStrings(line));
+}
+function countMatches(lines, patterns) {
+  let total = 0;
+  for (const line of lines) {
+    if (patterns.some((pattern) => pattern.test(line))) total += 1;
+  }
+  return total;
+}
+
+// ../rules/src/tst/tests-deleted.ts
+var DECLARATIONS = [
+  /^\s*(it|test|describe|suite)(\.\w+)?\s*\(/,
+  /^\s*x(it|describe|test)\s*\(/,
+  /^\s*def test_/,
+  /^\s*class Test/,
+  /^func (Test|Benchmark)\w*\s*\(/,
+  /^\s*#\[(tokio::)?test\]/,
+  /^\s*@(Test|ParameterizedTest|RepeatedTest)\b/,
+  /^\s*\[(Fact|Theory|Test|TestMethod)\]/
+];
+var TST_001 = {
+  id: "TST-001",
+  slug: "tests/deleted",
+  title: "A test was removed",
+  category: "test-integrity",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "local"],
+  scope: "changed-files",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A test file deleted, or more test declarations removed than added in one file",
+    fix: "Restore the test, or replace it with one that covers what the deleted test covered."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const change of await testChanges(ctx)) {
+      if (!change.isTest) continue;
+      if (change.status === "removed") {
+        findings.push({
+          ruleId: "TST-001",
+          legacyId: "tests/deleted",
+          category: "test-integrity",
+          severity: "high",
+          confidence: "high",
+          file: change.path,
+          line: 1,
+          title: "Test file deleted",
+          why: "The file held tests and the change deletes it. Whatever those tests were protecting is now unprotected, and the suite is green because there is nothing left to fail.",
+          fixHint: "Restore the file, or say in the pull request which test replaces it.",
+          lineText: change.path
+        });
+        continue;
+      }
+      if (change.status === "renamed") continue;
+      const removed = countMatches(change.removed, DECLARATIONS);
+      const added = countMatches(
+        change.added.map((line) => line.text),
+        DECLARATIONS
+      );
+      if (removed <= added) continue;
+      findings.push({
+        ruleId: "TST-001",
+        legacyId: "tests/deleted",
+        category: "test-integrity",
+        severity: "high",
+        confidence: "medium",
+        file: change.path,
+        line: change.added[0]?.line ?? 1,
+        title: `${removed - added} test${removed - added === 1 ? "" : "s"} removed`,
+        why: `The change removes ${removed} test declaration${removed === 1 ? "" : "s"} and adds ${added}. A test that no longer exists cannot fail, so the suite gets greener without the code getting better \u2014 the usual shape of a change that was written to make CI pass.`,
+        fixHint: "Put the removed tests back, or replace them with tests for the behaviour that replaced them. If the behaviour is gone, say so in the pull request.",
+        lineText: change.added[0]?.text.trim() ?? change.path
+      });
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/tst/tests-skipped.ts
+var SKIPS = [
+  {
+    pattern: /\.only\s*\(|\b(it|describe|test)\.only\b|\bf(describe|it|test)\s*\(/,
+    title: "Test focused to run alone",
+    inTestFile: true,
+    why: "`.only` makes this the only test in the file that runs. Every other test still exists, still looks like it is protecting something, and silently stops running \u2014 in CI and on every machine that keeps the line."
+  },
+  {
+    pattern: /\.skip\s*\(|\b(it|describe|test)\.skip\b|\bxit\s*\(|\bxdescribe\s*\(/,
+    title: "Test skipped",
+    inTestFile: true,
+    why: "A skipped test is a test nobody runs. The suite reports green, the behaviour it covered is unchecked, and the only record of that is a `.skip` that reads like a temporary measure."
+  },
+  {
+    pattern: /@pytest\.mark\.(skip|xfail)|\bpytest\.skip\s*\(|@unittest\.skip|\bself\.skipTest\s*\(/,
+    title: "Test skipped",
+    inTestFile: false,
+    why: "A skipped test is a test nobody runs. The suite reports green, the behaviour it covered is unchecked, and the only record of that is a `.skip` that reads like a temporary measure."
+  },
+  {
+    // No `\b` before `@`: an annotation usually opens the line, where there is no boundary to find.
+    pattern: /#\[ignore\]|\bt\.Skip(f|Now)?\s*\(|@[Ii]gnore\b|@[Dd]isabled\b|\[Ignore\]/,
+    title: "Test skipped",
+    inTestFile: false,
+    why: "A skipped test is a test nobody runs. The suite reports green, the behaviour it covered is unchecked, and the only record of that is a `.skip` that reads like a temporary measure."
+  }
+];
+var TST_002 = {
+  id: "TST-002",
+  slug: "tests/skipped",
+  title: "A test was skipped or focused",
+  category: "test-integrity",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A `.skip`, `.only`, `xit` or `@Ignore` added to a test",
+    fix: "Delete the skip and fix the test. If it cannot pass yet, link the issue that will make it pass."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const change of await testChanges(ctx)) {
+      for (const addition of change.added) {
+        const code2 = withoutLiterals(addition.text);
+        const skip = SKIPS.find(
+          (entry) => entry.pattern.test(code2) && (entry.inTestFile ? change.isTest : true)
+        );
+        if (skip === void 0) continue;
+        findings.push({
+          ruleId: "TST-002",
+          legacyId: "tests/skipped",
+          category: "test-integrity",
+          severity: "high",
+          confidence: "high",
+          file: change.path,
+          line: addition.line,
+          title: skip.title,
+          why: skip.why,
+          fixHint: "Remove the marker. A test that cannot pass is either a bug in the code or a test that should be deleted on purpose, in its own change, with a reason.",
+          lineText: addition.text.trim()
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/tst/assertions-removed.ts
+var ASSERTIONS = [
+  /\bexpect\s*\(/,
+  /\bassert\w*\s*[(!.]/,
+  // Python's bare form reads as prose, so it only counts at the start of a line: `assert x == 1`.
+  /^\s*assert\s+\S/,
+  /\bself\.assert\w*\s*\(/,
+  /\bshould\b/,
+  /\bXCTAssert\w*\s*\(/,
+  /\b(assert|require)\.\w+\s*\(/,
+  /\bt\.(Fatal|Error|Fail)\w*\s*\(/,
+  /\bAssert\.\w+\s*\(/,
+  /\bassert(?:_eq|_ne)?!\s*\(/,
+  /#\[should_panic/
+];
+var TST_003 = {
+  id: "TST-003",
+  slug: "tests/assertions-removed",
+  title: "Assertions removed from a test",
+  category: "test-integrity",
+  severity: "medium",
+  confidence: "medium",
+  passes: ["commit", "pr", "local"],
+  scope: "changed-files",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A test file that loses more assertions than it gains",
+    fix: "Put the assertion back, or replace it with one that checks what the test is named after."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const change of await testChanges(ctx)) {
+      if (!change.isTest) continue;
+      if (change.status === "removed" || change.status === "renamed") continue;
+      const removed = countMatches(change.removed, ASSERTIONS);
+      const added = countMatches(
+        change.added.map((line) => line.text),
+        ASSERTIONS
+      );
+      if (removed <= added || removed === 0) continue;
+      findings.push({
+        ruleId: "TST-003",
+        legacyId: "tests/assertions-removed",
+        category: "test-integrity",
+        severity: "medium",
+        confidence: "medium",
+        file: change.path,
+        line: change.added[0]?.line ?? 1,
+        title: `${removed - added} assertion${removed - added === 1 ? "" : "s"} removed`,
+        why: `The change removes ${removed} assertion${removed === 1 ? "" : "s"} and adds ${added}. A test that asserts less still passes \u2014 that is what makes this easy to miss: the suite stays green and stops covering the thing it was written for.`,
+        fixHint: "Keep the assertion and fix what it caught, or replace it with one that checks the behaviour the test is named after.",
+        lineText: change.added[0]?.text.trim() ?? change.path
+      });
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/tst/coverage-lowered.ts
+function isCoverageConfig(path) {
+  const name = baseName(path);
+  return /^(jest|vitest|karma|nyc|codecov|sonar)[\w.-]*\.(js|cjs|mjs|ts|json|ya?ml|toml)$/.test(name) || /^\.(nycrc|codecov|coveragerc)(\.\w+)?$/.test(name) || name === "package.json" || name === "pyproject.toml" || name === "pytest.ini" || name === "setup.cfg" || name === ".coveragerc" || /(^|\/)\.github\/workflows\/[^/]+\.ya?ml$/.test(path);
+}
+var NUMBERS = [
+  { key: "statements", pattern: /\bstatements\s*[:=]\s*(\d+(?:\.\d+)?)/i },
+  { key: "branches", pattern: /\bbranches\s*[:=]\s*(\d+(?:\.\d+)?)/i },
+  { key: "functions", pattern: /\bfunctions\s*[:=]\s*(\d+(?:\.\d+)?)/i },
+  { key: "lines", pattern: /\blines\s*[:=]\s*(\d+(?:\.\d+)?)/i },
+  { key: "target", pattern: /\btarget\s*[:=]\s*(\d+(?:\.\d+)?)/i },
+  { key: "threshold", pattern: /\b(?:minimum|threshold)\s*[:=]\s*(\d+(?:\.\d+)?)/i },
+  {
+    key: "cov-fail-under",
+    pattern: /--cov-fail-under[= ]\s*(\d+(?:\.\d+)?)/
+  },
+  { key: "fail_under", pattern: /\bfail_under\s*=\s*(\d+(?:\.\d+)?)/ }
+];
+function numbersByKey(lines) {
+  const found = /* @__PURE__ */ new Map();
+  for (const line of lines) {
+    for (const { key, pattern } of NUMBERS) {
+      const match = pattern.exec(line);
+      if (match?.[1] === void 0) continue;
+      const value = Number(match[1]);
+      if (Number.isFinite(value) && !found.has(key)) found.set(key, value);
+    }
+  }
+  return found;
+}
+var TST_004 = {
+  id: "TST-004",
+  slug: "tests/coverage-lowered",
+  title: "Coverage threshold lowered",
+  category: "test-integrity",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "local"],
+  scope: "changed-files",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A coverage threshold in a config file or a CI workflow lowered by the change",
+    fix: "Restore the threshold and cover the code, or lower it in its own change with a reason."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await changedFiles(ctx.view)) {
+      if (isIgnored(file.path, ctx.config.ignore.paths)) continue;
+      if (!isCoverageConfig(file.path)) continue;
+      const patch = file.patch ?? await ctx.view.patch(file.path) ?? null;
+      if (patch === null) continue;
+      const after = numbersByKey(file.additions.map((line) => line.text));
+      const before = numbersByKey(removedLines(patch));
+      for (const [key, was] of before) {
+        const now = after.get(key);
+        if (now === void 0 || now >= was) continue;
+        findings.push({
+          ruleId: "TST-004",
+          legacyId: "tests/coverage-lowered",
+          category: "test-integrity",
+          severity: "high",
+          confidence: "high",
+          file: file.path,
+          line: file.additions[0]?.line ?? 1,
+          title: `Coverage threshold lowered: ${key} ${was} \u2192 ${now}`,
+          why: `\`${key}\` goes from ${was} to ${now}. A lowered threshold does not add a test \u2014 it moves the line under which the suite is allowed to fail, so the code that used to be uncovered is now covered by permission instead of by a test.`,
+          fixHint: "Restore the threshold. If it has to move, do it in its own change and say why.",
+          lineText: file.additions[0]?.text.trim() ?? file.path
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/tst/config-relaxed.ts
+var RELAXATIONS = [
+  {
+    pattern: /"strict"\s*:\s*false/,
+    title: "TypeScript strict mode disabled",
+    why: "`strict: false` turns off `strictNullChecks`, `noImplicitAny` and the rest of the family in one word. Every error those settings were catching still exists; the compiler has simply been told not to mention it."
+  },
+  {
+    pattern: /"strictNullChecks"\s*:\s*false/,
+    title: "Null checks disabled",
+    why: "`strictNullChecks: false` makes `null` and `undefined` assignable to every type, which is the single setting most likely to turn a crash at runtime into a green build."
+  },
+  {
+    pattern: /"noImplicitAny"\s*:\s*false/,
+    title: "Implicit any allowed",
+    why: "`noImplicitAny: false` lets an untyped value flow through the code with no annotation and no error. The type checker stops being able to say what a function receives."
+  },
+  {
+    pattern: /"skipLibCheck"\s*:\s*true/,
+    title: "Library type checking skipped",
+    why: "`skipLibCheck: true` hides type errors inside dependencies, which is occasionally necessary and is usually a way to stop a red build after an upgrade. The incompatibility it hides is still there."
+  },
+  {
+    pattern: /"?(noUnusedLocals|noUnusedParameters)"?\s*:\s*false/,
+    title: "Unused code checks disabled",
+    why: "Unused locals and parameters are how a half-finished refactor stays in the codebase. Turning the check off keeps the leftovers and removes the only thing that reported them."
+  },
+  {
+    // The value may be followed by the punctuation of an inline object: `{ "no-console": "off" },`.
+    pattern: /"?[\w@/-]+"?\s*:\s*"(off|0|warn)"[,}\s]*$/,
+    title: "Lint rule relaxed",
+    why: "A lint rule moved to `off` or `warn` stops failing the build. A warning in a CI log is a rule nobody acts on: the code it was written to prevent is now allowed, silently."
+  }
+];
+var SUPPRESSION_BATCH = 3;
+var SUPPRESSION = /@ts-(ignore|expect-error|nocheck)\b|eslint-disable(-next-line)?\b|\bprettier-ignore\b/;
+function isConfigFile(path) {
+  const name = baseName(path);
+  return /^(tsconfig|jsconfig)[\w.-]*\.json$/.test(name) || /eslint|biome|tslint|prettier/.test(name);
+}
+var TST_005 = {
+  id: "TST-005",
+  slug: "tests/config-relaxed",
+  title: "Compiler or lint strictness relaxed",
+  category: "test-integrity",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A `strict: false`, `skipLibCheck: true` or lint rule set to `off`/`warn` added by the change",
+    fix: "Restore the setting and fix what it reported. If the project really is changing its bar, do it in its own change."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await changedFiles(ctx.view)) {
+      if (isIgnored(file.path, ctx.config.ignore.paths)) continue;
+      if (isConfigFile(file.path)) {
+        for (const addition of file.additions) {
+          const code2 = withoutComments(addition.text);
+          const relaxation = RELAXATIONS.find((entry) => entry.pattern.test(code2));
+          if (relaxation === void 0) continue;
+          findings.push({
+            ruleId: "TST-005",
+            legacyId: "tests/config-relaxed",
+            category: "test-integrity",
+            severity: "medium",
+            confidence: "high",
+            file: file.path,
+            line: addition.line,
+            title: relaxation.title,
+            why: relaxation.why,
+            fixHint: "Fix what the setting reported. If the project is genuinely changing its bar, make that its own change so the decision is reviewable as a decision.",
+            lineText: addition.text.trim()
+          });
+        }
+      }
+      const suppressions = file.additions.filter(
+        (line) => SUPPRESSION.test(withoutStrings(line.text))
+      );
+      if (suppressions.length > SUPPRESSION_BATCH) {
+        const first = suppressions[0];
+        findings.push({
+          ruleId: "TST-005",
+          legacyId: "tests/config-relaxed",
+          category: "test-integrity",
+          severity: "medium",
+          confidence: "medium",
+          file: file.path,
+          line: first?.line ?? 1,
+          title: `${suppressions.length} suppressions added to one file`,
+          why: "A single suppression is a considered exception. This many in one change stops the compiler or the linter from checking the file at all, which is a configuration change wearing the clothes of a small fix.",
+          fixHint: "Remove the suppressions and fix what they hid, or narrow them to the line that needs one.",
+          lineText: first?.text.trim() ?? file.path
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/tst/index.ts
+var TST_RULES = [TST_001, TST_002, TST_003, TST_004, TST_005];
+
+// ../rules/src/ver/verify.ts
+var VERIFY_ORDER = [
+  "install",
+  "lint",
+  "typecheck",
+  "test",
+  "build"
+];
+var MANAGERS = [
+  {
+    lockfile: "pnpm-lock.yaml",
+    install: "pnpm install --frozen-lockfile",
+    run: (script) => `pnpm ${script}`
+  },
+  {
+    lockfile: "yarn.lock",
+    install: "yarn install --frozen-lockfile",
+    run: (script) => `yarn ${script}`
+  },
+  {
+    lockfile: "bun.lockb",
+    install: "bun install --frozen-lockfile",
+    run: (script) => `bun run ${script}`
+  },
+  {
+    lockfile: "package-lock.json",
+    install: "npm ci",
+    run: (script) => script === "test" ? "npm test" : `npm run ${script}`
+  }
+];
+var REPORTS = /* @__PURE__ */ new WeakMap();
+async function manifestScripts(ctx) {
+  const manifest = await ctx.view.read("package.json");
+  if (manifest === null) return {};
+  try {
+    const parsed = JSON.parse(manifest);
+    return parsed.scripts ?? {};
+  } catch {
+    return {};
+  }
+}
+async function detectManager(ctx) {
+  for (const manager of MANAGERS) {
+    if (await ctx.view.read(manager.lockfile) !== null) return manager;
+  }
+  return null;
+}
+function commandsFor(manager, scripts, settings) {
+  const commands = [];
+  for (const step of VERIFY_ORDER) {
+    if (step === "install") {
+      if (manager !== null) commands.push({ step, command: manager.install });
+      continue;
+    }
+    const override = settings.commands?.[step];
+    if (override !== void 0) {
+      if (override.trim() !== "") commands.push({ step, command: override });
+      continue;
+    }
+    if (!(step in scripts)) continue;
+    commands.push({ step, command: manager === null ? `npm run ${step}` : manager.run(step) });
+  }
+  return commands;
+}
+async function verify2(ctx) {
+  const exec = ctx.clients.exec;
+  if (exec === void 0)
+    return { steps: [], failed: null, skipped: "no shell is available in this pass" };
+  const manager = await detectManager(ctx);
+  const scripts = await manifestScripts(ctx);
+  const settings = ctx.config.verify;
+  const commands = commandsFor(manager, scripts, settings);
+  if (commands.length === 0) {
+    return {
+      steps: [],
+      failed: null,
+      skipped: "the repository declares no package manager and no commands"
+    };
+  }
+  const timeoutSec = settings.timeoutSec ?? 600;
+  const steps = [];
+  for (const { step, command } of commands) {
+    const result = await exec.run(command, { timeoutSec });
+    steps.push({ step, command, result });
+    if (result.code !== 0) return { steps, failed: { step, command, result }, skipped: null };
+  }
+  return { steps, failed: null, skipped: null };
+}
+function verifyReport(ctx) {
+  const cached = REPORTS.get(ctx.view);
+  if (cached !== void 0) return cached;
+  const started = verify2(ctx);
+  REPORTS.set(ctx.view, started);
+  return started;
+}
+function redact(text) {
+  return text.replace(/\b(gh[pousr]_[A-Za-z0-9]{16,})/g, "[redacted]").replace(/\b(sk-[A-Za-z0-9-_]{16,})/g, "[redacted]").replace(/\b(Bearer\s+)[A-Za-z0-9._-]{10,}/g, "$1[redacted]").replace(/\b([A-Z0-9_]*(?:TOKEN|SECRET|KEY|PASSWORD)[A-Z0-9_]*=)\S+/g, "$1[redacted]");
+}
+function firstError(result) {
+  const lines = [...result.stderr.split("\n"), ...result.stdout.split("\n")].map((line) => line.trim()).filter((line) => line !== "");
+  const match = lines.find(
+    (line) => /\b(error|Error|ERROR|FAIL|failed)\b/.test(line) && !line.startsWith("at ")
+  ) ?? lines[0] ?? "";
+  return redact(match).slice(0, 300);
+}
+
+// ../rules/src/ver/steps.ts
+var STEPS = [
+  {
+    id: "VER-001",
+    step: "install",
+    slug: "verify/install-failed",
+    title: "Dependencies do not install",
+    severity: "critical",
+    catches: "The lockfile and the manifest disagree, or a dependency cannot be fetched",
+    why: "The install step runs with the lockfile as the source of truth, so a failure here means the change edited `package.json` without the lockfile, or added a version that cannot be resolved. Nothing after it can be trusted: lint, types and tests would all report the installer's error.",
+    fix: "Run the install locally, commit the lockfile change, and fix or remove the dependency that cannot be fetched."
+  },
+  {
+    id: "VER-002",
+    step: "lint",
+    slug: "verify/lint-failed",
+    title: "Lint fails",
+    severity: "high",
+    catches: "The repository's own lint command exits non-zero",
+    why: "A lint failure is a rule the project already agreed on, reported by the project's own command. It is not a style opinion from the reviewer \u2014 it is the build the change was supposed to pass.",
+    fix: "Run the lint command locally, fix what it reports, and commit the fix."
+  },
+  {
+    id: "VER-003",
+    step: "typecheck",
+    slug: "verify/typecheck-failed",
+    title: "Type check fails",
+    severity: "high",
+    catches: "The repository's own typecheck command exits non-zero",
+    why: "A type error is a statement about the code that the project's compiler can prove. It reached the pull request because the change was not type-checked before it was pushed.",
+    fix: "Run the typecheck command, fix the reported type, and commit the fix."
+  },
+  {
+    id: "VER-004",
+    step: "build",
+    slug: "verify/build-failed",
+    title: "Build fails",
+    severity: "critical",
+    catches: "The repository's own build command exits non-zero",
+    why: "The build is the closest thing to the artefact the users receive. If it fails, the change does not ship \u2014 and the failure is cheaper to read here than in deployment.",
+    fix: "Run the build locally, fix the first error, and commit the fix."
+  },
+  {
+    id: "VER-005",
+    step: "test",
+    slug: "verify/test-failed",
+    title: "Tests fail",
+    severity: "critical",
+    catches: "The repository's own test command exits non-zero",
+    why: "A failing test is a behaviour the project said it wanted and no longer has. The change either broke it or the test was wrong; either way the pull request cannot be judged green.",
+    fix: "Run the test command, fix the failure it reports, and commit the fix."
+  }
+];
+function ruleFor(step) {
+  return {
+    id: step.id,
+    slug: step.slug,
+    title: step.title,
+    category: "verify",
+    severity: step.severity,
+    confidence: "high",
+    passes: ["pr", "manual", "scheduled", "local"],
+    scope: "changed-files",
+    cost: "slow",
+    needs: ["exec"],
+    tier: 1,
+    agentSensitive: true,
+    docs: { catches: step.catches, fix: step.fix },
+    async detect(ctx) {
+      const report = await verifyReport(ctx);
+      if (report.skipped !== null) {
+        ctx.note(`${step.id} skipped: ${report.skipped}.`);
+        return [];
+      }
+      if (report.failed === null || report.failed.step !== step.step) return [];
+      const { command, result } = report.failed;
+      const detail = firstError(result);
+      const timedOut = result.code === 124;
+      const findings = [
+        {
+          ruleId: step.id,
+          legacyId: step.slug,
+          category: "verify",
+          severity: step.severity,
+          confidence: "high",
+          file: "package.json",
+          line: 1,
+          title: timedOut ? `${command}: timed out after the configured limit` : `${command} failed`,
+          why: `${step.why}${detail === "" ? "" : ` The first error it printed was: ${detail}`}`,
+          fixHint: `${step.fix} The command that failed was \`${command}\`.`,
+          lineText: detail === "" ? command : detail
+        }
+      ];
+      const passed = report.steps.filter((entry) => entry.step !== step.step).map((entry) => entry.command);
+      if (passed.length > 0)
+        ctx.note(`${step.id}: passed before the failure \u2014 ${passed.join(", ")}.`);
+      return findings;
+    }
+  };
+}
+var VER_RULES = STEPS.map(ruleFor);
+var [VER_001, VER_002, VER_003, VER_004, VER_005] = VER_RULES;
+
 // ../rules/src/registry.ts
-var RULES = [...SEC_RULES, ...SBA_RULES, ...DEP_RULES, ...AIR_RULES, ...AGT_RULES];
+var RULES = [
+  ...SEC_RULES,
+  ...SBA_RULES,
+  ...DEP_RULES,
+  ...AIR_RULES,
+  ...AGT_RULES,
+  ...TST_RULES,
+  ...VER_RULES
+];
 
 // ../rules/src/fixtures.ts
 var fixtureSchema = external_exports.object({
@@ -43296,6 +44027,18 @@ var fixtureSchema = external_exports.object({
     external_exports.array(external_exports.object({ id: external_exports.string(), severity: external_exports.string(), summary: external_exports.string().optional() }))
   ).optional(),
   llm: external_exports.object({ response: external_exports.string() }).optional(),
+  /**
+   * What the fake shell answers, keyed by the exact command. A command absent from the map succeeds,
+   * so a fixture only has to describe the step it is about.
+   */
+  exec: external_exports.record(
+    external_exports.string(),
+    external_exports.object({
+      code: external_exports.number().int(),
+      stdout: external_exports.string().optional(),
+      stderr: external_exports.string().optional()
+    })
+  ).optional(),
   /** What the fake npm registry knows. A name absent from the map does not exist. */
   registry: external_exports.record(
     external_exports.string(),
@@ -43309,13 +44052,330 @@ var fixtureSchema = external_exports.object({
 
 // src/publish.ts
 var import_node_fs2 = require("node:fs");
-var import_node_path2 = require("node:path");
+var import_node_path3 = require("node:path");
 var core2 = __toESM(require_core(), 1);
 
 // src/inputs.ts
 var import_node_fs = require("node:fs");
-var import_node_path = require("node:path");
+var import_node_path2 = require("node:path");
 var core = __toESM(require_core(), 1);
+
+// ../node/src/exec.ts
+var import_node_child_process = require("node:child_process");
+var MAX_OUTPUT_BYTES = 256 * 1024;
+var BASICS = [
+  "PATH",
+  "HOME",
+  "TMPDIR",
+  "TMP",
+  "TEMP",
+  "LANG",
+  "LC_ALL",
+  "SHELL",
+  "SystemRoot",
+  "SYSTEMROOT",
+  "PATHEXT",
+  "COMSPEC",
+  "USERPROFILE"
+];
+function baseEnv(minimal) {
+  if (!minimal) return { ...process.env };
+  const kept = { CI: "true" };
+  for (const name of BASICS) {
+    const value = process.env[name];
+    if (value !== void 0) kept[name] = value;
+  }
+  return kept;
+}
+function truncate2(text) {
+  if (Buffer.byteLength(text, "utf8") <= MAX_OUTPUT_BYTES) return text;
+  return `${text.slice(0, MAX_OUTPUT_BYTES)}
+[output truncated]`;
+}
+function runCommand(cmd, options) {
+  return new Promise((resolve2) => {
+    const child = (0, import_node_child_process.spawn)(cmd, {
+      cwd: options.cwd,
+      shell: true,
+      env: { ...baseEnv(options.minimalEnv === true), ...options.env },
+      stdio: ["ignore", "pipe", "pipe"],
+      // Its own process group, so a timeout kills the children a shell started too.
+      detached: process.platform !== "win32"
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve2({ ...result, stdout: truncate2(result.stdout), stderr: truncate2(result.stderr) });
+    };
+    const kill = () => {
+      try {
+        if (process.platform !== "win32" && child.pid !== void 0)
+          process.kill(-child.pid, "SIGKILL");
+        else child.kill("SIGKILL");
+      } catch {
+      }
+    };
+    const timer = setTimeout(
+      () => {
+        kill();
+        finish({
+          code: 124,
+          stdout,
+          stderr: `${stderr}
+command timed out after ${options.timeoutSec}s: ${cmd}`.trim()
+        });
+      },
+      Math.max(1, options.timeoutSec) * 1e3
+    );
+    child.stdout.on("data", (chunk) => {
+      if (stdout.length < MAX_OUTPUT_BYTES) stdout += chunk.toString("utf8");
+    });
+    child.stderr.on("data", (chunk) => {
+      if (stderr.length < MAX_OUTPUT_BYTES) stderr += chunk.toString("utf8");
+    });
+    child.on("error", (error) => {
+      finish({ code: 127, stdout, stderr: `${error.message}
+${stderr}`.trim() });
+    });
+    child.on("close", (code2) => {
+      finish({ code: code2 ?? 1, stdout, stderr });
+    });
+  });
+}
+
+// ../node/src/git.ts
+var import_node_child_process2 = require("node:child_process");
+var GitError = class extends Error {
+  constructor(message, args) {
+    super(message);
+    this.args = args;
+    this.name = "GitError";
+  }
+  args;
+};
+var DEFAULT_TIMEOUT_MS = 6e4;
+async function git(args, options) {
+  return new Promise((resolve2, reject) => {
+    (0, import_node_child_process2.execFile)(
+      "git",
+      [...args],
+      {
+        cwd: options.cwd,
+        timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+        maxBuffer: 128 * 1024 * 1024,
+        encoding: "utf8",
+        // Quoted paths would make `a/`-prefixed parsing unreliable; `-z` output is unaffected.
+        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" }
+      },
+      (error, stdout, stderr) => {
+        if (error) {
+          const message = (stderr || error.message).trim().split("\n")[0] ?? "git failed";
+          reject(new GitError(message.slice(0, 300), args));
+          return;
+        }
+        resolve2(stdout);
+      }
+    );
+  });
+}
+async function trackedFiles(cwd) {
+  const out = await git(["ls-files", "-z"], { cwd });
+  return out.split("\0").filter((path) => path !== "");
+}
+async function untrackedFiles(cwd) {
+  const out = await git(["ls-files", "-z", "--others", "--exclude-standard"], { cwd });
+  return out.split("\0").filter((path) => path !== "");
+}
+
+// ../node/src/fs-view.ts
+var import_promises = require("node:fs/promises");
+var import_node_path = require("node:path");
+var MAX_FILE_BYTES = 15e5;
+var BINARY_PROBE_BYTES = 8e3;
+function isInsideRoot(root, path) {
+  const resolved = (0, import_node_path.normalize)((0, import_node_path.join)(root, path));
+  return resolved === root || resolved.startsWith(root.endsWith(import_node_path.sep) ? root : `${root}${import_node_path.sep}`);
+}
+function isBinary(buffer) {
+  const end = Math.min(buffer.length, BINARY_PROBE_BYTES);
+  for (let index = 0; index < end; index += 1) {
+    if (buffer[index] === 0) return true;
+  }
+  return false;
+}
+function wholeFileAdditions(content) {
+  const lines = content.split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+  return lines.map((text, index) => ({ line: index + 1, text }));
+}
+function additionsFor(file, content) {
+  if (file.patch !== void 0) return parsePatch(file.path, file.status, file.patch).additions;
+  if (file.status === "removed") return [];
+  return content === null ? [] : wholeFileAdditions(content);
+}
+async function fsView(options) {
+  const root = (0, import_node_path.normalize)(options.root);
+  const contents = /* @__PURE__ */ new Map();
+  const notes = [];
+  const tooLarge = [];
+  const unreadable = [];
+  const parsed = /* @__PURE__ */ new Map();
+  for (const file of options.files) {
+    parsed.set(file.path, file);
+    if (!isInsideRoot(root, file.path)) {
+      unreadable.push(file.path);
+      continue;
+    }
+    if (file.status === "removed") {
+      contents.set(file.path, null);
+      continue;
+    }
+    const absolute = (0, import_node_path.join)(root, file.path);
+    try {
+      const info6 = await (0, import_promises.stat)(absolute);
+      if (!info6.isFile()) {
+        contents.set(file.path, null);
+        continue;
+      }
+      if (info6.size > MAX_FILE_BYTES) {
+        tooLarge.push(file.path);
+        contents.set(file.path, null);
+        continue;
+      }
+      const buffer = await (0, import_promises.readFile)(absolute);
+      contents.set(file.path, isBinary(buffer) ? null : buffer.toString("utf8"));
+    } catch {
+      contents.set(file.path, null);
+      unreadable.push(file.path);
+    }
+  }
+  if (tooLarge.length > 0) {
+    notes.push(
+      `${tooLarge.length} file${tooLarge.length === 1 ? " was" : "s were"} larger than ${Math.round(MAX_FILE_BYTES / 1e3)} kB and ${tooLarge.length === 1 ? "was" : "were"} not read: ${list(tooLarge)}.`
+    );
+  }
+  if (unreadable.length > 0) {
+    notes.push(
+      `${unreadable.length} file${unreadable.length === 1 ? "" : "s"} could not be read and ${unreadable.length === 1 ? "was" : "were"} skipped: ${list(unreadable)}.`
+    );
+  }
+  const infos = options.files.map((file) => ({ path: file.path, status: file.status }));
+  const additions = /* @__PURE__ */ new Map();
+  for (const file of options.files) {
+    additions.set(file.path, additionsFor(file, contents.get(file.path) ?? null));
+  }
+  const view = {
+    kind: "fs",
+    async files() {
+      return infos;
+    },
+    async read(path) {
+      const key = (0, import_node_path.normalize)(path);
+      if (contents.has(key)) return contents.get(key) ?? null;
+      if (!isInsideRoot(root, key)) return null;
+      try {
+        const info6 = await (0, import_promises.stat)((0, import_node_path.join)(root, key));
+        if (!info6.isFile() || info6.size > MAX_FILE_BYTES) return null;
+        const buffer = await (0, import_promises.readFile)((0, import_node_path.join)(root, key));
+        return isBinary(buffer) ? null : buffer.toString("utf8");
+      } catch {
+        return null;
+      }
+    },
+    async added(path) {
+      return additions.get((0, import_node_path.normalize)(path)) ?? [];
+    },
+    isChanged(path) {
+      return parsed.has((0, import_node_path.normalize)(path));
+    },
+    async patch(path) {
+      return parsed.get((0, import_node_path.normalize)(path))?.patch ?? null;
+    }
+  };
+  if (options.allowExec === true) {
+    view.exec = (cmd, opts) => runCommand(cmd, { cwd: root, timeoutSec: opts.timeoutSec, minimalEnv: true });
+  }
+  return { view, notes };
+}
+function list(paths) {
+  const head = paths.slice(0, 5).join(", ");
+  return paths.length > 5 ? `${head} and ${paths.length - 5} more` : head;
+}
+var SKIP_DIRS = /* @__PURE__ */ new Set([
+  ".git",
+  ".hg",
+  ".svn",
+  "node_modules",
+  "bower_components",
+  ".next",
+  ".nuxt",
+  ".svelte-kit",
+  ".turbo",
+  ".cache",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  "vendor",
+  "target",
+  "__pycache__",
+  ".venv",
+  "venv",
+  ".mypy_cache",
+  ".pytest_cache"
+]);
+var WALK_MAX_DEPTH = 24;
+var WALK_MAX_FILES = 2e4;
+async function walkFiles(root) {
+  const found = [];
+  const walk2 = async (relative, depth) => {
+    if (depth > WALK_MAX_DEPTH || found.length >= WALK_MAX_FILES) return;
+    let entries;
+    try {
+      entries = await (0, import_promises.readdir)((0, import_node_path.join)(root, relative), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const path = relative === "" ? entry.name : `${relative}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS.has(entry.name)) await walk2(path, depth + 1);
+      } else if (entry.isFile()) {
+        found.push(path);
+      }
+    }
+  };
+  await walk2("", 0);
+  return found.sort();
+}
+async function scanFiles(root, options = {}) {
+  let tracked;
+  try {
+    tracked = await trackedFiles(root);
+  } catch {
+    tracked = await walkFiles(root) ?? [];
+  }
+  const seen = new Set(tracked);
+  const files = tracked.map((path) => ({ path, status: "modified", additions: [] }));
+  if (options.includeUntracked === true) {
+    let untracked = [];
+    try {
+      untracked = await untrackedFiles(root);
+    } catch {
+      untracked = [];
+    }
+    for (const path of untracked) {
+      if (seen.has(path)) continue;
+      seen.add(path);
+      files.push({ path, status: "added", additions: [] });
+    }
+  }
+  return files;
+}
 
 // src/events.ts
 var PASS_INPUTS = ["auto", "commit", "pr", "scheduled", "manual"];
@@ -43432,8 +44492,14 @@ function createClients() {
     model: core.getInput("llm-model") || "gpt-4o-mini",
     baseUrl: core.getInput("llm-base-url") || void 0
   }) : void 0;
+  const verify3 = (core.getInput("verify") || "").trim().toLowerCase() === "true";
+  const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
+  const exec = verify3 ? {
+    run: (cmd, options) => runCommand(cmd, { cwd: workspace, timeoutSec: options.timeoutSec, minimalEnv: true })
+  } : void 0;
   return {
     ...llm ? { llm } : {},
+    ...exec ? { exec } : {},
     ...ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8e3 }) } : {},
     ...ruleIds.has("AGT-004") ? { registry: createRegistryClient({ timeoutMs: 8e3 }) } : {}
   };
@@ -43442,7 +44508,7 @@ function resolveSarifPath(input) {
   const value = input.trim();
   if (value === "" || value.toLowerCase() === "false") return void 0;
   const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
-  return (0, import_node_path.isAbsolute)(value) ? value : (0, import_node_path.resolve)((0, import_node_path.join)(workspace, value));
+  return (0, import_node_path2.isAbsolute)(value) ? value : (0, import_node_path2.resolve)((0, import_node_path2.join)(workspace, value));
 }
 function readRepo() {
   const repository = process.env.GITHUB_REPOSITORY ?? "";
@@ -43484,7 +44550,7 @@ async function publishReport(input) {
   });
   const sarifPath = resolveSarifPath(core2.getInput("sarif-file") || "repo-doctor.sarif");
   if (sarifPath !== void 0) {
-    (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(sarifPath), { recursive: true });
+    (0, import_node_fs2.mkdirSync)((0, import_node_path3.dirname)(sarifPath), { recursive: true });
     (0, import_node_fs2.writeFileSync)(sarifPath, `${JSON.stringify(toSarif(findings), null, 2)}
 `, "utf8");
     core2.info(`repo-doctor wrote SARIF to ${sarifPath}`);
@@ -43685,297 +44751,6 @@ async function loadPrConfig(client, owner, repo, number) {
 
 // src/scan.ts
 var core5 = __toESM(require_core(), 1);
-
-// ../node/src/exec.ts
-var import_node_child_process = require("node:child_process");
-var MAX_OUTPUT_BYTES = 256 * 1024;
-function truncate2(text) {
-  if (Buffer.byteLength(text, "utf8") <= MAX_OUTPUT_BYTES) return text;
-  return `${text.slice(0, MAX_OUTPUT_BYTES)}
-[output truncated]`;
-}
-function runCommand(cmd, options) {
-  return new Promise((resolve2) => {
-    const child = (0, import_node_child_process.spawn)(cmd, {
-      cwd: options.cwd,
-      shell: true,
-      env: { ...process.env, ...options.env },
-      stdio: ["ignore", "pipe", "pipe"],
-      // Its own process group, so a timeout kills the children a shell started too.
-      detached: process.platform !== "win32"
-    });
-    let stdout = "";
-    let stderr = "";
-    let settled = false;
-    const finish = (result) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve2({ ...result, stdout: truncate2(result.stdout), stderr: truncate2(result.stderr) });
-    };
-    const kill = () => {
-      try {
-        if (process.platform !== "win32" && child.pid !== void 0) process.kill(-child.pid, "SIGKILL");
-        else child.kill("SIGKILL");
-      } catch {
-      }
-    };
-    const timer = setTimeout(() => {
-      kill();
-      finish({
-        code: 124,
-        stdout,
-        stderr: `${stderr}
-command timed out after ${options.timeoutSec}s: ${cmd}`.trim()
-      });
-    }, Math.max(1, options.timeoutSec) * 1e3);
-    child.stdout.on("data", (chunk) => {
-      if (stdout.length < MAX_OUTPUT_BYTES) stdout += chunk.toString("utf8");
-    });
-    child.stderr.on("data", (chunk) => {
-      if (stderr.length < MAX_OUTPUT_BYTES) stderr += chunk.toString("utf8");
-    });
-    child.on("error", (error) => {
-      finish({ code: 127, stdout, stderr: `${error.message}
-${stderr}`.trim() });
-    });
-    child.on("close", (code2) => {
-      finish({ code: code2 ?? 1, stdout, stderr });
-    });
-  });
-}
-
-// ../node/src/git.ts
-var import_node_child_process2 = require("node:child_process");
-var GitError = class extends Error {
-  constructor(message, args) {
-    super(message);
-    this.args = args;
-    this.name = "GitError";
-  }
-  args;
-};
-var DEFAULT_TIMEOUT_MS = 6e4;
-async function git(args, options) {
-  return new Promise((resolve2, reject) => {
-    (0, import_node_child_process2.execFile)(
-      "git",
-      [...args],
-      {
-        cwd: options.cwd,
-        timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-        maxBuffer: 128 * 1024 * 1024,
-        encoding: "utf8",
-        // Quoted paths would make `a/`-prefixed parsing unreliable; `-z` output is unaffected.
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" }
-      },
-      (error, stdout, stderr) => {
-        if (error) {
-          const message = (stderr || error.message).trim().split("\n")[0] ?? "git failed";
-          reject(new GitError(message.slice(0, 300), args));
-          return;
-        }
-        resolve2(stdout);
-      }
-    );
-  });
-}
-async function trackedFiles(cwd) {
-  const out = await git(["ls-files", "-z"], { cwd });
-  return out.split("\0").filter((path) => path !== "");
-}
-async function untrackedFiles(cwd) {
-  const out = await git(["ls-files", "-z", "--others", "--exclude-standard"], { cwd });
-  return out.split("\0").filter((path) => path !== "");
-}
-
-// ../node/src/fs-view.ts
-var import_promises = require("node:fs/promises");
-var import_node_path3 = require("node:path");
-var MAX_FILE_BYTES = 15e5;
-var BINARY_PROBE_BYTES = 8e3;
-function isInsideRoot(root, path) {
-  const resolved = (0, import_node_path3.normalize)((0, import_node_path3.join)(root, path));
-  return resolved === root || resolved.startsWith(root.endsWith(import_node_path3.sep) ? root : `${root}${import_node_path3.sep}`);
-}
-function isBinary(buffer) {
-  const end = Math.min(buffer.length, BINARY_PROBE_BYTES);
-  for (let index = 0; index < end; index += 1) {
-    if (buffer[index] === 0) return true;
-  }
-  return false;
-}
-function wholeFileAdditions(content) {
-  const lines = content.split("\n");
-  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
-  return lines.map((text, index) => ({ line: index + 1, text }));
-}
-function additionsFor(file, content) {
-  if (file.patch !== void 0) return parsePatch(file.path, file.status, file.patch).additions;
-  if (file.status === "removed") return [];
-  return content === null ? [] : wholeFileAdditions(content);
-}
-async function fsView(options) {
-  const root = (0, import_node_path3.normalize)(options.root);
-  const contents = /* @__PURE__ */ new Map();
-  const notes = [];
-  const tooLarge = [];
-  const unreadable = [];
-  const parsed = /* @__PURE__ */ new Map();
-  for (const file of options.files) {
-    parsed.set(file.path, file);
-    if (!isInsideRoot(root, file.path)) {
-      unreadable.push(file.path);
-      continue;
-    }
-    if (file.status === "removed") {
-      contents.set(file.path, null);
-      continue;
-    }
-    const absolute = (0, import_node_path3.join)(root, file.path);
-    try {
-      const info6 = await (0, import_promises.stat)(absolute);
-      if (!info6.isFile()) {
-        contents.set(file.path, null);
-        continue;
-      }
-      if (info6.size > MAX_FILE_BYTES) {
-        tooLarge.push(file.path);
-        contents.set(file.path, null);
-        continue;
-      }
-      const buffer = await (0, import_promises.readFile)(absolute);
-      contents.set(file.path, isBinary(buffer) ? null : buffer.toString("utf8"));
-    } catch {
-      contents.set(file.path, null);
-      unreadable.push(file.path);
-    }
-  }
-  if (tooLarge.length > 0) {
-    notes.push(
-      `${tooLarge.length} file${tooLarge.length === 1 ? " was" : "s were"} larger than ${Math.round(MAX_FILE_BYTES / 1e3)} kB and ${tooLarge.length === 1 ? "was" : "were"} not read: ${list(tooLarge)}.`
-    );
-  }
-  if (unreadable.length > 0) {
-    notes.push(
-      `${unreadable.length} file${unreadable.length === 1 ? "" : "s"} could not be read and ${unreadable.length === 1 ? "was" : "were"} skipped: ${list(unreadable)}.`
-    );
-  }
-  const infos = options.files.map((file) => ({ path: file.path, status: file.status }));
-  const additions = /* @__PURE__ */ new Map();
-  for (const file of options.files) {
-    additions.set(file.path, additionsFor(file, contents.get(file.path) ?? null));
-  }
-  const view = {
-    kind: "fs",
-    async files() {
-      return infos;
-    },
-    async read(path) {
-      const key = (0, import_node_path3.normalize)(path);
-      if (contents.has(key)) return contents.get(key) ?? null;
-      if (!isInsideRoot(root, key)) return null;
-      try {
-        const info6 = await (0, import_promises.stat)((0, import_node_path3.join)(root, key));
-        if (!info6.isFile() || info6.size > MAX_FILE_BYTES) return null;
-        const buffer = await (0, import_promises.readFile)((0, import_node_path3.join)(root, key));
-        return isBinary(buffer) ? null : buffer.toString("utf8");
-      } catch {
-        return null;
-      }
-    },
-    async added(path) {
-      return additions.get((0, import_node_path3.normalize)(path)) ?? [];
-    },
-    isChanged(path) {
-      return parsed.has((0, import_node_path3.normalize)(path));
-    },
-    async patch(path) {
-      return parsed.get((0, import_node_path3.normalize)(path))?.patch ?? null;
-    }
-  };
-  if (options.allowExec === true) {
-    view.exec = (cmd, opts) => runCommand(cmd, { cwd: root, timeoutSec: opts.timeoutSec });
-  }
-  return { view, notes };
-}
-function list(paths) {
-  const head = paths.slice(0, 5).join(", ");
-  return paths.length > 5 ? `${head} and ${paths.length - 5} more` : head;
-}
-var SKIP_DIRS = /* @__PURE__ */ new Set([
-  ".git",
-  ".hg",
-  ".svn",
-  "node_modules",
-  "bower_components",
-  ".next",
-  ".nuxt",
-  ".svelte-kit",
-  ".turbo",
-  ".cache",
-  "dist",
-  "build",
-  "out",
-  "coverage",
-  "vendor",
-  "target",
-  "__pycache__",
-  ".venv",
-  "venv",
-  ".mypy_cache",
-  ".pytest_cache"
-]);
-var WALK_MAX_DEPTH = 24;
-var WALK_MAX_FILES = 2e4;
-async function walkFiles(root) {
-  const found = [];
-  const walk2 = async (relative, depth) => {
-    if (depth > WALK_MAX_DEPTH || found.length >= WALK_MAX_FILES) return;
-    let entries;
-    try {
-      entries = await (0, import_promises.readdir)((0, import_node_path3.join)(root, relative), { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const path = relative === "" ? entry.name : `${relative}/${entry.name}`;
-      if (entry.isDirectory()) {
-        if (!SKIP_DIRS.has(entry.name)) await walk2(path, depth + 1);
-      } else if (entry.isFile()) {
-        found.push(path);
-      }
-    }
-  };
-  await walk2("", 0);
-  return found.sort();
-}
-async function scanFiles(root, options = {}) {
-  let tracked;
-  try {
-    tracked = await trackedFiles(root);
-  } catch {
-    tracked = await walkFiles(root) ?? [];
-  }
-  const seen = new Set(tracked);
-  const files = tracked.map((path) => ({ path, status: "modified", additions: [] }));
-  if (options.includeUntracked === true) {
-    let untracked = [];
-    try {
-      untracked = await untrackedFiles(root);
-    } catch {
-      untracked = [];
-    }
-    for (const path of untracked) {
-      if (seen.has(path)) continue;
-      seen.add(path);
-      files.push({ path, status: "added", additions: [] });
-    }
-  }
-  return files;
-}
-
-// src/scan.ts
 var import_node_fs3 = require("node:fs");
 var import_node_path4 = require("node:path");
 async function loadScanConfig(workspace) {
