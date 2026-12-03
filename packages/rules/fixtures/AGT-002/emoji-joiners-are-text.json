@@ -1,0 +1,12 @@
+{
+  "name": "an emoji sequence is not a hidden character",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "docs/team.md",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+Maintainers: \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n"
+    }
+  ],
+  "expect": []
+}

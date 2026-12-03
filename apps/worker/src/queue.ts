@@ -1,7 +1,12 @@
 /** Queue consumer: one job per review or command, with a bounded retry and a dead-letter queue. */
 
-import { createLlmClient, createOsvClient } from "@repo-doctor/core";
-import { createOctokitClient, getInstallationOctokit, withRetry, type GhClient } from "@repo-doctor/github";
+import { createLlmClient, createOsvClient, createRegistryClient } from "@repo-doctor/core";
+import {
+  createOctokitClient,
+  getInstallationOctokit,
+  withRetry,
+  type GhClient,
+} from "@repo-doctor/github";
 import { handleCommand } from "./commands.js";
 import { readAppSetup, type Env } from "./env.js";
 import type { QueueJob } from "./jobs.js";
@@ -23,11 +28,16 @@ export function buildDeps(env: Env, client: GhClient, store: Store): ReviewDeps 
     env.OSV_ENDPOINT ? { endpoint: env.OSV_ENDPOINT, timeoutMs: 8_000 } : { timeoutMs: 8_000 },
   );
 
+  const registry = createRegistryClient(
+    env.NPM_ENDPOINT ? { endpoint: env.NPM_ENDPOINT, timeoutMs: 8_000 } : { timeoutMs: 8_000 },
+  );
+
   return {
     client,
     store,
     ...(llm ? { llm } : {}),
     osv,
+    registry,
     ...(env.ANALYTICS ? { analytics: env.ANALYTICS } : {}),
   };
 }

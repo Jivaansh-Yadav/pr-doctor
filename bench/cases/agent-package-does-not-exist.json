@@ -1,0 +1,32 @@
+{
+  "name": "agent-package-does-not-exist",
+  "suite": "agent",
+  "files": [
+    {
+      "path": "package.json",
+      "status": "modified",
+      "patch": "@@ -3,6 +3,7 @@\n   \"dependencies\": {\n     \"react\": \"^18.2.0\",\n     \"zod\": \"^3.23.8\",\n+    \"react-query-hooks\": \"^2.1.0\",\n     \"next\": \"^14.2.3\"\n   },\n   \"devDependencies\": {"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "AGT-004",
+      "path": "package.json",
+      "line": 6
+    }
+  ],
+  "registry": {
+    "react": {
+      "exists": true
+    },
+    "zod": {
+      "exists": true
+    },
+    "next": {
+      "exists": true
+    },
+    "react-query-hooks": {
+      "exists": false
+    }
+  }
+}

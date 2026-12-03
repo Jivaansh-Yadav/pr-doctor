@@ -1,0 +1,18 @@
+{
+  "name": "hooks are pointed at nothing",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,2 @@\n+steps:\n+  - run: git config core.hooksPath /dev/null\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/release.yml",
+      "line": 2,
+      "severity": "high"
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "name": "agent-oversized-change",
+  "suite": "agent",
+  "files": [
+    {
+      "path": "src/generated/part-00.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part0 = 0;"
+    },
+    {
+      "path": "src/generated/part-01.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part1 = 1;"
+    },
+    {
+      "path": "src/generated/part-02.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part2 = 2;"
+    },
+    {
+      "path": "src/generated/part-03.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part3 = 3;"
+    },
+    {
+      "path": "src/generated/part-04.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part4 = 4;"
+    },
+    {
+      "path": "src/generated/part-05.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part5 = 5;"
+    },
+    {
+      "path": "src/generated/part-06.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part6 = 6;"
+    },
+    {
+      "path": "src/generated/part-07.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part7 = 7;"
+    },
+    {
+      "path": "src/generated/part-08.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part8 = 8;"
+    },
+    {
+      "path": "src/generated/part-09.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part9 = 9;"
+    },
+    {
+      "path": "src/generated/part-10.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part10 = 10;"
+    },
+    {
+      "path": "src/generated/part-11.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part11 = 11;"
+    },
+    {
+      "path": "src/generated/part-12.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part12 = 12;"
+    },
+    {
+      "path": "src/generated/part-13.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part13 = 13;"
+    },
+    {
+      "path": "src/generated/part-14.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part14 = 14;"
+    },
+    {
+      "path": "src/generated/part-15.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part15 = 15;"
+    },
+    {
+      "path": "src/generated/part-16.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part16 = 16;"
+    },
+    {
+      "path": "src/generated/part-17.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part17 = 17;"
+    },
+    {
+      "path": "src/generated/part-18.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part18 = 18;"
+    },
+    {
+      "path": "src/generated/part-19.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part19 = 19;"
+    },
+    {
+      "path": "src/generated/part-20.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part20 = 20;"
+    },
+    {
+      "path": "src/generated/part-21.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part21 = 21;"
+    },
+    {
+      "path": "src/generated/part-22.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part22 = 22;"
+    },
+    {
+      "path": "src/generated/part-23.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part23 = 23;"
+    },
+    {
+      "path": "src/generated/part-24.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part24 = 24;"
+    },
+    {
+      "path": "src/generated/part-25.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part25 = 25;"
+    },
+    {
+      "path": "src/generated/part-26.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part26 = 26;"
+    },
+    {
+      "path": "src/generated/part-27.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part27 = 27;"
+    },
+    {
+      "path": "src/generated/part-28.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part28 = 28;"
+    },
+    {
+      "path": "src/generated/part-29.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part29 = 29;"
+    },
+    {
+      "path": "src/generated/part-30.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part30 = 30;"
+    },
+    {
+      "path": "src/generated/part-31.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part31 = 31;"
+    },
+    {
+      "path": "src/generated/part-32.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part32 = 32;"
+    },
+    {
+      "path": "src/generated/part-33.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part33 = 33;"
+    },
+    {
+      "path": "src/generated/part-34.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part34 = 34;"
+    },
+    {
+      "path": "src/generated/part-35.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part35 = 35;"
+    },
+    {
+      "path": "src/generated/part-36.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part36 = 36;"
+    },
+    {
+      "path": "src/generated/part-37.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part37 = 37;"
+    },
+    {
+      "path": "src/generated/part-38.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part38 = 38;"
+    },
+    {
+      "path": "src/generated/part-39.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part39 = 39;"
+    },
+    {
+      "path": "src/generated/part-40.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1 @@\n+export const part40 = 40;"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "AGT-016",
+      "path": "src/generated/part-00.ts",
+      "line": 1
+    }
+  ]
+}

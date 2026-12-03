@@ -1,0 +1,18 @@
+{
+  "name": "the test command cannot fail",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/test.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,4 @@\n+jobs:\n+  test:\n+    steps:\n+      - run: pnpm test || true\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/test.yml",
+      "line": 4,
+      "severity": "high"
+    }
+  ]
+}

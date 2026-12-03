@@ -8,6 +8,7 @@ export * from "./jwt.js";
 export * from "./sql.js";
 export * from "./cvss.js";
 export * from "./osv.js";
+export * from "./registry-client.js";
 export * from "./dependencies.js";
 export * from "./run.js";
 export * from "./engine.js";

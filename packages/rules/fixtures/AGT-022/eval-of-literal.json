@@ -1,0 +1,12 @@
+{
+  "name": "evaluating a constant is not model output",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/math.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+const total = eval(\"1 + 1\");\n"
+    }
+  ],
+  "expect": []
+}

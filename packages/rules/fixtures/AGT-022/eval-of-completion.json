@@ -1,0 +1,18 @@
+{
+  "name": "the model answer is evaluated",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/tools.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,3 @@\n+import { complete } from \"./llm\";\n+const completion = await complete(prompt);\n+const out = eval(completion);\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/tools.ts",
+      "line": 3,
+      "severity": "critical"
+    }
+  ]
+}

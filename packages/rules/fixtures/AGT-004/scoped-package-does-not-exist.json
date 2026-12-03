@@ -1,0 +1,23 @@
+{
+  "name": "an invented scoped package",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "package.json",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+{\n+  \"devDependencies\": {\n+    \"@acme/ui-kit\": \"^2.0.0\"\n+  }\n+}\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "package.json",
+      "line": 3,
+      "severity": "critical"
+    }
+  ],
+  "registry": {
+    "@acme/ui": {
+      "exists": true
+    }
+  }
+}

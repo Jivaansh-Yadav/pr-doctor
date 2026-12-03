@@ -124,6 +124,14 @@ Point the GitHub App's webhook at `https://<worker>/webhook` and subscribe to
 | `SBA-005` | `supabase/service-key-client` | critical | A service key inside browser code |
 | `DEP-001` | `deps/osv` | per advisory | An added dependency version with a known advisory |
 | `AIR-001` | `ai/review` | per finding | A risky pattern the model found **and** the diff confirms |
+| `AGT-001` | `agent/instruction-change` | high | A change to agent instructions, editor rules or MCP configuration |
+| `AGT-002` | `agent/hidden-unicode` | high | A zero-width, bidirectional or tag character in the change |
+| `AGT-003` | `agent/hooks-disabled` | high | A command that skips the hooks, or a hook path pointed at nothing |
+| `AGT-004` | `agent/package-does-not-exist` | critical | A dependency the npm registry has never heard of |
+| `AGT-005` | `agent/suppressed-failure` | high | A workflow step that can fail without failing the job |
+| `AGT-007` | `agent/elided-code` | high | A comment standing in for code the change never wrote |
+| `AGT-016` | `agent/oversized-change` | medium | More files or lines than a reviewer can check in one sitting |
+| `AGT-022` | `agent/model-output-to-sink` | critical | A model answer passed to eval, a shell, SQL or a file path |
 | `AGT-024` | `agent/ignore-without-reason` | medium | A `repo-doctor-ignore` without a rule, a reason, or with more than three in one change |
 
 Ids are permanent; the alias is the v1 name, accepted in config and printed in output for one

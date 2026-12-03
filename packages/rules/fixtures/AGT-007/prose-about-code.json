@@ -1,0 +1,12 @@
+{
+  "name": "markdown may describe the pattern",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "docs/agents.md",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+A model may leave `// ... existing code ...` behind.\n"
+    }
+  ],
+  "expect": []
+}

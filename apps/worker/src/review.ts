@@ -20,6 +20,7 @@ import {
   type Finding,
   type LlmClient,
   type OsvClient,
+  type RegistryClient,
   type ReviewStats,
 } from "@repo-doctor/core";
 import { RULES } from "@repo-doctor/rules";
@@ -44,6 +45,7 @@ export interface ReviewDeps {
   store: Store;
   llm?: LlmClient;
   osv?: OsvClient;
+  registry?: RegistryClient;
   analytics?: AnalyticsSink;
   now?: () => number;
 }
@@ -114,8 +116,11 @@ export async function collectFindings(
     rules: RULES,
     suppressed: new Set(suppressed),
     baseline,
-    ...(deps.llm ? { clients: { llm: deps.llm } } : {}),
-    ...(deps.osv ? { clients: { osv: deps.osv } } : {}),
+    clients: {
+      ...(deps.llm ? { llm: deps.llm } : {}),
+      ...(deps.osv ? { osv: deps.osv } : {}),
+      ...(deps.registry ? { registry: deps.registry } : {}),
+    },
   });
 
   const notes = [...parsed.warnings, ...fileNotes, ...baselineNotes, ...run.notes];
@@ -172,7 +177,8 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
 
   try {
     const fetched = await getPullRequest(deps.client, ref);
-    if (fetched === null) throw new Error("the pull request could not be read (deleted or no access)");
+    if (fetched === null)
+      throw new Error("the pull request could not be read (deleted or no access)");
     pull = fetched;
 
     // Show that the review started before doing the expensive work.
@@ -189,8 +195,19 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
       findings: 0,
       durationMs: Date.now() - started,
     });
-    log("error", "review aborted before start", { repo: `${job.owner}/${job.repo}`, pr: job.pullNumber, error: message });
-    return { ok: false, score: 0, conclusion: "neutral", findings: 0, checkRunId: null, notes: [message] };
+    log("error", "review aborted before start", {
+      repo: `${job.owner}/${job.repo}`,
+      pr: job.pullNumber,
+      error: message,
+    });
+    return {
+      ok: false,
+      score: 0,
+      conclusion: "neutral",
+      findings: 0,
+      checkRunId: null,
+      notes: [message],
+    };
   }
 
   try {
@@ -234,7 +251,10 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
     } catch (error) {
       // The check run already carries the result; a comment failure must not undo the review.
       collection.notes.push(`Review comments could not be posted: ${errorMessage(error)}`);
-      log("warn", "review comments failed", { repo: `${job.owner}/${job.repo}`, pr: job.pullNumber });
+      log("warn", "review comments failed", {
+        repo: `${job.owner}/${job.repo}`,
+        pr: job.pullNumber,
+      });
     }
 
     try {
@@ -308,7 +328,11 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
       findings: 0,
       durationMs: Date.now() - started,
     });
-    log("error", "review failed", { repo: `${job.owner}/${job.repo}`, pr: job.pullNumber, error: message });
+    log("error", "review failed", {
+      repo: `${job.owner}/${job.repo}`,
+      pr: job.pullNumber,
+      error: message,
+    });
 
     try {
       if (checkRunId !== null) {
@@ -333,12 +357,25 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
       log("error", "could not report the failure", { error: errorMessage(publishError) });
     }
 
-    return { ok: false, score: 0, conclusion: "neutral", findings: 0, checkRunId, notes: [message] };
+    return {
+      ok: false,
+      score: 0,
+      conclusion: "neutral",
+      findings: 0,
+      checkRunId,
+      notes: [message],
+    };
   }
 }
 
 function countOf(findings: readonly Finding[]): Record<Finding["severity"], number> {
-  const counts: Record<Finding["severity"], number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  const counts: Record<Finding["severity"], number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+    info: 0,
+  };
   for (const finding of findings) counts[finding.severity] += 1;
   return counts;
 }
@@ -370,7 +407,14 @@ export async function explainFinding(
 
   const replacement = fixReplacement(finding);
   if (replacement !== undefined) {
-    parts.push("", "Suggested replacement for that line:", "", "```suggestion", replacement.replace(/\n/g, " "), "```");
+    parts.push(
+      "",
+      "Suggested replacement for that line:",
+      "",
+      "```suggestion",
+      replacement.replace(/\n/g, " "),
+      "```",
+    );
   }
 
   parts.push("", `<sub>Finding \`${finding.id}\` · ignored ids are not reported again</sub>`);

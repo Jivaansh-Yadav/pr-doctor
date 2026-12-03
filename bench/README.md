@@ -1,6 +1,6 @@
 # Benchmark
 
-Twenty-three pull request diffs with the findings they must produce. `pnpm bench` runs them all,
+Thirty-two pull request diffs with the findings they must produce. `pnpm bench` runs them all,
 prints a table, rewrites `RESULTS.md`, and exits non-zero when recall drops below 85%, precision
 below 90%, or any clean case produces a finding.
 
@@ -15,11 +15,13 @@ A case is a small JSON file:
 }
 ```
 
-- `suite` is `secrets`, `supabase`, `deps`, `ai` or `clean`. A `clean` case must produce nothing.
+- `suite` is `agent`, `secrets`, `supabase`, `deps`, `ai` or `clean`. A `clean` case must produce nothing.
 - `expect[].line` is optional; omit it when only the rule and the file matter.
 - `osv` maps `name@version` to the advisories the fake OSV client returns, so dependency cases work
   offline.
 - `llm` holds the model response the fake LLM client returns for AI cases.
+- `registry` maps a package name to whether it exists, so `AGT-004` runs offline. A name that is
+  absent from the table counts as published, which is what keeps the other cases quiet.
 
 ## Credentials in the fixtures
 

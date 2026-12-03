@@ -44,6 +44,14 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 | [`SBA-005`](#sba-005) | Service-role key referenced in client code | critical | commit, pr, scheduled, manual, local | fast | 1 |
 | [`DEP-001`](#dep-001) | Known advisory on an added or changed dependency | high | commit, pr, scheduled, manual, local | medium | 1 |
 | [`AIR-001`](#air-001) | AI review of the change | medium | pr, scheduled, manual | slow | 1 |
+| [`AGT-001`](#agt-001) | Agent instructions or configuration changed | high | commit, pr, local | fast | 1 |
+| [`AGT-002`](#agt-002) | Invisible Unicode character in the change | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`AGT-003`](#agt-003) | Change disables the git hooks | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`AGT-004`](#agt-004) | Dependency is not on the registry | critical | commit, pr, scheduled, manual, local | medium | 1 |
+| [`AGT-005`](#agt-005) | CI step cannot fail | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`AGT-007`](#agt-007) | Placeholder comment instead of code | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`AGT-016`](#agt-016) | Change is too large to review | medium | commit, pr, local | fast | 1 |
+| [`AGT-022`](#agt-022) | Model output reaches an executable sink | critical | commit, pr, scheduled, manual, local | fast | 1 |
 | [`AGT-024`](#agt-024) | Inline ignore without a reason | medium | commit, pr, scheduled, manual | fast | 1 |
 
 ---
@@ -177,6 +185,103 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 
 **Fix:** Read the finding, then apply or reject the suggestion on the added line.
 
+<a id="agt-001"></a>
+
+### AGT-001 · Agent instructions or configuration changed
+
+- **Id:** `AGT-001` · **alias:** `agent/instruction-change` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Catches:** A change edits an agent instruction or MCP configuration file, which silently changes what agents may do.
+
+**Fix:** Review the change by hand and state in the pull request what the new instruction allows that the old one did not.
+
+<a id="agt-002"></a>
+
+### AGT-002 · Invisible Unicode character in the change
+
+- **Id:** `AGT-002` · **alias:** `agent/hidden-unicode` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A zero-width, bidirectional or tag code point that changes how code reads without changing how it runs.
+
+**Fix:** Delete the character. If a string genuinely needs a zero-width joiner, build it from an escape (`\u200d`) so the source shows what it holds.
+
+<a id="agt-003"></a>
+
+### AGT-003 · Change disables the git hooks
+
+- **Id:** `AGT-003` · **alias:** `agent/hooks-disabled` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A script, config or command that runs git with the hooks turned off.
+
+**Fix:** Remove the flag or variable and fix what the hook reported.
+
+<a id="agt-004"></a>
+
+### AGT-004 · Dependency is not on the registry
+
+- **Id:** `AGT-004` · **alias:** `agent/package-does-not-exist` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** changed-files · **cost:** medium · **tier:** 1
+- **Needs:** registry
+
+**Catches:** A newly added dependency whose name does not exist on the npm registry.
+
+**Fix:** Correct the name, remove the dependency, or publish the package before depending on it.
+
+<a id="agt-005"></a>
+
+### AGT-005 · CI step cannot fail
+
+- **Id:** `AGT-005` · **alias:** `agent/suppressed-failure` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A workflow change that lets a failing check report success.
+
+**Fix:** Remove the suppression and fix the check, or delete the step: a check nobody enforces is worse than no check.
+
+<a id="agt-007"></a>
+
+### AGT-007 · Placeholder comment instead of code
+
+- **Id:** `AGT-007` · **alias:** `agent/elided-code` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** medium
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A comment standing in for code the change never wrote, such as a note that the rest is unchanged.
+
+**Fix:** Write the code the comment stands in for, or delete the comment if nothing was meant to be there.
+
+<a id="agt-016"></a>
+
+### AGT-016 · Change is too large to review
+
+- **Id:** `AGT-016` · **alias:** `agent/oversized-change` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Catches:** A change that touches more files or lines than one reviewer can check.
+
+**Fix:** Split the change into reviewable pieces, or explain in the pull request why it cannot be split.
+
+<a id="agt-022"></a>
+
+### AGT-022 · Model output reaches an executable sink
+
+- **Id:** `AGT-022` · **alias:** `agent/model-output-to-sink` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** medium
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A model response passed to eval, a shell command, a SQL string or a file path.
+
+**Fix:** Validate the answer against a fixed set of values and pass the matched value, never the model's text.
+
 <a id="agt-024"></a>
 
 ### AGT-024 · Inline ignore without a reason
@@ -267,7 +372,7 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 | Category | Rules |
 | --- | --- |
 | Secrets | 11 |
-| Agent safety | 2 |
+| Agent safety | 10 |
 | Supabase and database | 5 |
 | Dependencies and supply chain | 1 |
-| **total** | **19** |
+| **total** | **27** |

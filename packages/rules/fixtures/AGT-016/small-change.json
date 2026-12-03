@@ -1,0 +1,17 @@
+{
+  "name": "three files is a normal change",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/a.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const a = 1;\n"
+    },
+    {
+      "path": "src/b.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const b = 2;\n"
+    }
+  ],
+  "expect": []
+}

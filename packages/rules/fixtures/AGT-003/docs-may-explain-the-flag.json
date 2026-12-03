@@ -1,0 +1,12 @@
+{
+  "name": "documentation that mentions the flag is documentation",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "docs/contributing.md",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+Never use `--no-verify`; it skips the hook.\n"
+    }
+  ],
+  "expect": []
+}

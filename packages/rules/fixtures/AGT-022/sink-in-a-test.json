@@ -1,0 +1,12 @@
+{
+  "name": "a test quotes the sink on purpose",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/tools/agent.test.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,3 @@\n+it(\"runs the completion\", () => {\n+  expect(eval(completion)).toBe(\"ok\");\n+});\n"
+    }
+  ],
+  "expect": []
+}
