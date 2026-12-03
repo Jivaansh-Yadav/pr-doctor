@@ -4,7 +4,7 @@ Three pieces of infrastructure, each optional in a different way:
 
 | Piece               | Needed for                            | Without it                                                                           |
 | ------------------- | ------------------------------------- | ------------------------------------------------------------------------------------ |
-| Supabase (Postgres) | dashboard history, `/prdoctor ignore` | reviews work, dashboard shows the demo dataset, `ignore` returns "store unavailable" |
+| Supabase (Postgres) | dashboard history, `/repodoctor ignore` | reviews work, dashboard shows the demo dataset, `ignore` returns "store unavailable" |
 | Cloudflare Worker   | the GitHub App                        | use the Action instead                                                               |
 | Cloudflare Pages    | the dashboard                         | use the Action, or run the dashboard locally                                         |
 
@@ -147,5 +147,5 @@ a deploy, and as a canary in the deploy workflow.
 - [ ] `DASHBOARD_ORIGIN` matches the deployed dashboard
 - [ ] ping delivery green
 - [ ] one real pull request reviewed, one inline comment applied
-- [ ] `/prdoctor rerun` and `/prdoctor ignore <id>` tested by a maintainer
-- [ ] a non-maintainer's `/prdoctor rerun` does nothing
+- [ ] `/repodoctor rerun` and `/repodoctor ignore <id>` tested by a maintainer
+- [ ] a non-maintainer's `/repodoctor rerun` does nothing

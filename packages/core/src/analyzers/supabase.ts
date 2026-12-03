@@ -8,6 +8,7 @@ import type { Analyzer, AnalyzerContext, AddedLine, DiffFile, Finding } from "..
 import { findingId } from "../id.js";
 import { isIgnored } from "../globs.js";
 import { SQL_PATTERNS, maskSql, parseTableName, splitSql, type TableName } from "../sql.js";
+import { legacyRuleSettings } from "../config.js";
 
 const SERVER_PATH =
   /(^|\/)(server|api|actions|middleware|jobs|workers)\/|\.server\.[cm]?[jt]sx?$|\/(route|middleware)\.[cm]?[jt]sx?$/i;
@@ -42,13 +43,14 @@ interface SqlHit {
 }
 
 export async function analyzeSupabase(ctx: AnalyzerContext): Promise<Finding[]> {
-  if (!ctx.config.rules.supabaseRls.enabled) return [];
+  const settings = legacyRuleSettings(ctx.config);
+  if (!settings.supabaseRls.enabled) return [];
 
   const findings: Finding[] = [];
-  const allowlist = ctx.config.rules.supabaseRls.publicTables;
+  const allowlist = settings.supabaseRls.publicTables;
 
   const sqlFiles = ctx.files.filter(
-    (file) => file.path.toLowerCase().endsWith(".sql") && !isIgnored(file.path, ctx.config.ignorePaths),
+    (file) => file.path.toLowerCase().endsWith(".sql") && !isIgnored(file.path, ctx.config.ignore.paths),
   );
 
   const rlsEnabled = new Set<string>();
@@ -183,7 +185,7 @@ export async function analyzeSupabase(ctx: AnalyzerContext): Promise<Finding[]> 
   }
 
   for (const file of ctx.files) {
-    if (isIgnored(file.path, ctx.config.ignorePaths)) continue;
+    if (isIgnored(file.path, ctx.config.ignore.paths)) continue;
     if (!isClientFile(file.path, file.additions)) continue;
 
     for (const addition of file.additions) {

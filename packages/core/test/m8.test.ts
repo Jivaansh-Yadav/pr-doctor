@@ -240,19 +240,19 @@ describe("analyzeAi", () => {
     const files = [routeFile(), fileWithLines("src/auth/login.ts", ["export const login = 1;"])];
     const llm = fakeLlm('{"findings":[]}');
     const config = dbConfig();
-    config.rules.aiReview.maxFiles = 1;
+    config.rules["AIR-001"] = { options: { maxFiles: 1 } };
     const { notes } = await analyzeAi(contextWith(files, { llm, config }));
     expect(notes.some((note) => note.includes("covered 1 of 2"))).toBe(true);
 
     const disabled = dbConfig();
-    disabled.rules.aiReview.enabled = false;
+    disabled.rules["AIR-001"] = "off";
     expect((await analyzeAi(contextWith(files, { llm, config: disabled }))).findings).toEqual([]);
   });
 
   it("does not send ignored paths to the model", async () => {
     const ignored = fileWithLines("src/generated/schema.ts", ["export const schema = {};"]);
     const llm = fakeLlm('{"findings":[]}');
-    await analyzeAi(contextWith([ignored], { llm, config: dbConfig({ ignorePaths: ["src/generated/**"] }) }));
+    await analyzeAi(contextWith([ignored], { llm, config: dbConfig({ ignore: { paths: ["src/generated/**"], rules: [] } }) }));
     expect(llm.calls).toHaveLength(0);
   });
 });

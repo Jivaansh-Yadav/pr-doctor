@@ -5,12 +5,11 @@
  */
 
 import {
-  CONFIG_PATH,
   aiAnalyzer,
   conclusion as decideConclusion,
-  defaultConfig,
   dependenciesAnalyzer,
-  parseConfig,
+  failOnFor,
+  loadConfig,
   renderErrorSummary,
   renderReviewBody,
   renderSummary,
@@ -28,7 +27,7 @@ import {
   type LlmClient,
   type OsvClient,
   type ReviewStats,
-} from "@prdoctor/core";
+} from "@repo-doctor/core";
 import {
   completeCheck,
   getFileAtRef,
@@ -39,7 +38,7 @@ import {
   startCheck,
   type GhClient,
   type PullSummary,
-} from "@prdoctor/github";
+} from "@repo-doctor/github";
 import type { ReviewJob } from "./jobs.js";
 import type { Conclusion, Store, StoredFinding } from "./store.js";
 import { errorMessage, log } from "./log.js";
@@ -80,13 +79,9 @@ export async function collectFindings(
   const { files, notes: fileNotes } = await listPullFiles(deps.client, ref);
 
   // Configuration always comes from the base ref, never from the pull request's own branch.
-  const configText = await getFileAtRef(deps.client, {
-    owner: job.owner,
-    repo: job.repo,
-    path: CONFIG_PATH,
-    ref: pull.baseRef,
-  });
-  const parsed = configText === null ? { config: defaultConfig(), warnings: [] } : parseConfig(configText);
+  const parsed = await loadConfig((path) =>
+    getFileAtRef(deps.client, { owner: job.owner, repo: job.repo, path, ref: pull.baseRef }),
+  );
 
   const ignores = await deps.store.listIgnores(job.repositoryId).catch(() => [] as string[]);
 
@@ -115,9 +110,11 @@ export interface ReviewOutcome {
 }
 
 function checkTitle(verdict: Conclusion, count: number): string {
-  if (count === 0) return "PR Doctor passed";
+  if (count === 0) return "repo-doctor passed";
   const plural = count === 1 ? "issue" : "issues";
-  return verdict === "failure" ? `PR Doctor blocked this pull request: ${count} ${plural}` : `PR Doctor found ${count} ${plural}`;
+  return verdict === "failure"
+    ? `repo-doctor blocked this pull request: ${count} ${plural}`
+    : `repo-doctor found ${count} ${plural}`;
 }
 
 function metadata(findings: readonly Finding[]): StoredFinding[] {
@@ -164,13 +161,14 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
   try {
     const collection = await collectFindings(deps, job, { pull });
     const value = scoreFindings(collection.findings);
-    const verdict = decideConclusion(collection.findings, collection.config.failOn);
+    const gate = failOnFor(collection.config, "pr");
+    const verdict = decideConclusion(collection.findings, gate);
 
     const summary = renderSummary({
       score: value,
       findings: collection.findings,
       notes: collection.notes,
-      failOn: collection.config.failOn,
+      failOn: gate,
       conclusion: verdict,
       stats: collection.stats,
     });
@@ -279,7 +277,7 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
           ...ref,
           checkRunId,
           conclusion: "neutral",
-          title: "PR Doctor could not finish",
+          title: "repo-doctor could not finish",
           summary: renderErrorSummary(message),
         });
       } else {
@@ -287,7 +285,7 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
           ...ref,
           headSha: pull.headSha,
           conclusion: "neutral",
-          title: "PR Doctor could not finish",
+          title: "repo-doctor could not finish",
           summary: renderErrorSummary(message),
           annotations: [],
         });
@@ -301,7 +299,7 @@ export async function reviewPullRequest(deps: ReviewDeps, job: ReviewJob): Promi
 }
 
 function countOf(findings: readonly Finding[]): Record<Finding["severity"], number> {
-  const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+  const counts: Record<Finding["severity"], number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const finding of findings) counts[finding.severity] += 1;
   return counts;
 }
@@ -319,7 +317,7 @@ export async function explainFinding(
     return [
       `No finding with id \`${findingId}\` on the current head of this pull request.`,
       "",
-      "It may already be fixed, suppressed with `/prdoctor ignore`, or dropped by `ignoreRules` in `.prdoctor.yml`.",
+      "It may already be fixed, suppressed with `/repo-doctor ignore`, or dropped by `ignoreRules` in `.prdoctor.yml`.",
     ].join("\n");
   }
 

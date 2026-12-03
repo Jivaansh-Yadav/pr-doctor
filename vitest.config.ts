@@ -6,8 +6,8 @@ const resolve = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export default defineConfig({
   resolve: {
     alias: {
-      "@prdoctor/core": resolve("./packages/core/src/index.ts"),
-      "@prdoctor/github": resolve("./packages/github/src/index.ts"),
+      "@repo-doctor/core": resolve("./packages/core/src/index.ts"),
+      "@repo-doctor/github": resolve("./packages/github/src/index.ts"),
     },
   },
   test: {

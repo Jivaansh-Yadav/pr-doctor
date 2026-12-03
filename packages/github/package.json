@@ -1,5 +1,5 @@
 {
-  "name": "@prdoctor/github",
+  "name": "@repo-doctor/github",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@octokit/auth-app": "^7.1.4",
-    "@prdoctor/core": "workspace:*",
+    "@repo-doctor/core": "workspace:*",
     "octokit": "^4.1.2",
     "zod": "^3.24.1"
   }

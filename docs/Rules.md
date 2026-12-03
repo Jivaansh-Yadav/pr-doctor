@@ -4,8 +4,8 @@ Every rule reads added lines only. A finding carries: `rule`, `severity`, `file`
 `explanation`, an optional single-line `fix`, and a stable `id`.
 
 The `id` is a hash of the rule, the path and the line text — so the same mistake in two files gets two
-ids, and the same finding keeps its id across pushes. That is what `/prdoctor ignore <id>` and
-`/prdoctor explain <id>` address.
+ids, and the same finding keeps its id across pushes. That is what `/repodoctor ignore <id>` and
+`/repodoctor explain <id>` address.
 
 | Severity   | Score penalty | Annotation level |
 | ---------- | ------------- | ---------------- |
@@ -15,7 +15,7 @@ ids, and the same finding keeps its id across pushes. That is what `/prdoctor ig
 | `low`      | 1             | `notice`         |
 
 A rule that is wrong for your repository can be dropped by id: `ignoreRules: ["secrets/high-entropy"]`
-in `.prdoctor.yml`, globs included. It is the narrow version of `rules.secrets.enabled`, and
+in `.repo-doctor.yml`, globs included. It is the narrow version of `rules.secrets.enabled`, and
 [Configuration](Configuration.md#ignorerules) explains when to prefer one over the other.
 
 ---
@@ -69,7 +69,7 @@ The check looks at the password only, so a host like `db.example.com` does not h
 documented placeholder (`postgres://user:REPLACE_ME@host/db`) is suppressed like any other.
 
 > The first version of this paragraph used a connection string with a realistic password in it, and
-> PR Doctor flagged this page on the pull request that added the docs. The rule was right; the
+> repo-doctor flagged this page on the pull request that added the docs. The rule was right; the
 > example was wrong.
 
 ### `secrets/jwt-in-secret-variable` — high
@@ -192,6 +192,6 @@ token cannot read the diff there.
 
 ## What is not a rule
 
-PR Doctor has no data-flow analysis, no taint tracking and no cross-file reasoning. It finds mistakes
+repo-doctor has no data-flow analysis, no taint tracking and no cross-file reasoning. It finds mistakes
 that are wrong on their own line and reports them with the fix. Anything that needs to understand a
 program as a whole belongs in a different tool — see [Limits and FAQ](Limits-and-FAQ.md).

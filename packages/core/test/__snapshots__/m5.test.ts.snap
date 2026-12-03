@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`renderSummary > matches the expected shape 1`] = `
-"## PR Doctor — 62/100 · blocked
+"## repo-doctor — 62/100 · blocked
 
 **2** findings on the added lines.
 
@@ -11,6 +11,7 @@ exports[`renderSummary > matches the expected shape 1`] = `
 | High | 1 |
 | Medium | 0 |
 | Low | 0 |
+| Info | 0 |
 
 ### Findings
 
@@ -24,5 +25,5 @@ exports[`renderSummary > matches the expected shape 1`] = `
 - Dependency check unavailable: timeout
 
 ---
-<sub>Analyzed added lines only · \`failOn: critical\` · ignore a finding with \`/prdoctor ignore <id>\` · rerun with \`/prdoctor rerun\`</sub>"
+<sub>Analyzed added lines only · \`failOn: critical\` · ignore a finding with \`/repodoctor ignore <id>\` · rerun with \`/repodoctor rerun\`</sub>"
 `;

@@ -8,7 +8,7 @@ twenty minutes but adds commands, a dashboard and fork support.
 Add `.github/workflows/pr-doctor.yml`:
 
 ```yaml
-name: PR Doctor
+name: repo-doctor
 on: pull_request
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
 ```
 
 Commit it on a branch, open a pull request, and watch the **Checks** section. You should see one
-check run named `PR Doctor` within about thirty seconds.
+check run named `repo-doctor` within about thirty seconds.
 
 `ai-review: "false"` is deliberate for the first run: the model pass needs an API key, and it is
 better to see the deterministic rules on their own before adding an expensive one.

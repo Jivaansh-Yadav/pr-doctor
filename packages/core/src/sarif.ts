@@ -17,6 +17,7 @@ const LEVEL: Record<Severity, "error" | "warning" | "note"> = {
   high: "error",
   medium: "warning",
   low: "note",
+  info: "note",
 };
 
 export interface SarifRule {
@@ -132,7 +133,7 @@ export function toSarif(findings: readonly Finding[], options: SarifOptions = {}
       {
         tool: {
           driver: {
-            name: "PR Doctor",
+            name: "repo-doctor",
             informationUri,
             ...(options.version === undefined ? {} : { version: options.version }),
             rules,

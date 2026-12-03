@@ -13,6 +13,7 @@ import {
 } from "../types.js";
 import { findingId } from "../id.js";
 import { isIgnored } from "../globs.js";
+import { legacyRuleSettings } from "../config.js";
 import {
   collectDependencies,
   lowestFixedVersion,
@@ -40,10 +41,11 @@ export async function analyzeDependencies(ctx: AnalyzerContext): Promise<Analyze
   const notes: string[] = [];
   const findings: Finding[] = [];
 
-  if (!ctx.config.rules.dependencies.enabled) return { findings, notes };
+  const settings = legacyRuleSettings(ctx.config);
+  if (!settings.dependencies.enabled) return { findings, notes };
 
   const candidates = collectDependencies(ctx.files).filter(
-    (candidate) => !isIgnored(candidate.file, ctx.config.ignorePaths),
+    (candidate) => !isIgnored(candidate.file, ctx.config.ignore.paths),
   );
   if (candidates.length === 0) return { findings, notes };
 
@@ -75,7 +77,7 @@ export async function analyzeDependencies(ctx: AnalyzerContext): Promise<Analyze
     entries = entries.slice(0, MAX_PACKAGES);
   }
 
-  const minSeverity = ctx.config.rules.dependencies.minSeverity;
+  const minSeverity = settings.dependencies.minSeverity;
   let failure: string | null = null;
   let failedQueries = 0;
   let abandoned = false;

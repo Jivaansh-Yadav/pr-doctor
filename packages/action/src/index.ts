@@ -7,15 +7,15 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as core from "@actions/core";
 import {
-  CONFIG_PATH,
   aiAnalyzer,
   conclusion as decideConclusion,
   createLlmClient,
   createOsvClient,
-  defaultConfig,
   dependenciesAnalyzer,
   describeConfig,
-  parseConfig,
+  failOnFor,
+  isRuleOff,
+  loadConfig,
   renderReviewBody,
   renderSummary,
   runAnalyzers,
@@ -27,7 +27,7 @@ import {
   toSarif,
   type AnalyzerContext,
   type Config,
-} from "@prdoctor/core";
+} from "@repo-doctor/core";
 import {
   createOctokitClient,
   createOctokitClientFrom,
@@ -36,7 +36,7 @@ import {
   listPullFiles,
   publishCheck,
   publishReview,
-} from "@prdoctor/github";
+} from "@repo-doctor/github";
 import { z } from "zod";
 
 const eventSchema = z
@@ -63,9 +63,11 @@ function readPullNumber(): number {
 function applyInputs(config: Config, warnings: string[]): Config {
   const failOn = (core.getInput("fail-on") || "").trim().toLowerCase();
   if (failOn === "critical" || failOn === "high" || failOn === "never") {
-    config.failOn = failOn;
+    config.passes.pr.failOn = failOn;
   } else if (failOn !== "") {
-    warnings.push(`fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never — using ${config.failOn}.`);
+    warnings.push(
+      `fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never — using ${config.passes.pr.failOn}.`,
+    );
   }
 
   const readFlag = (name: string): boolean => {
@@ -76,8 +78,8 @@ function applyInputs(config: Config, warnings: string[]): Config {
     return true;
   };
 
-  if (!readFlag("ai-review")) config.rules.aiReview.enabled = false;
-  if (!readFlag("osv")) config.rules.dependencies.enabled = false;
+  if (!readFlag("ai-review")) config.rules["AIR-001"] = "off";
+  if (!readFlag("osv")) config.rules["DEP-*"] = "off";
   return config;
 }
 
@@ -107,8 +109,10 @@ async function main(): Promise<void> {
   if (pull === null) throw new Error(`pull request ${repository}#${pullNumber} could not be read`);
 
   const { files, notes: fileNotes } = await listPullFiles(client, ref);
-  const configText = await getFileAtRef(client, { owner, repo, path: CONFIG_PATH, ref: pull.baseRef });
-  const parsed = configText === null ? { config: defaultConfig(), warnings: [] } : parseConfig(configText);
+  // Config comes from the base ref, so the pull request cannot loosen the rules it is checked by.
+  const parsed = await loadConfig((path) =>
+    getFileAtRef(client, { owner, repo, path, ref: pull.baseRef }),
+  );
   const inputWarnings: string[] = [];
   const config = applyInputs(parsed.config, inputWarnings);
   const configWarnings = [...parsed.warnings, ...inputWarnings];
@@ -128,7 +132,7 @@ async function main(): Promise<void> {
     files,
     config,
     ...(llm ? { llm } : {}),
-    ...(config.rules.dependencies.enabled ? { osv: createOsvClient({ timeoutMs: 8_000 }) } : {}),
+    ...(isRuleOff(config, "DEP-001") ? {} : { osv: createOsvClient({ timeoutMs: 8_000 }) }),
   };
 
   const { findings, notes: runNotes } = await runAnalyzers(context, [
@@ -139,7 +143,8 @@ async function main(): Promise<void> {
   ]);
 
   const value = scoreFindings(findings);
-  const verdict = decideConclusion(findings, config.failOn);
+  const gate = failOnFor(config, "pr");
+  const verdict = decideConclusion(findings, gate);
 
   // The review goes first so anything it could not do — an unanchorable comment, a review that
   // would not update — shows up in the check summary instead of only in the job log.
@@ -164,14 +169,14 @@ async function main(): Promise<void> {
       `Review comments could not be posted: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  for (const note of reviewNotes) core.info(`PR Doctor note: ${note}`);
+  for (const note of reviewNotes) core.info(`repo-doctor note: ${note}`);
 
   const notes = [...configWarnings, ...fileNotes, ...runNotes, ...reviewNotes];
   const summary = renderSummary({
     score: value,
     findings,
     notes,
-    failOn: config.failOn,
+    failOn: gate,
     conclusion: verdict,
     stats: { filesReviewed: files.length, filesTotal: files.length, notes },
     commands: false,
@@ -183,8 +188,8 @@ async function main(): Promise<void> {
     conclusion: verdict,
     title:
       findings.length === 0
-        ? "PR Doctor passed"
-        : `PR Doctor found ${findings.length} issue${findings.length === 1 ? "" : "s"}`,
+        ? "repo-doctor passed"
+        : `repo-doctor found ${findings.length} issue${findings.length === 1 ? "" : "s"}`,
     summary,
     annotations: toAnnotations(findings),
   });
@@ -194,17 +199,17 @@ async function main(): Promise<void> {
     // Written before the outputs so a failing workflow still leaves the file for the next step.
     mkdirSync(dirname(sarifPath), { recursive: true });
     writeFileSync(sarifPath, `${JSON.stringify(toSarif(findings), null, 2)}\n`, "utf8");
-    core.info(`PR Doctor wrote SARIF to ${sarifPath}`);
+    core.info(`repo-doctor wrote SARIF to ${sarifPath}`);
     core.setOutput("sarif", sarifPath);
   }
 
   core.setOutput("score", String(value));
   core.setOutput("conclusion", verdict);
   core.setOutput("findings", String(findings.length));
-  core.info(`PR Doctor: ${value}/100 (${verdict}), ${findings.length} finding(s)`);
+  core.info(`repo-doctor: ${value}/100 (${verdict}), ${findings.length} finding(s)`);
 
   if (verdict === "failure") {
-    core.setFailed(`PR Doctor blocked this pull request: ${findings.length} finding(s) at or above ${config.failOn}`);
+    core.setFailed(`repo-doctor blocked this pull request: ${findings.length} finding(s) at or above ${gate}`);
   }
 }
 

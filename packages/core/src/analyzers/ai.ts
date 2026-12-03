@@ -1,3 +1,4 @@
+
 /**
  * AI risk analyzer. Flow: redact -> select -> prompt -> parse -> verify in code -> findings.
  * If the model is down or talks nonsense, the rule-based analyzers are unaffected and the summary
@@ -7,6 +8,7 @@
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding, LlmClient } from "../types.js";
 import { findingId } from "../id.js";
 import { isIgnored } from "../globs.js";
+import { legacyRuleSettings } from "../config.js";
 import { redactDiff } from "../redact.js";
 import { buildPrompt } from "../ai-prompt.js";
 import { parseAiResponse, toRuleId, verifyAiFindings } from "../ai-verify.js";
@@ -29,16 +31,17 @@ export async function analyzeAi(ctx: AnalyzerContext): Promise<AnalyzerResult> {
   const notes: string[] = [];
   const empty: Finding[] = [];
 
-  if (!ctx.config.rules.aiReview.enabled) return { findings: empty, notes };
+  const settings = legacyRuleSettings(ctx.config);
+  if (!settings.aiReview.enabled) return { findings: empty, notes };
 
   if (!ctx.llm) {
     notes.push("AI review skipped: no LLM API key configured.");
     return { findings: empty, notes };
   }
 
-  const candidates = ctx.files.filter((file) => !isIgnored(file.path, ctx.config.ignorePaths));
+  const candidates = ctx.files.filter((file) => !isIgnored(file.path, ctx.config.ignore.paths));
   const { files: redactedFiles, redactions } = redactDiff(candidates);
-  const prompt = buildPrompt(redactedFiles, ctx.config.rules.aiReview.maxFiles);
+  const prompt = buildPrompt(redactedFiles, settings.aiReview.maxFiles);
 
   if (prompt.reviewed.length === 0) {
     return { findings: empty, notes: ["AI review skipped: no reviewable files in this pull request."] };

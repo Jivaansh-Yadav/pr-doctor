@@ -22,8 +22,8 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@prdoctor/core": ["./packages/core/src/index.ts"],
-      "@prdoctor/github": ["./packages/github/src/index.ts"]
+      "@repo-doctor/core": ["./packages/core/src/index.ts"],
+      "@repo-doctor/github": ["./packages/github/src/index.ts"]
     }
   }
 }

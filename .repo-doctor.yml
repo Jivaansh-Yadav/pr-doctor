@@ -1,0 +1,24 @@
+# repo-doctor reviewing itself. Kept strict on purpose: the repository should be the first place a
+# noisy rule shows up.
+version: 2
+preset: strict
+
+ignore:
+  paths:
+    # Benchmark cases are deliberately full of fake secrets and vulnerable versions.
+    - "bench/cases/**"
+    # Test fixtures are fake by definition.
+    - "packages/**/test/fixtures/**"
+    - "apps/dashboard/src/mock.ts"
+  rules: []
+
+rules:
+  # Deterministic CI: the AI pass needs a key and would add variance to every run.
+  AIR-001: off
+  # Dependencies are pinned by the lockfile; the advisory check stays on at high and above.
+  DEP-001: { severity: high }
+
+passes:
+  commit: { failOn: critical }
+  pr: { failOn: critical }
+  scheduled: { openIssue: true, history: false }

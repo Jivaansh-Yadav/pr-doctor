@@ -1,6 +1,6 @@
-name: "PR Doctor"
-description: "Review a pull request diff for leaked secrets, unsafe Supabase/SQL, vulnerable dependencies and risky code."
-author: "PR Doctor"
+name: "repo-doctor"
+description: "Safety net for AI-assisted repositories: secrets, unsafe Supabase/SQL, vulnerable dependencies, test tampering and risky code on every push and pull request."
+author: "repo-doctor"
 branding:
   icon: "shield"
   color: "purple"
@@ -11,7 +11,7 @@ inputs:
     required: true
     default: ${{ github.token }}
   fail-on:
-    description: "Fail the job on this severity or above: `critical`, `high` or `never`. Overrides .prdoctor.yml."
+    description: "Fail the job on this severity or above: `critical`, `high` or `never`. Overrides .repo-doctor.yml."
     required: false
     default: ""
   ai-review:
@@ -37,7 +37,7 @@ inputs:
   sarif-file:
     description: "Write a SARIF 2.1.0 file here for `github/codeql-action/upload-sarif`. Empty disables it."
     required: false
-    default: "pr-doctor.sarif"
+    default: "repo-doctor.sarif"
 
 outputs:
   score:

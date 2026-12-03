@@ -68,7 +68,7 @@ two clients.
 | Tolerant SQL statement splitting         | `packages/core/src/sql.ts`                         |
 | Fingerprints / finding ids               | `packages/core/src/id.ts`                          |
 | Placeholder detection, masking, entropy  | `packages/core/src/entropy.ts`                     |
-| `.prdoctor.yml` parsing and warnings     | `packages/core/src/config.ts`                      |
+| `.repo-doctor.yml` parsing and warnings     | `packages/core/src/config.ts`                      |
 | Score and conclusion                     | `packages/core/src/score.ts`                       |
 | Everything rendered for GitHub           | `packages/core/src/render.ts`                      |
 | Octokit, retries, pagination             | `packages/github/src/*`                            |
@@ -124,7 +124,7 @@ the same `Finding[]` keeps them from disagreeing.
 
 A pull request keeps exactly one live review. Inline comments from the previous run are deleted, and
 the previous review body is rewritten to "superseded". Dismissing it is not an option: GitHub only
-dismisses reviews in the `APPROVED` or `CHANGES_REQUESTED` state, and PR Doctor always posts
+dismisses reviews in the `APPROVED` or `CHANGES_REQUESTED` state, and repo-doctor always posts
 `COMMENT`, so the dismissal endpoint answers `422` every time. A push that finds nothing to fix and
 follows an already passing review posts nothing at all — otherwise a clean pull request collects one
 identical review per push.

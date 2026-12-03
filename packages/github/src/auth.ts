@@ -38,7 +38,7 @@ export interface OctokitOptions {
   timeoutMs?: number;
 }
 
-/** One place that decides how PR Doctor talks to GitHub. */
+/** One place that decides how repo-doctor talks to GitHub. */
 export function createOctokitClientFrom(auth: string, options: OctokitOptions = {}): Octokit {
   const fetchImpl = options.fetch ?? withTimeout(fetch, options.timeoutMs ?? GITHUB_REQUEST_TIMEOUT_MS);
   return new Octokit({ auth, request: { fetch: fetchImpl } });

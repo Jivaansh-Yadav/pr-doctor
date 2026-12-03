@@ -3,10 +3,19 @@
  * creates the check with the first chunk and appends the rest with PATCH requests.
  */
 
-import type { Annotation } from "@prdoctor/core";
+import type { Annotation } from "@repo-doctor/core";
 import type { GhClient, RepoRef } from "./types.js";
 
-export const CHECK_NAME = "PR Doctor";
+/**
+ * Check names. One name per pass so a commit pass and a PR pass on the same SHA never overwrite each
+ * other's result (the `repo-doctor / <pass>` convention).
+ */
+export const CHECK_NAMES = {
+  commit: "repo-doctor / commit",
+  pr: "repo-doctor / pr",
+  scan: "repo-doctor / scan",
+} as const;
+export const CHECK_NAME = CHECK_NAMES.pr;
 const MAX_SUMMARY_CHARS = 65_000;
 
 export type CheckConclusion = "success" | "failure" | "neutral";
@@ -42,7 +51,7 @@ export async function startCheck(
     status: "in_progress",
     output: {
       title: "Reviewing this pull request",
-      summary: "PR Doctor is analyzing the added lines. This usually takes a few seconds.",
+      summary: "repo-doctor is analyzing the added lines. This usually takes a few seconds.",
     },
   });
   return typeof response.data?.id === "number" ? response.data.id : null;

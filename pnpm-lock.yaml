@@ -78,10 +78,10 @@ importers:
 
   apps/worker:
     dependencies:
-      '@prdoctor/core':
+      '@repo-doctor/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@prdoctor/github':
+      '@repo-doctor/github':
         specifier: workspace:*
         version: link:../../packages/github
       hono:
@@ -112,10 +112,10 @@ importers:
       '@actions/core':
         specifier: ^1.11.1
         version: 1.11.1
-      '@prdoctor/core':
+      '@repo-doctor/core':
         specifier: workspace:*
         version: link:../core
-      '@prdoctor/github':
+      '@repo-doctor/github':
         specifier: workspace:*
         version: link:../github
       octokit:
@@ -149,7 +149,7 @@ importers:
       '@octokit/auth-app':
         specifier: ^7.1.4
         version: 7.2.2
-      '@prdoctor/core':
+      '@repo-doctor/core':
         specifier: workspace:*
         version: link:../core
       octokit:

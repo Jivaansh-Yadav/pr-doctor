@@ -39,7 +39,7 @@ const review: StoredReview = {
   headSha: "abc123def456",
   score: 87,
   conclusion: "neutral",
-  counts: { critical: 0, high: 1, medium: 2, low: 0 },
+  counts: { critical: 0, high: 1, medium: 2, low: 0, info: 0 },
   findings: [
     { id: "0123456789abcdef", rule: "secrets/aws-access-key", severity: "high", path: "src/config.ts", line: 3, title: "AWS access key committed" },
   ],

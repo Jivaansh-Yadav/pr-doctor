@@ -3,7 +3,7 @@
  * line text, never a diff, never a file. The dashboard reads through the Worker, never Supabase.
  */
 
-import type { Severity } from "@prdoctor/core";
+import type { Severity } from "@repo-doctor/core";
 import type { Env } from "./env.js";
 import { createSupabaseStore } from "./supabase-store.js";
 

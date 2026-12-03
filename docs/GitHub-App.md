@@ -56,12 +56,12 @@ GitHub ──webhook──▶ POST /webhook
 | `pull_request.ready_for_review` | review (drafts were skipped)                               |
 | `pull_request.*` draft          | ignored until it is not a draft                            |
 | `pull_request.*` from a bot     | ignored — this is what stops a loop with other bots        |
-| `issue_comment.created` on a PR | command, if the first line starts with `/prdoctor`         |
+| `issue_comment.created` on a PR | command, if the first line starts with `/repodoctor`         |
 | `issue_comment` on an issue     | ignored                                                    |
 | `ping`                          | `200 { ok: true }` — the "test" button in the App settings |
 
 Every other event, and every malformed payload, is ignored with a reason and a `200`. GitHub retries
-anything that is not a 2xx, so an event PR Doctor does not understand must not be able to retry
+anything that is not a 2xx, so an event repo-doctor does not understand must not be able to retry
 forever.
 
 ### Idempotency
@@ -75,14 +75,14 @@ Two jobs for the same commit would post two reviews. Three things prevent it:
 
 ## Commands
 
-Comment on a pull request. Only the first non-empty line counts, and it must start with `/prdoctor`.
+Comment on a pull request. Only the first non-empty line counts, and it must start with `/repodoctor`.
 
 | Command                          | Effect                                               |
 | -------------------------------- | ---------------------------------------------------- |
-| `/prdoctor rerun`                | review the latest commit again                       |
-| `/prdoctor explain <finding-id>` | what the finding means, where to look, how to fix it |
-| `/prdoctor ignore <finding-id>`  | stop reporting that finding in this repository       |
-| `/prdoctor` (alone)              | print the help text                                  |
+| `/repodoctor rerun`                | review the latest commit again                       |
+| `/repodoctor explain <finding-id>` | what the finding means, where to look, how to fix it |
+| `/repodoctor ignore <finding-id>`  | stop reporting that finding in this repository       |
+| `/repodoctor` (alone)              | print the help text                                  |
 
 Finding ids appear in the check summary and in every inline comment. `<finding-id>` is a 16-character
 hash of rule, path and line text.
@@ -126,11 +126,11 @@ never show you what the code said, only what was wrong with it.
 | Metrics          | optional Analytics Engine dataset, one data point per review             |
 | Failed jobs      | dead-letter queue `prdoctor-review-dlq`                                  |
 | Health           | `GET /healthz` returns the running version                               |
-| Rate limits      | GitHub secondary limits are retried with backoff in `@prdoctor/github`   |
+| Rate limits      | GitHub secondary limits are retried with backoff in `@repo-doctor/github`   |
 | Rotating the key | new `.pem`, `wrangler secret put GITHUB_PRIVATE_KEY`, no redeploy needed |
 
 A failed review reports itself before it is retried: the catch block patches the check to
-`neutral` with the title "PR Doctor could not finish" and the error inside the summary, so a broken run
+`neutral` with the title "repo-doctor could not finish" and the error inside the summary, so a broken run
 leaves an explanation rather than a check stuck on _pending_. The message is then retried up to three
 times and finally lands in the dead-letter queue.
 

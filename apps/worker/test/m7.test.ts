@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GhClient, GhResponse } from "@prdoctor/github";
+import type { GhClient, GhResponse } from "@repo-doctor/github";
 import { createApp } from "../src/index.js";
 import type { Env } from "../src/env.js";
 import type { ReviewJob } from "../src/jobs.js";
@@ -159,22 +159,22 @@ describe("decide", () => {
   });
 
   it("parses slash commands on pull requests", () => {
-    const decision = decide("issue_comment", commentPayload("/prdoctor rerun"), "d");
+    const decision = decide("issue_comment", commentPayload("/repodoctor rerun"), "d");
     expect(decision).toMatchObject({
       kind: "command",
       job: { trigger: "command", command: { name: "rerun", actor: "octocat" } },
     });
 
-    const explain = decide("issue_comment", commentPayload("/prdoctor explain 0123456789abcdef"), "d");
+    const explain = decide("issue_comment", commentPayload("/repodoctor explain 0123456789abcdef"), "d");
     expect(explain).toMatchObject({ kind: "command", job: { command: { name: "explain", argument: "0123456789abcdef" } } });
   });
 
   it("answers help and unknown commands with the help text", () => {
-    const help = decide("issue_comment", commentPayload("/prdoctor"), "d");
+    const help = decide("issue_comment", commentPayload("/repodoctor"), "d");
     expect(help.kind).toBe("reply");
-    if (help.kind === "reply") expect(help.body).toContain("PR Doctor commands");
+    if (help.kind === "reply") expect(help.body).toContain("repo-doctor commands");
 
-    const unknown = decide("issue_comment", commentPayload("/prdoctor deploy"), "d");
+    const unknown = decide("issue_comment", commentPayload("/repodoctor deploy"), "d");
     expect(unknown.kind).toBe("reply");
     if (unknown.kind === "reply") expect(unknown.body).toContain("Unknown command");
   });
@@ -182,9 +182,9 @@ describe("decide", () => {
   it("ignores ordinary comments, comments on issues, and edits", () => {
     expect(decide("issue_comment", commentPayload("looks good to me"), "d").kind).toBe("ignored");
     expect(
-      decide("issue_comment", commentPayload("/prdoctor rerun", { issue: { number: 3 } }), "d").kind,
+      decide("issue_comment", commentPayload("/repodoctor rerun", { issue: { number: 3 } }), "d").kind,
     ).toBe("ignored");
-    expect(decide("issue_comment", commentPayload("/prdoctor rerun", { action: "edited" }), "d").kind).toBe(
+    expect(decide("issue_comment", commentPayload("/repodoctor rerun", { action: "edited" }), "d").kind).toBe(
       "ignored",
     );
   });
@@ -306,7 +306,7 @@ describe("POST /webhook", () => {
 
   it("refuses a command from someone without write access", async () => {
     const { env, sent } = testEnv();
-    const raw = JSON.stringify(commentPayload("/prdoctor rerun"));
+    const raw = JSON.stringify(commentPayload("/repodoctor rerun"));
     const response = await createApp({ getClient: async () => fakeClient("read") }).fetch(
       new Request("http://worker.test/webhook", {
         method: "POST",
@@ -326,7 +326,7 @@ describe("POST /webhook", () => {
 
   it("queues an authorized command", async () => {
     const { env, sent } = testEnv();
-    const raw = JSON.stringify(commentPayload("/prdoctor rerun"));
+    const raw = JSON.stringify(commentPayload("/repodoctor rerun"));
     const response = await createApp({ getClient: async () => fakeClient("admin") }).fetch(
       new Request("http://worker.test/webhook", {
         method: "POST",

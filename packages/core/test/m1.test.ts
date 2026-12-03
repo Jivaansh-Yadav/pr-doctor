@@ -124,68 +124,64 @@ describe("parseConfig", () => {
     expect(parseConfig("")).toEqual({ config: defaultConfig(), warnings: [] });
   });
 
-  it("merges a valid config over the defaults", () => {
+  it("merges a valid version 2 config over the defaults", () => {
     const { config, warnings } = parseConfig(
       [
-        "version: 1",
-        "failOn: high",
-        "ignorePaths:",
-        '  - "docs/**"',
+        "version: 2",
+        "preset: strict",
+        "ignore:",
+        '  paths: ["docs/**"]',
+        "passes:",
+        "  pr:",
+        "    failOn: high",
         "rules:",
-        "  secrets:",
-        "    enabled: false",
-        "  supabaseRls:",
-        "    publicTables: [profiles]",
-        "  dependencies:",
-        "    minSeverity: medium",
-        "  aiReview:",
-        "    maxFiles: 5",
+        "  SEC-001: off",
+        "  SBA-001:",
+        "    options:",
+        "      publicTables: [profiles]",
       ].join("\n"),
     );
 
     expect(warnings).toEqual([]);
-    expect(config.failOn).toBe("high");
-    expect(config.ignorePaths).toEqual(["docs/**"]);
-    expect(config.rules.secrets.enabled).toBe(false);
-    expect(config.rules.supabaseRls.publicTables).toEqual(["profiles"]);
-    expect(config.rules.dependencies.minSeverity).toBe("medium");
-    expect(config.rules.aiReview.maxFiles).toBe(5);
+    expect(config.preset).toBe("strict");
+    expect(config.passes.pr.failOn).toBe("high");
+    expect(config.ignore.paths).toEqual(["docs/**"]);
+    expect(config.rules["SEC-001"]).toBe("off");
+    expect(config.rules["SBA-001"]).toEqual({ options: { publicTables: ["profiles"] } });
   });
 
   it("falls back per field and explains why", () => {
     const { config, warnings } = parseConfigObject({
-      failOn: "sometimes",
-      ignorePaths: "docs/**",
-      rules: { dependencies: { minSeverity: "urgent", enabled: "yes" }, aiReview: { maxFiles: 0 } },
+      version: 2,
+      passes: { pr: { failOn: "sometimes", minConfidence: "certain" } },
+      ignore: { paths: "docs/**" },
+      verify: { timeoutSec: 0 },
     });
 
-    expect(config.failOn).toBe("critical");
-    expect(config.ignorePaths).toEqual([]);
-    expect(config.rules.dependencies.minSeverity).toBe("high");
-    expect(config.rules.dependencies.enabled).toBe(true);
-    expect(config.rules.aiReview.maxFiles).toBe(15);
+    expect(config.passes.pr.failOn).toBe("critical");
+    expect(config.passes.pr.minConfidence).toBe("medium");
+    expect(config.ignore.paths).toEqual([]);
+    expect(config.verify.timeoutSec).toBe(600);
     expect(warnings).toEqual(
       expect.arrayContaining([
-        expect.stringContaining("failOn"),
-        expect.stringContaining("ignorePaths"),
-        expect.stringContaining("minSeverity"),
-        expect.stringContaining("rules.dependencies.enabled"),
-        expect.stringContaining("maxFiles"),
+        expect.stringContaining("passes.pr.failOn"),
+        expect.stringContaining("passes.pr.minConfidence"),
+        expect.stringContaining("ignore.paths"),
+        expect.stringContaining("verify.timeoutSec"),
       ]),
     );
   });
 
   it("warns about unknown keys without dropping the known ones", () => {
     const { config, warnings } = parseConfigObject({
-      failOn: "never",
+      version: 2,
+      ignores: ["typo"],
       surprise: true,
-      rules: { secrets: { enabled: true, extra: 1 }, mystery: {} },
     });
 
-    expect(config.failOn).toBe("never");
+    expect(config.version).toBe(2);
     expect(warnings.some((w) => w.includes("surprise"))).toBe(true);
-    expect(warnings.some((w) => w.includes("extra"))).toBe(true);
-    expect(warnings.some((w) => w.includes("mystery"))).toBe(true);
+    expect(warnings.some((w) => w.includes("ignores"))).toBe(true);
   });
 
   it("survives invalid YAML and non-mapping YAML", () => {
@@ -193,8 +189,9 @@ describe("parseConfig", () => {
     expect(parseConfig("- just\n- a list").warnings[0]).toContain("expected a YAML mapping");
   });
 
-  it("clamps aiReview.maxFiles to a sane range", () => {
-    expect(parseConfigObject({ rules: { aiReview: { maxFiles: 500 } } }).config.rules.aiReview.maxFiles).toBe(15);
-    expect(parseConfigObject({ rules: { aiReview: { maxFiles: 2.5 } } }).config.rules.aiReview.maxFiles).toBe(15);
+  it("rejects a rule override that is neither off nor an object", () => {
+    const { config, warnings } = parseConfigObject({ version: 2, rules: { "SEC-001": "sometimes" } });
+    expect(config.rules["SEC-001"]).toBeUndefined();
+    expect(warnings.join("\n")).toContain("rules.SEC-001");
   });
 });

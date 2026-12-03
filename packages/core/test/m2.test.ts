@@ -140,7 +140,7 @@ describe("secrets: negatives", () => {
     expect(await analyzeSecrets(contextWith([lock, minified]))).toEqual([]);
     expect(
       await analyzeSecrets(
-        contextWith([ignored], { config: dbConfig({ ignorePaths: ["src/vendor/**"] }) }),
+        contextWith([ignored], { config: dbConfig({ ignore: { paths: ["src/vendor/**"], rules: [] } }) }),
       ),
     ).toEqual([]);
   });
@@ -194,7 +194,7 @@ describe("secrets: negatives", () => {
   it("does nothing when the rule is disabled", async () => {
     const file = parsePatch("src/config.ts", "modified", readFixture("secrets", "aws.diff"));
     const config = dbConfig();
-    config.rules.secrets.enabled = false;
+    config.rules["SEC-*"] = "off";
     expect(await analyzeSecrets(contextWith([file], { config }))).toEqual([]);
   });
 

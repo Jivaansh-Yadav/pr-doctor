@@ -1,7 +1,7 @@
 /** Queue consumer: one job per review or command, with a bounded retry and a dead-letter queue. */
 
-import { createLlmClient, createOsvClient } from "@prdoctor/core";
-import { createOctokitClient, getInstallationOctokit, withRetry, type GhClient } from "@prdoctor/github";
+import { createLlmClient, createOsvClient } from "@repo-doctor/core";
+import { createOctokitClient, getInstallationOctokit, withRetry, type GhClient } from "@repo-doctor/github";
 import { handleCommand } from "./commands.js";
 import { readAppSetup, type Env } from "./env.js";
 import type { ReviewJob } from "./jobs.js";
