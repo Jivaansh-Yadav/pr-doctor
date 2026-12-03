@@ -27,7 +27,7 @@ describe("configToYaml", () => {
           criticalIssue: true,
         },
         pr: { categories: "all", failOn: "high", minConfidence: "low" },
-        scheduled: { categories: ["dependencies"], failOn: "never", minConfidence: "low", cron: "0 3 * * 1", history: true, openIssue: false },
+        scheduled: { categories: ["dependencies"], failOn: "never", minConfidence: "low", cron: "0 3 * * 1", history: true, openIssue: false, badge: false },
       },
       rules: { "SEC-001": { severity: "high" }, "DEP-*": "off", "TST-001": {} },
       verify: { commands: { test: "pnpm test", "type check": "tsc --noEmit" }, timeoutSec: 120 },

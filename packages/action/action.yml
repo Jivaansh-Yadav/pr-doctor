@@ -56,6 +56,10 @@ outputs:
     description: "The pass that ran: `commit`, `pr`, `scheduled` or `manual`."
   sarif:
     description: "Path to the SARIF file that was written, or empty when `sarif-file` was disabled."
+  health-issue:
+    description: "Number of the Repo Health Report issue. Scheduled and manual passes only."
+  badge:
+    description: "Raw URL of the badge JSON on the `repo-doctor-data` branch. Scheduled and manual passes only."
 
 runs:
   using: "node24"

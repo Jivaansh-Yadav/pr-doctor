@@ -30,6 +30,7 @@ passes:
     categories: all
     history: false
     openIssue: true
+    badge: true
     failOn: never
 
 rules:
@@ -231,6 +232,21 @@ crashed review — and never a silent "clean".
 repo-doctor baseline update   # rewrite the file from a full scan
 repo-doctor baseline show     # what is in it
 ```
+
+## The scheduled pass
+
+`passes.scheduled` describes the one pass that runs without a diff: cron, `workflow_dispatch`, or
+`repo-doctor scan`.
+
+| Key         | Default     | Meaning                                                                                                               |
+| ----------- | ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| `cron`      | `0 3 * * 1` | What the App schedules and what `init` writes into the workflow. Informational for the Action.                        |
+| `history`   | `false`     | Reserve for the history rules; no rule reads it yet.                                                                  |
+| `openIssue` | `true`      | Keep one `Repo health` issue up to date. Needs `issues: write`.                                                       |
+| `badge`     | `true`      | Publish `repo-doctor-badge.json` on the `repo-doctor-data` branch. Needs `contents: write`; public repositories only. |
+
+Both outputs are best-effort: without the permission the scan still runs and the check summary says
+which grant is missing. See [GitHub Action](GitHub-Action.md#the-scheduled-pass-report-badge-and-trend).
 
 ## Precedence
 

@@ -5,6 +5,9 @@ name: repo-doctor
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # The full scan is dogfooded by hand: it writes a health issue and a badge branch, and this
+  # repository should not grow those on a schedule nobody asked for.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,7 +16,7 @@ permissions:
   security-events: write # for the SARIF upload below
 
 concurrency:
-  group: repo-doctor-${{ github.event.pull_request.number }}
+  group: repo-doctor-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,6 +25,7 @@ jobs:
     # Dependabot pull requests get a read-only GITHUB_TOKEN, so the check run and the review comment
     # cannot be posted; forks have the same problem. Both are documented in the README.
     if: >-
+      github.event_name == 'pull_request' &&
       github.event.pull_request.draft == false &&
       github.actor != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
@@ -42,3 +46,36 @@ jobs:
         with:
           sarif_file: ${{ steps.doctor.outputs.sarif }}
           category: repo-doctor
+
+  # A manual dispatch runs the whole repository instead of the diff, and exercises the outputs a
+  # scheduled scan produces: the health issue, the badge on `repo-doctor-data`, the job summary.
+  scan:
+    name: full scan
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # The fix hints, the report and the badge all need to write; the default token is read-only in
+    # this repository's settings, so the grants are spelled out here.
+    permissions:
+      contents: write
+      issues: write
+      checks: write
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: doctor
+        uses: ./packages/action
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pass: scheduled
+          ai-review: "false"
+          osv: "false"
+          sarif-file: ${{ runner.temp }}/repo-doctor.sarif
+
+      - if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.doctor.outputs.sarif }}
+          category: repo-doctor-scan

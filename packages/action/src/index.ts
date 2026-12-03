@@ -69,6 +69,7 @@ async function main(): Promise<void> {
   if (!headSha) throw new Error("GITHUB_SHA is not set; a check run must be attached to a commit");
   const loaded = await loadScanConfig(target.workspace);
   const warnings: string[] = [];
+  const config = applyInputs(loaded.config, warnings);
   await runScanPass({
     client,
     owner: target.owner,
@@ -76,7 +77,7 @@ async function main(): Promise<void> {
     workspace: target.workspace,
     pass: decision.pass,
     headSha,
-    config: applyInputs(loaded.config, warnings),
+    config,
     configWarnings: [...loaded.warnings, ...warnings],
     clients,
     baseline: loaded.baseline,

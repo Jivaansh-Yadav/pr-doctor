@@ -71,6 +71,7 @@ const configSchema = z.object({
           cron: z.string().min(1).optional(),
           history: z.boolean().optional(),
           openIssue: z.boolean().optional(),
+          badge: z.boolean().optional(),
         })
         .optional(),
     })
@@ -124,6 +125,7 @@ export function defaultConfig(): Config {
         cron: "0 3 * * 1",
         history: false,
         openIssue: true,
+        badge: true,
       },
     },
     rules: {},
@@ -324,6 +326,7 @@ export function parseConfigObject(input: unknown): ParsedConfig {
     if (scheduled.cron !== undefined) config.passes.scheduled.cron = scheduled.cron;
     if (scheduled.history !== undefined) config.passes.scheduled.history = scheduled.history;
     if (scheduled.openIssue !== undefined) config.passes.scheduled.openIssue = scheduled.openIssue;
+    if (scheduled.badge !== undefined) config.passes.scheduled.badge = scheduled.badge;
   }
 
   if (value.rules !== undefined) config.rules = value.rules as Config["rules"];
