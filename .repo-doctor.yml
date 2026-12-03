@@ -20,6 +20,11 @@ rules:
   AIR-001: off
   # Dependencies are pinned by the lockfile; the advisory check stays on at high and above.
   DEP-001: { options: { minSeverity: high } }
+  # A milestone lands as one pull request on purpose: the rules, their fixtures, the docs and the
+  # generated report belong together, and splitting them would only move the review cost around.
+  # The limit is raised rather than the rule switched off, so a genuinely runaway change still lands
+  # above it.
+  AGT-016: { options: { maxLines: 3000 } }
 
 passes:
   commit: { failOn: critical }

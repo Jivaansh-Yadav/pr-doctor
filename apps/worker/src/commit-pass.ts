@@ -89,7 +89,15 @@ interface Collected {
 }
 
 function emptyOutcome(skipped: CommitOutcome["skipped"], notes: string[]): CommitOutcome {
-  return { ok: true, skipped, score: 0, conclusion: "success", findings: 0, checkRunId: null, notes };
+  return {
+    ok: true,
+    skipped,
+    score: 0,
+    conclusion: "success",
+    findings: 0,
+    checkRunId: null,
+    notes,
+  };
 }
 
 /** Which ref the *previous* state of the branch can be read from. Never the pushed ref. */
@@ -112,7 +120,9 @@ async function readConfigFor(
     return {
       parsed,
       ref: job.defaultBranch,
-      notes: [`New branch: \`.repo-doctor.yml\` was read from \`${job.defaultBranch}\`, not from the branch itself.`],
+      notes: [
+        `New branch: \`.repo-doctor.yml\` was read from \`${job.defaultBranch}\`, not from the branch itself.`,
+      ],
     };
   }
 
@@ -169,7 +179,10 @@ async function collect(deps: ReviewDeps, job: PushJob): Promise<Collected> {
   if (compareBase === null) {
     files = mergeFileDiffs(commitDiffs.map((diff) => diff.files));
     if (files.length === 0) notes.push("The new branch had no readable file changes.");
-    else notes.push("The branch starts at a root commit: the diff is built from the pushed commits themselves.");
+    else
+      notes.push(
+        "The branch starts at a root commit: the diff is built from the pushed commits themselves.",
+      );
   } else {
     const compared = await getCompare(deps.client, {
       owner: job.owner,
@@ -188,7 +201,9 @@ async function collect(deps: ReviewDeps, job: PushJob): Promise<Collected> {
       // The compare can come back empty after a rewrite, or when GitHub refuses the range. The
       // commits are still readable, so the pass scores those rather than reporting a clean push.
       files = mergeFileDiffs(commitDiffs.map((diff) => diff.files));
-      notes.push("The compared range could not be read; the analyzed commits were used as the diff.");
+      notes.push(
+        "The compared range could not be read; the analyzed commits were used as the diff.",
+      );
     }
   }
 
@@ -213,7 +228,9 @@ async function collect(deps: ReviewDeps, job: PushJob): Promise<Collected> {
   );
   if (agent.agentAuthored) {
     const summary = agentSummary(agent);
-    notes.push(`Agent-authored: ${summary === null ? "yes" : summary.replace(/^agent-authored commit \(/, "").replace(/\)$/, "")}.`);
+    notes.push(
+      `Agent-authored: ${summary === null ? "yes" : summary.replace(/^agent-authored commit \(/, "").replace(/\)$/, "")}.`,
+    );
     for (const reason of agent.reasons.slice(1)) notes.push(`Also detected: ${reason}.`);
   }
 
@@ -242,8 +259,11 @@ async function collect(deps: ReviewDeps, job: PushJob): Promise<Collected> {
     agentAuthored: agent.agentAuthored,
     baseline,
     suppressed: new Set(suppressed),
-    ...(deps.llm ? { clients: { llm: deps.llm } } : {}),
-    ...(deps.osv ? { clients: { osv: deps.osv } } : {}),
+    clients: {
+      ...(deps.llm ? { llm: deps.llm } : {}),
+      ...(deps.osv ? { osv: deps.osv } : {}),
+      ...(deps.registry ? { registry: deps.registry } : {}),
+    },
   });
   notes.push(...run.notes);
 
@@ -309,7 +329,9 @@ async function reportCriticals(
           }),
         });
       } catch (error) {
-        notes.push(`A comment on commit \`${sha.slice(0, 7)}\` could not be posted: ${errorMessage(error)}`);
+        notes.push(
+          `A comment on commit \`${sha.slice(0, 7)}\` could not be posted: ${errorMessage(error)}`,
+        );
       }
     }
     if (criticals.length > MAX_COMMIT_COMMENTS) {
@@ -321,14 +343,27 @@ async function reportCriticals(
 
   const title = `Critical finding on ${job.branch}`;
   try {
-    const open = await listIssuesByLabel(deps.client, { owner: job.owner, repo: job.repo, label: ISSUE_LABEL });
+    const open = await listIssuesByLabel(deps.client, {
+      owner: job.owner,
+      repo: job.repo,
+      label: ISSUE_LABEL,
+    });
     const existing = open.find((issue) => issue.title === title);
-    const known = existing === undefined ? [] : criticals.filter((finding) => existing.body.includes(finding.id));
+    const known =
+      existing === undefined
+        ? []
+        : criticals.filter((finding) => existing.body.includes(finding.id));
     const fresh = criticals.filter((finding) => !known.includes(finding));
 
     if (existing === undefined) {
       const body = renderCriticalIssue({ branch: job.branch, ref: job.after, findings: criticals });
-      await createIssue(deps.client, { owner: job.owner, repo: job.repo, title, body, labels: [ISSUE_LABEL] });
+      await createIssue(deps.client, {
+        owner: job.owner,
+        repo: job.repo,
+        title,
+        body,
+        labels: [ISSUE_LABEL],
+      });
     } else if (fresh.length > 0) {
       // Re-render from the findings already listed in the body plus the new ones, so the issue stays
       // a single list rather than growing duplicate sections.
@@ -337,7 +372,12 @@ async function reportCriticals(
         ref: job.after,
         findings: [...criticals.filter((finding) => existing.body.includes(finding.id)), ...fresh],
       });
-      await updateIssue(deps.client, { owner: job.owner, repo: job.repo, issueNumber: existing.number, body });
+      await updateIssue(deps.client, {
+        owner: job.owner,
+        repo: job.repo,
+        issueNumber: existing.number,
+        body,
+      });
     }
   } catch (error) {
     notes.push(`The critical-findings issue could not be updated: ${errorMessage(error)}`);
@@ -361,7 +401,10 @@ async function publishPerCommitChecks(
         headSha: commit.id,
         name: CHECK_NAMES.commit,
         conclusion: commitConclusion(own, collected.config.config),
-        title: own.length === 0 ? "repo-doctor passed on this commit" : `repo-doctor found ${own.length} on this commit`,
+        title:
+          own.length === 0
+            ? "repo-doctor passed on this commit"
+            : `repo-doctor found ${own.length} on this commit`,
         summary: renderSummary({
           score: scoreOf(own),
           findings: own,
@@ -374,7 +417,9 @@ async function publishPerCommitChecks(
         annotations: toAnnotations(own),
       });
     } catch (error) {
-      notes.push(`The check run for \`${commit.id.slice(0, 7)}\` could not be published: ${errorMessage(error)}`);
+      notes.push(
+        `The check run for \`${commit.id.slice(0, 7)}\` could not be published: ${errorMessage(error)}`,
+      );
     }
   }
   return notes;
@@ -390,7 +435,10 @@ export async function reviewPush(deps: ReviewDeps, job: PushJob): Promise<Commit
     .findReview(job.repositoryId, "commit", job.after)
     .catch(() => null);
   if (already !== null) {
-    log("info", "commit pass skipped a duplicate delivery", { repo: ref, sha: job.after.slice(0, 7) });
+    log("info", "commit pass skipped a duplicate delivery", {
+      repo: ref,
+      sha: job.after.slice(0, 7),
+    });
     return emptyOutcome("duplicate", ["This commit was already scored; the stored result stands."]);
   }
 
@@ -402,7 +450,8 @@ export async function reviewPush(deps: ReviewDeps, job: PushJob): Promise<Commit
       name: CHECK_NAMES.commit,
       output: {
         title: `Reviewing the push to ${job.branch}`,
-        summary: "repo-doctor is analyzing the lines this push added. This usually takes a few seconds.",
+        summary:
+          "repo-doctor is analyzing the lines this push added. This usually takes a few seconds.",
       },
     });
   } catch (error) {
@@ -420,7 +469,10 @@ export async function reviewPush(deps: ReviewDeps, job: PushJob): Promise<Commit
       ref: job.ref.replace(/^refs\//, ""),
     }).catch(() => job.after);
     if (current !== null && current !== job.after) {
-      log("info", "commit pass skipped a superseded head", { repo: ref, sha: job.after.slice(0, 7) });
+      log("info", "commit pass skipped a superseded head", {
+        repo: ref,
+        sha: job.after.slice(0, 7),
+      });
       return emptyOutcome("superseded", [
         `A newer push to \`${job.branch}\` arrived while this one was being analyzed; nothing was published.`,
       ]);
@@ -566,6 +618,14 @@ export async function reviewPush(deps: ReviewDeps, job: PushJob): Promise<Commit
       log("error", "could not report the commit failure", { error: errorMessage(publishError) });
     }
 
-    return { ok: false, skipped: null, score: 0, conclusion: "neutral", findings: 0, checkRunId, notes: [message] };
+    return {
+      ok: false,
+      skipped: null,
+      score: 0,
+      conclusion: "neutral",
+      findings: 0,
+      checkRunId,
+      notes: [message],
+    };
   }
 }

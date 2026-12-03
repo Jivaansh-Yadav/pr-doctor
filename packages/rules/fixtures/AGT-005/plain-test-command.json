@@ -1,0 +1,12 @@
+{
+  "name": "an ordinary workflow step",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/test.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,4 @@\n+jobs:\n+  test:\n+    steps:\n+      - run: pnpm test\n"
+    }
+  ],
+  "expect": []
+}

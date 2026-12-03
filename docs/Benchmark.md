@@ -1,17 +1,18 @@
 # Benchmark
 
-`pnpm bench` runs twenty-three hand-written pull request diffs, compares what the engine reports with
+`pnpm bench` runs thirty-two hand-written pull request diffs, compares what the engine reports with
 what each case declares, prints a table, rewrites `bench/RESULTS.md`, and exits non-zero if the result
 is worse than the gate.
 
 ```
-suite     cases  tp  fp  fn  clean
-ai        2      2   0   0   0
-clean     6      0   0   0   0
-deps      3      3   0   0   0
-secrets   6      6   0   0   0
-supabase  6      6   0   0   0
-all       23     17  0   0   0
+suite     cases  tp   fp   fn   clean
+agent     9      8    0    0    0
+ai        2      2    0    0    0
+clean     6      0    0    0    0
+deps      3      3    0    0    0
+secrets   6      6    0    0    0
+supabase  6      6    0    0    0
+all       32     25   0    0    0
 
 precision 100.0%  recall 100.0%
 ```
@@ -49,13 +50,14 @@ precision gate is 90% because a tool that cries wolf twice in ten findings is al
 | Field                     | Meaning                                                      |
 | ------------------------- | ------------------------------------------------------------ |
 | `name`                    | shown in the table and in failures                           |
-| `suite`                   | `secrets`, `supabase`, `deps`, `ai` or `clean`               |
+| `suite`                   | `agent`, `secrets`, `supabase`, `deps`, `ai` or `clean`      |
 | `files[].path`            | the path the diff is attributed to                           |
 | `files[].patch`           | a real unified patch, hunks and all                          |
 | `expect[].rule`           | the rule id that must appear                                 |
 | `expect[].path` / `.line` | where it must appear; `line` is optional                     |
 | `osv`                     | `name@version` → advisories, so dependency cases run offline |
 | `llm`                     | the model response the fake LLM client returns               |
+| `registry`                | package name → `exists`; a name left out counts as published |
 
 `clean` cases are the other half of the contract: six ordinary pull requests — a docs change, an
 `.env.example`, a lockfile update, a migration that _does_ enable RLS, a React component, a workflow
@@ -99,7 +101,7 @@ of "works", and it is the only place where precision and recall are numbers rath
 ## What the benchmark does not prove
 
 - It is not adversarial: the cases are written by the same people who write the rules.
-- Twenty-three diffs cannot represent a codebase. Recall on real repositories is lower.
+- Thirty-two diffs cannot represent a codebase. Recall on real repositories is lower.
 - The AI cases use recorded model responses, so they test the **verification** of model output, not
   the model itself.
 - No case covers a 300-file pull request, a truncated patch or a rate-limited API.

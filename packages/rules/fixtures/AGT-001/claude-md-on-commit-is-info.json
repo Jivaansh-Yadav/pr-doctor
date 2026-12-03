@@ -1,0 +1,18 @@
+{
+  "name": "CLAUDE.md on a commit is informational",
+  "pass": "commit",
+  "files": [
+    {
+      "path": "CLAUDE.md",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+Run the tests before you commit.\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "CLAUDE.md",
+      "line": 1,
+      "severity": "info"
+    }
+  ]
+}

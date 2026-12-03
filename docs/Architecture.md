@@ -43,9 +43,9 @@ importable from a Worker, a Node action and a test file without a polyfill.
    `(ctx) => Promise<DraftFinding[]>` and receives the same context: the view, the resolved config,
    per-rule options, the clock, the injected `osv` / `llm` / `registry` clients, and a `note()` for
    anything that degraded. `runRules` selects the rules the pass allows, runs them in parallel with a
-   per-rule timeout, and merges what they return. Nineteen rules ship today — `SEC-001..011`,
-   `SBA-001..005`, `DEP-001`, `AIR-001`, `AGT-024` — and [Rules](Rules.md) is generated from the
-   registry.
+   per-rule timeout, and merges what they return. Twenty-seven rules ship today — `SEC-001..011`,
+   `SBA-001..005`, `DEP-001`, `AIR-001`, `AGT-001..005`, `AGT-007`, `AGT-016`, `AGT-022`, `AGT-024` —
+   and [Rules](Rules.md) is generated from the registry.
 3. **Excuse what has been excused.** `runPass` applies the two mechanisms a human has already ruled
    on: inline `repo-doctor-ignore` directives next to the line, and `.repo-doctor/baseline.json`,
    whose fingerprints mark findings as known. Both are counted in the notes; neither is silent.

@@ -1,0 +1,12 @@
+{
+  "name": "a SQL string that talks about models",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/db.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+await db.query(\"select * from models where id = $1\", [id]);\n"
+    }
+  ],
+  "expect": []
+}

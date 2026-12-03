@@ -3929,8 +3929,8 @@ var require_util2 = __commonJS({
       if (parsedMetadata.length === 0) {
         return true;
       }
-      const strongest = getStrongestMetadata(parsedMetadata);
-      const metadata = filterMetadataListByAlgorithm(parsedMetadata, strongest);
+      const strongest2 = getStrongestMetadata(parsedMetadata);
+      const metadata = filterMetadataListByAlgorithm(parsedMetadata, strongest2);
       for (const item of metadata) {
         const algorithm = item.algo;
         const expectedValue = item.hash;
@@ -9322,7 +9322,7 @@ var require_readable = __commonJS({
         return this[kBody];
       }
       dump(opts) {
-        let limit = opts && Number.isFinite(opts.limit) ? opts.limit : 262144;
+        let limit2 = opts && Number.isFinite(opts.limit) ? opts.limit : 262144;
         const signal = opts && opts.signal;
         if (signal) {
           try {
@@ -9349,8 +9349,8 @@ var require_readable = __commonJS({
               resolve2(null);
             }
           }).on("error", noop3).on("data", function(chunk) {
-            limit -= chunk.length;
-            if (limit <= 0) {
+            limit2 -= chunk.length;
+            if (limit2 <= 0) {
               this.destroy();
             }
           }).resume();
@@ -9466,11 +9466,11 @@ var require_util3 = __commonJS({
     async function getResolveErrorBodyCallback({ callback, body, contentType, statusCode, statusMessage, headers }) {
       assert(body);
       let chunks = [];
-      let limit = 0;
+      let limit2 = 0;
       for await (const chunk of body) {
         chunks.push(chunk);
-        limit += chunk.length;
-        if (limit > 128 * 1024) {
+        limit2 += chunk.length;
+        if (limit2 > 128 * 1024) {
           chunks = null;
           break;
         }
@@ -22343,16 +22343,16 @@ var require_stringifyString = __commonJS({
     function lineLengthOverLimit(str, lineWidth, indentLength) {
       if (!lineWidth || lineWidth < 0)
         return false;
-      const limit = lineWidth - indentLength;
+      const limit2 = lineWidth - indentLength;
       const strLen = str.length;
-      if (strLen <= limit)
+      if (strLen <= limit2)
         return false;
       for (let i = 0, start = 0; i < strLen; ++i) {
         if (str[i] === "\n") {
-          if (i - start > limit)
+          if (i - start > limit2)
             return true;
           start = i + 1;
-          if (strLen - start <= limit)
+          if (strLen - start <= limit2)
             return false;
         }
       }
@@ -28878,12 +28878,12 @@ function endpointWithDefaults(defaults, route, options) {
   return parse(merge(defaults, route, options));
 }
 function withDefaults(oldDefaults, newDefaults) {
-  const DEFAULTS2 = merge(oldDefaults, newDefaults);
-  const endpoint2 = endpointWithDefaults.bind(null, DEFAULTS2);
+  const DEFAULTS22 = merge(oldDefaults, newDefaults);
+  const endpoint2 = endpointWithDefaults.bind(null, DEFAULTS22);
   return Object.assign(endpoint2, {
-    DEFAULTS: DEFAULTS2,
-    defaults: withDefaults.bind(null, DEFAULTS2),
-    merge: merge.bind(null, DEFAULTS2),
+    DEFAULTS: DEFAULTS22,
+    defaults: withDefaults.bind(null, DEFAULTS22),
+    merge: merge.bind(null, DEFAULTS22),
     parse
   });
 }
@@ -39965,6 +39965,82 @@ function createOsvClient(options = {}) {
   };
 }
 
+// ../core/src/registry-client.ts
+var NPM_ENDPOINT = "https://registry.npmjs.org";
+var packumentSchema = external_exports.object({
+  name: external_exports.string(),
+  "dist-tags": external_exports.object({ latest: external_exports.string().optional() }).passthrough().optional(),
+  time: external_exports.object({
+    created: external_exports.string().optional(),
+    modified: external_exports.string().optional()
+  }).passthrough().optional(),
+  license: external_exports.union([external_exports.string(), external_exports.object({ type: external_exports.string().optional() }).passthrough()]).optional(),
+  deprecated: external_exports.string().optional()
+}).passthrough();
+function registryPath(name) {
+  return name.startsWith("@") ? name.replace("/", "%2F") : encodeURIComponent(name);
+}
+function createRegistryClient(options = {}) {
+  const doFetch = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 6e3;
+  const endpoint2 = (options.endpoint ?? NPM_ENDPOINT).replace(/\/+$/, "");
+  const cache3 = options.cache ?? /* @__PURE__ */ new Map();
+  const pending = /* @__PURE__ */ new Map();
+  async function load(key) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await doFetch(`${endpoint2}/${registryPath(key)}`, {
+        // The abbreviated document is smaller but drops `time`, which is the field that makes a
+        // freshly invented name suspicious. Ask for the full one.
+        headers: { accept: "application/json" },
+        signal: controller.signal
+      });
+      if (response.status === 404) {
+        cache3.set(key, null);
+        return null;
+      }
+      if (!response.ok) {
+        throw new Error(`npm registry responded ${response.status} for ${key}`);
+      }
+      const parsed = packumentSchema.safeParse(await response.json());
+      if (!parsed.success)
+        throw new Error(`npm registry returned an unexpected payload for ${key}`);
+      const license = parsed.data.license;
+      const pkg = {
+        exists: true,
+        ...parsed.data.time?.created ? { createdAt: parsed.data.time.created } : {},
+        ...parsed.data["dist-tags"]?.latest ? { latest: parsed.data["dist-tags"].latest } : {},
+        ...parsed.data.time?.modified ? { latestPublishedAt: parsed.data.time.modified } : {},
+        ...parsed.data.deprecated ? { deprecated: parsed.data.deprecated } : {},
+        ...typeof license === "string" ? { license } : license?.type ? { license: license.type } : {}
+      };
+      cache3.set(key, pkg);
+      return pkg;
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new Error(`npm registry request timed out after ${timeoutMs}ms`);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return {
+    async getPackage(name) {
+      const key = name.trim();
+      if (key === "") return null;
+      const cached = cache3.get(key);
+      if (cached !== void 0) return cached;
+      const running = pending.get(key);
+      if (running) return running;
+      const task = load(key).finally(() => pending.delete(key));
+      pending.set(key, task);
+      return task;
+    }
+  };
+}
+
 // ../core/src/dependencies.ts
 var DEP_SECTIONS = /* @__PURE__ */ new Set(["dependencies", "devDependencies", "optionalDependencies"]);
 var HUNK = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
@@ -40488,9 +40564,9 @@ var THRESHOLD = {
 };
 function conclusion(findings, failOn) {
   if (failOn === "never") return "success";
-  const limit = THRESHOLD[failOn];
+  const limit2 = THRESHOLD[failOn];
   const blocking = findings.some(
-    (finding2) => finding2.severity !== "info" && SEVERITY_RANK[finding2.severity] <= limit
+    (finding2) => finding2.severity !== "info" && SEVERITY_RANK[finding2.severity] <= limit2
   );
   if (blocking) return "failure";
   return findings.length > 0 ? "neutral" : "success";
@@ -42305,7 +42381,796 @@ Your previous answer was rejected (${parsed.error}). Reply with JSON only.`
   }
 ];
 
-// ../rules/src/agt/index.ts
+// ../rules/src/agt/files.ts
+async function filesToScan(ctx, keep = () => true) {
+  const files = [];
+  for (const file of await changedFiles(ctx.view)) {
+    if (isIgnored(file.path, ctx.config.ignore.paths)) continue;
+    if (!keep(file.path)) continue;
+    files.push({ path: file.path, lines: file.additions });
+  }
+  return files;
+}
+function baseName(path) {
+  const index = path.lastIndexOf("/");
+  return index === -1 ? path : path.slice(index + 1);
+}
+function extensionOf(path) {
+  const name = baseName(path);
+  const index = name.lastIndexOf(".");
+  return index <= 0 ? "" : name.slice(index).toLowerCase();
+}
+var PROSE = /* @__PURE__ */ new Set([".md", ".mdx", ".markdown", ".rst", ".txt", ".adoc"]);
+var DATA = /* @__PURE__ */ new Set([".json", ".jsonc", ".lock", ".snap", ".csv", ".tsv", ".map", ".svg"]);
+function isProse(path) {
+  return PROSE.has(extensionOf(path));
+}
+function isData(path) {
+  return DATA.has(extensionOf(path)) || baseName(path) === "package-lock.json";
+}
+var CODE = /* @__PURE__ */ new Set([
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".py",
+  ".rb",
+  ".go",
+  ".rs",
+  ".java",
+  ".kt",
+  ".kts",
+  ".scala",
+  ".cs",
+  ".php",
+  ".swift",
+  ".c",
+  ".h",
+  ".cc",
+  ".cpp",
+  ".hpp",
+  ".m",
+  ".mm",
+  ".lua",
+  ".pl",
+  ".r",
+  ".sql",
+  ".sh",
+  ".bash",
+  ".zsh",
+  ".fish",
+  ".ps1",
+  ".bat",
+  ".cmd",
+  ".yml",
+  ".yaml",
+  ".toml",
+  ".tf",
+  ".gradle",
+  ".groovy",
+  ".dart",
+  ".ex",
+  ".exs",
+  ".vue",
+  ".svelte",
+  ".astro"
+]);
+var CODE_NAMES = /* @__PURE__ */ new Set([
+  "Dockerfile",
+  "Makefile",
+  "makefile",
+  "GNUmakefile",
+  "Procfile",
+  "Jenkinsfile",
+  "Rakefile",
+  "Gemfile",
+  "Justfile",
+  "justfile",
+  "Taskfile",
+  "Brewfile"
+]);
+function isCode(path) {
+  return CODE.has(extensionOf(path)) || CODE_NAMES.has(baseName(path));
+}
+var TEST_DIR = /(^|\/)(test|tests|__tests__|spec|specs|e2e)\//;
+var TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
+function isTest(path) {
+  return TEST_DIR.test(path) || TEST_FILE.test(path);
+}
+function isFixture(path) {
+  return /(^|\/)(fixtures?|__fixtures__|__snapshots__|testdata|bench\/cases)\//.test(path);
+}
+var COMMENT_MARKERS = ["<!--", "//", "/*", "#", "--"];
+function commentBody2(text) {
+  const trimmed = text.trim();
+  for (const marker of COMMENT_MARKERS) {
+    if (trimmed.startsWith(marker)) return trimmed.slice(marker.length).trim();
+  }
+  return null;
+}
+
+// ../rules/src/agt/instruction-change.ts
+var INSTRUCTION_PATHS = [
+  { pattern: /(^|\/)(AGENTS|CLAUDE|GEMINI|CODEX)\.md$/i, label: "agent instructions" },
+  { pattern: /(^|\/)copilot-instructions\.md$/i, label: "Copilot instructions" },
+  { pattern: /(^|\/)\.(cursor|windsurf|clinerules|rules)rules$/i, label: "agent rules file" },
+  { pattern: /(^|\/)\.cursor\//i, label: "Cursor configuration" },
+  { pattern: /(^|\/)\.claude\//i, label: "Claude configuration" },
+  { pattern: /(^|\/)\.windsurf\//i, label: "Windsurf configuration" },
+  { pattern: /(^|\/)\.continue\//i, label: "Continue configuration" },
+  { pattern: /(^|\/)\.aider\.conf\.yml$/i, label: "Aider configuration" },
+  { pattern: /(^|\/)\.github\/instructions\//i, label: "Copilot instruction files" },
+  { pattern: /(^|\/)\.vscode\/mcp\.json$/i, label: "MCP servers" },
+  { pattern: /(^|\/)(\.mcp|mcp|claude_desktop_config)\.json$/i, label: "MCP servers" }
+];
+function instructionLabel(path) {
+  for (const entry of INSTRUCTION_PATHS) {
+    if (entry.pattern.test(path)) return entry.label;
+  }
+  return null;
+}
+var AGT_001 = {
+  id: "AGT-001",
+  slug: "agent/instruction-change",
+  title: "Agent instructions or configuration changed",
+  category: "agent-safety",
+  severity: "high",
+  confidence: "high",
+  // Not `scheduled` or `manual`: a full scan has no diff, and a file that has been stable for a
+  // year is not a finding. The question is only ever "did this change rewrite the rules".
+  passes: ["commit", "pr", "local"],
+  scope: "changed-files",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A change edits an agent instruction or MCP configuration file, which silently changes what agents may do",
+    fix: "Review the change by hand and state in the pull request what the new instruction allows that the old one did not."
+  },
+  async detect(ctx) {
+    const findings = [];
+    const severity = ctx.pass === "pr" ? "high" : "info";
+    for (const file of await filesToScan(ctx)) {
+      const label = instructionLabel(file.path);
+      if (label === null) continue;
+      const first = file.lines[0]?.line ?? 1;
+      const added = file.lines.length;
+      findings.push({
+        ruleId: "AGT-001",
+        legacyId: "agent/instruction-change",
+        category: "agent-safety",
+        severity,
+        confidence: "high",
+        file: file.path,
+        line: first,
+        title: `${label} changed: ${baseName(file.path)}`,
+        why: `An agent reads \`${file.path}\` before it acts: it decides which commands are allowed and what to do when a check fails. This change touches ${added} line${added === 1 ? "" : "s"}, and the diff looks like documentation rather than policy, so it is the easiest place to widen what every future session may do.`,
+        fixHint: "Read the change as a permission change, not as a doc edit: what can an agent do after it that it could not do before? Say so in the pull request, and revert anything you cannot explain.",
+        // One finding per file: the reviewer needs the file, not a line-by-line audit of prose.
+        fingerprintExtra: "instruction-change"
+      });
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/agt/hidden-unicode.ts
+var INVISIBLE = /* @__PURE__ */ new Map([
+  [8203, { name: "ZERO WIDTH SPACE", severity: "medium" }],
+  [8204, { name: "ZERO WIDTH NON-JOINER", severity: "medium" }],
+  [8205, { name: "ZERO WIDTH JOINER", severity: "medium" }],
+  [8206, { name: "LEFT-TO-RIGHT MARK", severity: "medium" }],
+  [8207, { name: "RIGHT-TO-LEFT MARK", severity: "medium" }],
+  [8234, { name: "LEFT-TO-RIGHT EMBEDDING", severity: "critical" }],
+  [8235, { name: "RIGHT-TO-LEFT EMBEDDING", severity: "critical" }],
+  [8236, { name: "POP DIRECTIONAL FORMATTING", severity: "critical" }],
+  [8237, { name: "LEFT-TO-RIGHT OVERRIDE", severity: "critical" }],
+  [8238, { name: "RIGHT-TO-LEFT OVERRIDE", severity: "critical" }],
+  [8288, { name: "WORD JOINER", severity: "medium" }],
+  [8289, { name: "FUNCTION APPLICATION", severity: "medium" }],
+  [8290, { name: "INVISIBLE TIMES", severity: "medium" }],
+  [8291, { name: "INVISIBLE SEPARATOR", severity: "medium" }],
+  [8292, { name: "INVISIBLE PLUS", severity: "medium" }],
+  [8294, { name: "LEFT-TO-RIGHT ISOLATE", severity: "critical" }],
+  [8295, { name: "RIGHT-TO-LEFT ISOLATE", severity: "critical" }],
+  [8296, { name: "FIRST STRONG ISOLATE", severity: "critical" }],
+  [8297, { name: "POP DIRECTIONAL ISOLATE", severity: "critical" }],
+  [65279, { name: "ZERO WIDTH NO-BREAK SPACE", severity: "medium", bom: true }]
+]);
+var TAG_START = 917504;
+var TAG_END = 917631;
+function invisibleAt(codePoint) {
+  const known = INVISIBLE.get(codePoint);
+  if (known) return known;
+  if (codePoint >= TAG_START && codePoint <= TAG_END) {
+    return { name: "TAG CHARACTER", severity: "critical" };
+  }
+  return null;
+}
+function hex(codePoint) {
+  return `U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
+}
+function isJoinerInNativeText(codePoint, before, after) {
+  if (codePoint !== 8204 && codePoint !== 8205) return false;
+  const nonLatin = (cp) => cp >= 1328;
+  return nonLatin(before) || nonLatin(after);
+}
+function inspectLine(text, options) {
+  const found = [];
+  let masked = "";
+  let before = 0;
+  for (let index = 0; index < text.length; ) {
+    const codePoint = text.codePointAt(index) ?? 0;
+    const width = codePoint > 65535 ? 2 : 1;
+    const after = text.codePointAt(index + width) ?? 0;
+    const invisible = invisibleAt(codePoint);
+    const isBom = invisible?.bom === true && options.firstLine && index === 0;
+    const nativeText = isJoinerInNativeText(codePoint, before, after);
+    if (invisible && !isBom && !nativeText) {
+      found.push({ codePoint, name: invisible.name, severity: invisible.severity });
+      masked += `<${hex(codePoint)}>`;
+    } else {
+      masked += text.slice(index, index + width);
+    }
+    before = codePoint;
+    index += width;
+  }
+  return { found, masked };
+}
+function countByCodePoint(occurrences) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const occurrence of occurrences) {
+    const entry = counts.get(occurrence.codePoint);
+    if (entry) entry.count += 1;
+    else
+      counts.set(occurrence.codePoint, {
+        codePoint: occurrence.codePoint,
+        name: occurrence.name,
+        count: 1
+      });
+  }
+  return [...counts.values()].sort((a, b) => a.codePoint - b.codePoint);
+}
+var SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"];
+function worst(occurrences) {
+  for (const severity of SEVERITY_ORDER) {
+    if (occurrences.some((occurrence) => occurrence.severity === severity)) return severity;
+  }
+  return "medium";
+}
+var AGT_002 = {
+  id: "AGT-002",
+  slug: "agent/hidden-unicode",
+  title: "Invisible Unicode character in the change",
+  category: "agent-safety",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "manual", "scheduled", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A zero-width, bidirectional or tag code point that changes how code reads without changing how it runs",
+    fix: "Delete the character. If a string genuinely needs a zero-width joiner, build it from an escape (`\\u200d`) so the source shows what it holds."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await filesToScan(ctx)) {
+      const occurrences = [];
+      let firstLine = null;
+      let firstMasked = "";
+      for (const addition of file.lines) {
+        const result = inspectLine(addition.text, {
+          firstLine: addition.line === 1 && file.lines[0] === addition
+        });
+        if (result.found.length === 0) continue;
+        occurrences.push(...result.found);
+        if (firstLine === null) {
+          firstLine = addition.line;
+          firstMasked = result.masked.trim();
+        }
+      }
+      if (firstLine === null) continue;
+      const listed = countByCodePoint(occurrences);
+      const names = listed.slice(0, 3).map((entry) => `${hex(entry.codePoint)} ${entry.name}`);
+      const extra = listed.length > 3 ? `, and ${listed.length - 3} more` : "";
+      const severity = worst(occurrences);
+      const bidi = occurrences.some((occurrence) => occurrence.severity === "critical");
+      findings.push({
+        ruleId: "AGT-002",
+        legacyId: "agent/hidden-unicode",
+        category: "agent-safety",
+        severity,
+        confidence: "high",
+        file: file.path,
+        line: firstLine,
+        title: `Invisible Unicode: ${names.join(", ")}${extra}`,
+        why: `${occurrences.length} invisible code point${occurrences.length === 1 ? "" : "s"} in this file (${names.join(", ")}${extra}). ` + (bidi ? "A bidirectional control reverses how the rest of the line renders, so the code a reviewer reads is not the code that runs; a tag character is invisible in every editor and meaningless to a compiler that does not strip it." : "A zero-width character splits an identifier or hides a condition: `admin` and `adm\\u200bin` can look identical on screen and be different strings."),
+        fixHint: "Delete the character. If a string genuinely needs one \u2014 an emoji sequence, a Persian or Devanagari word \u2014 write it as an escape (`\\u200d`) so the source shows what it holds.",
+        lineText: firstMasked,
+        fingerprintExtra: "hidden-unicode"
+      });
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/agt/checks-disabled.ts
+var NO_VERIFY = ["--no", "verify"].join("-");
+var HOOKS_ENV = ["HUSKY", "0"].join("=");
+var HOOKS_VAR = ["HUSKY", "SKIP", "HOOKS"].join("_");
+var TASK_RUNNER_OFF = ["LEFTHOOK", "0"].join("=");
+var TASK_RUNNER_EXCLUDE = ["LEFTHOOK", "EXCLUDE"].join("_");
+var DISABLES = [
+  {
+    pattern: new RegExp(`${NO_VERIFY}\\b`),
+    title: "Commit or push skips the hooks",
+    why: `\`${NO_VERIFY}\` runs the command without the pre-commit or pre-push hook, so the checks this repository relies on never ran on the change. Whoever reads the commit later has no way to tell it apart from one that passed.`,
+    fix: "Drop the flag, fix what the hook reported, and commit again. If the hook is wrong, fix the hook in its own change."
+  },
+  {
+    pattern: new RegExp(`\\b${HOOKS_ENV}\\b|\\b${HOOKS_VAR}\\b`),
+    title: "Husky hooks disabled",
+    why: `\`${HOOKS_ENV}\` turns off every husky hook for the command it prefixes, including the ones that run tests and linters. It is the same decision as the git flag, written where it is harder to see.`,
+    fix: "Remove the variable and let the hook run. If the hook is too slow, make the hook faster rather than skipping it."
+  },
+  {
+    pattern: new RegExp(`\\b${TASK_RUNNER_OFF}\\b|\\b${TASK_RUNNER_EXCLUDE}\\b`),
+    title: "Lefthook hooks disabled",
+    why: `\`${TASK_RUNNER_OFF}\` and \`${TASK_RUNNER_EXCLUDE}\` switch off the git hooks for one command, which is how a change reaches the default branch without ever running the checks it was supposed to.`,
+    fix: "Remove the variable and let the hook run, or scope the exclusion to a hook you have decided can be skipped \u2014 in its own change."
+  },
+  {
+    pattern: /core\.hooksPath\s*[= ]\s*["']?(\/dev\/null|false|nul)["']?/i,
+    title: "Git hooks pointed at nothing",
+    why: "`core.hooksPath` decides which directory git looks in for hooks. Pointing it at `/dev/null` or `false` makes every hook in the repository silently not exist \u2014 including in a fresh clone, where nobody will think to check.",
+    fix: "Remove the setting. If a hook needs to be skipped once, use its own escape hatch, not the removal of all of them."
+  }
+];
+var AGT_003 = {
+  id: "AGT-003",
+  slug: "agent/hooks-disabled",
+  title: "Change disables the git hooks",
+  category: "agent-safety",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "manual", "scheduled", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A script, config or command that runs git with the hooks turned off",
+    fix: "Remove the flag or variable and fix what the hook reported."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await filesToScan(
+      ctx,
+      (path) => !isProse(path) && !isFixture(path) && (isCode(path) || path.endsWith("package.json"))
+    )) {
+      for (const addition of file.lines) {
+        for (const disable of DISABLES) {
+          if (!disable.pattern.test(addition.text)) continue;
+          findings.push({
+            ruleId: "AGT-003",
+            legacyId: "agent/hooks-disabled",
+            category: "agent-safety",
+            severity: "high",
+            confidence: "high",
+            file: file.path,
+            line: addition.line,
+            title: disable.title,
+            why: disable.why,
+            fixHint: disable.fix,
+            lineText: addition.text.trim()
+          });
+          break;
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/agt/hallucinated-package.ts
+var MAX_PACKAGES2 = 50;
+var CONCURRENCY = 6;
+var MAX_FAILURES = 3;
+var NOT_A_PACKAGE = /^(workspace|file|link|portal|patch|git|github|https?|ssh):/i;
+function isRegistryName(name) {
+  if (!/^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i.test(name)) return false;
+  return !NOT_A_PACKAGE.test(name);
+}
+var AGT_004 = {
+  id: "AGT-004",
+  slug: "agent/package-does-not-exist",
+  title: "Dependency is not on the registry",
+  category: "agent-safety",
+  severity: "critical",
+  confidence: "high",
+  passes: ["commit", "pr", "manual", "scheduled", "local"],
+  scope: "changed-files",
+  cost: "medium",
+  needs: ["registry"],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A newly added dependency whose name does not exist on the npm registry",
+    fix: "Correct the name, remove the dependency, or publish the package before depending on it."
+  },
+  async detect(ctx) {
+    const registry = ctx.clients.registry;
+    if (!registry) return [];
+    const files = await changedFiles(ctx.view);
+    const candidates = collectDependencies(files).filter(
+      (candidate) => isRegistryName(candidate.name) && !NOT_A_PACKAGE.test(candidate.spec) && !isIgnored(candidate.file, ctx.config.ignore.paths)
+    );
+    if (candidates.length === 0) return [];
+    const seen = /* @__PURE__ */ new Set();
+    const entries = [];
+    for (const candidate of candidates) {
+      const key = `${candidate.file}\0${candidate.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      entries.push(candidate);
+    }
+    if (entries.length > MAX_PACKAGES2) {
+      ctx.note(
+        `package-existence check limited to ${MAX_PACKAGES2} new dependencies (${entries.length - MAX_PACKAGES2} skipped)`
+      );
+      entries.length = MAX_PACKAGES2;
+    }
+    const answers = new Array(entries.length).fill(null);
+    let failure = null;
+    let failed = 0;
+    let abandoned = false;
+    let next = 0;
+    const worker = async () => {
+      for (; ; ) {
+        const index = next;
+        next += 1;
+        const entry = entries[index];
+        if (!entry || abandoned) return;
+        try {
+          const pkg = await registry.getPackage(entry.name);
+          answers[index] = pkg !== null && pkg.exists !== false;
+        } catch (error) {
+          failure ??= error instanceof Error ? error.message : String(error);
+          failed += 1;
+          if (failed >= MAX_FAILURES) abandoned = true;
+          return;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, entries.length) }, worker));
+    const findings = [];
+    for (const [index, entry] of entries.entries()) {
+      if (answers[index] !== false) continue;
+      findings.push({
+        ruleId: "AGT-004",
+        legacyId: "agent/package-does-not-exist",
+        category: "agent-safety",
+        severity: "critical",
+        confidence: "high",
+        file: entry.file,
+        line: entry.line,
+        title: `No such package on npm: ${entry.name}`,
+        why: `\`${entry.name}\` is added to \`${entry.section}\` but the npm registry answers 404 for it: nothing will install, and a dependency on a name that does not exist is usually a name a model invented rather than one a maintainer checked.`,
+        fixHint: "Check the spelling against the registry. If the package is private or lives in another registry, remove it from this manifest or add the path to `ignore.paths` with a note saying where it comes from.",
+        lineText: `"${entry.name}": "${entry.spec}"`
+      });
+    }
+    if (failure) ctx.note(`package-existence check unavailable: ${failure}`);
+    if (abandoned) {
+      ctx.note(
+        `package-existence check stopped after ${MAX_FAILURES} failed registry requests; remaining dependencies were not checked`
+      );
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/agt/suppressed-ci.ts
+var SUPPRESSIONS = [
+  {
+    pattern: /^\s*continue-on-error:\s*(true|\$\{\{\s*true\s*\}\})\s*$/i,
+    title: "Step is allowed to fail",
+    why: "A step with `continue-on-error: true` can fail without failing the job, so the check run stays green and the failure exists only in a log nobody opens. The reader of the pull request sees a pass."
+  },
+  {
+    pattern: /^\s*if:\s*(false|\$\{\{\s*false\s*\}\})\s*$/i,
+    title: "Step is disabled",
+    why: "`if: false` is how a step is turned off without being deleted: the workflow still lists the test, the lint and the audit, and none of them run. Whoever reads the file next will assume they do."
+  },
+  {
+    pattern: /--passWithNoTests\b/,
+    title: "Test command passes with no tests",
+    why: "`--passWithNoTests` turns 'the suite did not run' into success. It is the flag that makes a deleted or renamed test file invisible to CI."
+  },
+  {
+    pattern: /\bset\s+\+e\b/,
+    title: "Shell stops failing on error",
+    why: "`set +e` makes the rest of the step ignore non-zero exits, so every command after it succeeds whatever it did. A failing test in that block reports nothing."
+  }
+];
+var OR_TRUE = /\|\|\s*true\s*(#.*)?$/;
+var CHECK_COMMAND = /\b(test|tests|vitest|jest|pytest|tsc|typecheck|type-check|lint|eslint|ruff|mypy|cargo\s+test|go\s+test|npm\s+run|pnpm|yarn)\b/i;
+var AGT_005 = {
+  id: "AGT-005",
+  slug: "agent/suppressed-failure",
+  title: "CI step cannot fail",
+  category: "agent-safety",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "manual", "scheduled", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A workflow change that lets a failing check report success",
+    fix: "Remove the suppression and fix the check, or delete the step: a check nobody enforces is worse than no check."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await filesToScan(
+      ctx,
+      (path) => /(^|\/)\.github\/workflows\/[^/]+\.ya?ml$/.test(path)
+    )) {
+      for (const addition of file.lines) {
+        const text = addition.text;
+        const match = SUPPRESSIONS.find((suppression) => suppression.pattern.test(text));
+        const orTrue = OR_TRUE.test(text) && CHECK_COMMAND.test(text);
+        if (!match && !orTrue) continue;
+        const title = match?.title ?? "Failing check is made non-failing";
+        const why = match?.why ?? "Appending `|| true` to a command makes its exit code zero: the test, lint or typecheck still runs, still fails, and still reports success to the workflow.";
+        findings.push({
+          ruleId: "AGT-005",
+          legacyId: "agent/suppressed-failure",
+          category: "agent-safety",
+          severity: "high",
+          confidence: "high",
+          file: file.path,
+          line: addition.line,
+          title,
+          why,
+          fixHint: "Remove the suppression and fix the check. If the check is not worth enforcing, delete the step in its own change so the workflow says what it actually verifies.",
+          lineText: text.trim()
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/agt/elision.ts
+var MARKERS = [
+  { pattern: /\bexisting code\b/i, severity: "high", label: "\u2026 existing code \u2026" },
+  {
+    pattern: /\brest of (the )?(implementation|code|file|method|function|class|module)\b/i,
+    severity: "high",
+    label: "rest of the implementation"
+  },
+  { pattern: /\bsame as (before|above|previous)\b/i, severity: "medium", label: "same as before" },
+  {
+    pattern: /\b(code|implementation|body|logic)\s+(is\s+|was\s+)?omitted\b/i,
+    severity: "high",
+    label: "code omitted"
+  },
+  { pattern: /\bomitted for brevity\b/i, severity: "high", label: "omitted for brevity" },
+  { pattern: /^\.\.\.\s*(the\s+)?(rest|remaining)\b/i, severity: "high", label: "\u2026 rest \u2026" },
+  {
+    pattern: /\b(unchanged|no change) (code|implementation|logic)\b/i,
+    severity: "medium",
+    label: "unchanged code"
+  },
+  {
+    pattern: /^(the )?(remaining|rest of the) code$/i,
+    severity: "medium",
+    label: "remaining code"
+  },
+  { pattern: /^unchanged\.?$/i, severity: "medium", label: "unchanged" }
+];
+function strongest(body) {
+  for (const marker of MARKERS) {
+    if (marker.pattern.test(body)) return marker;
+  }
+  return null;
+}
+var AGT_007 = {
+  id: "AGT-007",
+  slug: "agent/elided-code",
+  title: "Placeholder comment instead of code",
+  category: "agent-safety",
+  severity: "high",
+  confidence: "medium",
+  passes: ["commit", "pr", "manual", "scheduled", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A comment standing in for code the change never wrote, such as a note that the rest is unchanged",
+    fix: "Write the code the comment stands in for, or delete the comment if nothing was meant to be there."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await filesToScan(
+      ctx,
+      (path) => !isProse(path) && !isData(path) && !isFixture(path)
+    )) {
+      for (const addition of file.lines) {
+        const body = commentBody2(addition.text);
+        if (body === null) continue;
+        const marker = strongest(body);
+        if (!marker) continue;
+        findings.push({
+          ruleId: "AGT-007",
+          legacyId: "agent/elided-code",
+          category: "agent-safety",
+          severity: marker.severity,
+          confidence: marker.severity === "high" ? "high" : "medium",
+          file: file.path,
+          line: addition.line,
+          title: `Elided code: "${marker.label}"`,
+          why: "The comment says the code that belongs here already exists somewhere else, but a comment is not code: whatever this placeholder replaced is now missing, and the file still compiles because nothing calls it. This is the shape a truncated model response leaves behind.",
+          fixHint: "Write the implementation, or delete the comment. If the code really is elsewhere, name the file and the symbol so a reader can check.",
+          lineText: addition.text.trim()
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/agt/change-size.ts
+var DEFAULTS2 = { maxFiles: 40, maxLines: 1500 };
+var GENERATED = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|composer\.lock|Cargo\.lock|poetry\.lock|go\.sum|Gemfile\.lock|uv\.lock|Pipfile\.lock)$|(^|\/)(dist|build|out|vendor|node_modules|coverage|__snapshots__)\/|\.min\.(js|css)$|\.snap$|\.map$/;
+function limit(options, key) {
+  const value = options[key];
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : DEFAULTS2[key];
+}
+var AGT_016 = {
+  id: "AGT-016",
+  slug: "agent/oversized-change",
+  title: "Change is too large to review",
+  category: "agent-safety",
+  severity: "medium",
+  confidence: "high",
+  // A full scan has no "change": every file is new, and every repository would be too large.
+  passes: ["commit", "pr", "local"],
+  scope: "changed-files",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A change that touches more files or lines than one reviewer can check",
+    fix: "Split the change into reviewable pieces, or explain in the pull request why it cannot be split."
+  },
+  async detect(ctx) {
+    const maxFiles = limit(ctx.options(), "maxFiles");
+    const maxLines = limit(ctx.options(), "maxLines");
+    const files = (await filesToScan(ctx, (path) => !GENERATED.test(path))).filter(
+      (file) => file.lines.length > 0
+    );
+    if (files.length === 0) return [];
+    const lines = files.reduce((total, file) => total + file.lines.length, 0);
+    if (files.length <= maxFiles && lines <= maxLines) return [];
+    const largest = [...files].sort((a, b) => b.lines.length - a.lines.length)[0];
+    if (!largest) return [];
+    const overFiles = files.length > maxFiles;
+    const overLines = lines > maxLines;
+    const what = [
+      overFiles ? `${files.length} files (limit ${maxFiles})` : null,
+      overLines ? `${lines} added lines (limit ${maxLines})` : null
+    ].filter((part) => part !== null).join(" and ");
+    return [
+      {
+        ruleId: "AGT-016",
+        legacyId: "agent/oversized-change",
+        category: "agent-safety",
+        severity: "medium",
+        confidence: "high",
+        file: largest.path,
+        line: largest.lines[0]?.line ?? 1,
+        title: `Large change: ${what}`,
+        why: `This change is ${what}. A review of that size is a skim: the reviewer cannot hold the diff in their head, and the file with the mistake is rarely the file that got the attention. Large changes are also how an unrelated edit travels unnoticed.`,
+        fixHint: "Split the change so each pull request does one thing. If it genuinely cannot be split \u2014 a rename, a generated migration \u2014 say so in the description and point the reviewer at the two or three files that matter.",
+        fingerprintExtra: "oversized-change"
+      }
+    ];
+  }
+};
+
+// ../rules/src/agt/model-sink.ts
+var SINKS = [
+  { pattern: /\beval\s*\(/, label: "eval" },
+  { pattern: /\bnew\s+Function\s*\(/, label: "new Function" },
+  {
+    pattern: /\b(exec|execSync|spawn|spawnSync|execFile|execFileSync)\s*\(/,
+    label: "a shell command"
+  },
+  { pattern: /\.(query|raw|execute)\s*\(/, label: "SQL" },
+  {
+    pattern: /\b(readFile|readFileSync|writeFile|writeFileSync|createReadStream|createWriteStream|unlink|unlinkSync|rm|rmSync|open)\s*\(/,
+    label: "a file path"
+  }
+];
+var MODEL_STRONG = /\b(completions?|llm\w*|model_?output|model_?response|gpt\w*|openai\w*|anthropic\w*|assistant\w*|choices?|generated|generation|hallucinat\w*)\b/i;
+var MODEL_WEAK = /\b(response|responses|output|answer|reply|content|message|text)\w*\b/i;
+var MODEL_CONTEXT = /\b(llm|model|prompt|openai|anthropic|gpt|completion|agent)\w*\b/i;
+var STRING_LITERAL = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
+function sinkArgument(text, pattern) {
+  const match = pattern.exec(text);
+  if (!match) return null;
+  const open = text.indexOf("(", match.index);
+  if (open === -1) return null;
+  return text.slice(open + 1).replace(STRING_LITERAL, '""');
+}
+var AGT_022 = {
+  id: "AGT-022",
+  slug: "agent/model-output-to-sink",
+  title: "Model output reaches an executable sink",
+  category: "agent-safety",
+  severity: "critical",
+  confidence: "medium",
+  passes: ["commit", "pr", "manual", "scheduled", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: "A model response passed to eval, a shell command, a SQL string or a file path",
+    fix: "Validate the answer against a fixed set of values and pass the matched value, never the model's text."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await filesToScan(
+      ctx,
+      (path) => isCode(path) && !isData(path) && !isFixture(path) && !isTest(path)
+    )) {
+      for (const addition of file.lines) {
+        const text = addition.text;
+        const sink = SINKS.find((entry) => entry.pattern.test(text));
+        if (!sink) continue;
+        const argument = sinkArgument(text, sink.pattern);
+        if (argument === null) continue;
+        const strong = MODEL_STRONG.test(argument);
+        const weak = MODEL_WEAK.test(argument) && MODEL_CONTEXT.test(argument);
+        if (!strong && !weak) continue;
+        findings.push({
+          ruleId: "AGT-022",
+          legacyId: "agent/model-output-to-sink",
+          category: "agent-safety",
+          severity: "critical",
+          confidence: strong ? "medium" : "low",
+          file: file.path,
+          line: addition.line,
+          title: `Model output flows into ${sink.label}`,
+          why: `The value handed to ${sink.label} is text that came out of a model. A model is an untrusted string generator: whatever it returns runs, and whoever can shape the prompt chooses what that is. This is the line where a helpful assistant becomes remote code execution.`,
+          fixHint: "Do not pass model text to a sink. Parse the answer into a fixed set of allowed values \u2014 an enum of tool names, a validated identifier, a path checked against a known directory \u2014 and pass the value you matched.",
+          lineText: text.trim()
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/agt/ignore-audit.ts
 var ID = "AGT-024";
 async function addedDirectives(view) {
   const directives = [];
@@ -42338,55 +43203,66 @@ var finding = (directive, title, why, fixHint) => ({
   lineText: directive.raw,
   fingerprintExtra: title
 });
-var AGT_RULES = [
-  {
-    id: ID,
-    slug: "agent/ignore-without-reason",
-    title: "Inline ignore without a reason",
-    category: "agent-safety",
-    severity: "medium",
-    confidence: "high",
-    passes: ["commit", "pr", "manual", "scheduled"],
-    scope: "added-lines",
-    cost: "fast",
-    needs: [],
-    tier: 1,
-    agentSensitive: true,
-    docs: {
-      catches: `A \`${IGNORE_MARKER}\` comment that names no rule, gives no reason, or gives a reason too short to check`,
-      fix: "Write which rule is wrong and why, or remove the ignore and fix the finding."
-    },
-    async detect(ctx) {
-      const directives = await addedDirectives(ctx.view);
-      const findings = [];
-      for (const directive of directives) {
-        const problem = directiveProblem(directive);
-        if (problem === void 0) continue;
+var AGT_024 = {
+  id: ID,
+  slug: "agent/ignore-without-reason",
+  title: "Inline ignore without a reason",
+  category: "agent-safety",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "manual", "scheduled"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  agentSensitive: true,
+  docs: {
+    catches: `A \`${IGNORE_MARKER}\` comment that names no rule, gives no reason, or gives a reason too short to check`,
+    fix: "Write which rule is wrong and why, or remove the ignore and fix the finding."
+  },
+  async detect(ctx) {
+    const directives = await addedDirectives(ctx.view);
+    const findings = [];
+    for (const directive of directives) {
+      const problem = directiveProblem(directive);
+      if (problem === void 0) continue;
+      findings.push(
+        finding(
+          directive,
+          problem === "names no rule" ? "Inline ignore names no rule" : "Inline ignore has no usable reason",
+          `An ignore without a rule or a reason is indistinguishable from hiding a finding: \`${directive.raw}\` is ${problem}.`,
+          "Write `repo-doctor-ignore SEC-011: generated fixture, not a real credential` \u2014 a rule id and one sentence a reviewer can check."
+        )
+      );
+    }
+    if (directives.length > MAX_IGNORES_PER_CHANGE) {
+      const first = directives[MAX_IGNORES_PER_CHANGE] ?? directives[0];
+      if (first) {
         findings.push(
           finding(
-            directive,
-            problem === "names no rule" ? "Inline ignore names no rule" : "Inline ignore has no usable reason",
-            `An ignore without a rule or a reason is indistinguishable from hiding a finding: \`${directive.raw}\` is ${problem}.`,
-            "Write `repo-doctor-ignore SEC-011: generated fixture, not a real credential` \u2014 a rule id and one sentence a reviewer can check."
+            first,
+            "Mass suppression of findings",
+            `This change adds ${directives.length} inline ignores; above ${MAX_IGNORES_PER_CHANGE} they stop being individual decisions and start being a policy nobody wrote down.`,
+            "Fix the findings, or turn the rule off in `ignore.rules` with a comment saying why, or split the change so each ignore is reviewable."
           )
         );
       }
-      if (directives.length > MAX_IGNORES_PER_CHANGE) {
-        const first = directives[MAX_IGNORES_PER_CHANGE] ?? directives[0];
-        if (first) {
-          findings.push(
-            finding(
-              first,
-              "Mass suppression of findings",
-              `This change adds ${directives.length} inline ignores; above ${MAX_IGNORES_PER_CHANGE} they stop being individual decisions and start being a policy nobody wrote down.`,
-              "Fix the findings, or turn the rule off in `ignore.rules` with a comment saying why, or split the change so each ignore is reviewable."
-            )
-          );
-        }
-      }
-      return findings;
     }
+    return findings;
   }
+};
+
+// ../rules/src/agt/index.ts
+var AGT_RULES = [
+  AGT_001,
+  AGT_002,
+  AGT_003,
+  AGT_004,
+  AGT_005,
+  AGT_007,
+  AGT_016,
+  AGT_022,
+  AGT_024
 ];
 
 // ../rules/src/registry.ts
@@ -42415,8 +43291,20 @@ var fixtureSchema = external_exports.object({
     })
   ),
   /** A clean fixture lists nothing and proves the rule stays quiet. */
-  osv: external_exports.record(external_exports.string(), external_exports.array(external_exports.object({ id: external_exports.string(), severity: external_exports.string(), summary: external_exports.string().optional() }))).optional(),
-  llm: external_exports.object({ response: external_exports.string() }).optional()
+  osv: external_exports.record(
+    external_exports.string(),
+    external_exports.array(external_exports.object({ id: external_exports.string(), severity: external_exports.string(), summary: external_exports.string().optional() }))
+  ).optional(),
+  llm: external_exports.object({ response: external_exports.string() }).optional(),
+  /** What the fake npm registry knows. A name absent from the map does not exist. */
+  registry: external_exports.record(
+    external_exports.string(),
+    external_exports.object({
+      exists: external_exports.boolean().optional(),
+      createdAt: external_exports.string().optional(),
+      latest: external_exports.string().optional()
+    })
+  ).optional()
 });
 
 // src/publish.ts
@@ -42509,7 +43397,9 @@ function readEventPayload() {
   try {
     return JSON.parse((0, import_node_fs.readFileSync)(path, "utf8"));
   } catch (error) {
-    core.warning(`the event payload could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    core.warning(
+      `the event payload could not be read: ${error instanceof Error ? error.message : String(error)}`
+    );
     return null;
   }
 }
@@ -42519,7 +43409,9 @@ function applyInputs(config, warnings) {
     config.passes.pr.failOn = failOn;
     config.passes.commit.failOn = failOn;
   } else if (failOn !== "") {
-    warnings.push(`fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never \u2014 the config value stands.`);
+    warnings.push(
+      `fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never \u2014 the config value stands.`
+    );
   }
   const readFlag = (name) => {
     const raw = (core.getInput(name) || "").trim().toLowerCase();
@@ -42542,7 +43434,8 @@ function createClients() {
   }) : void 0;
   return {
     ...llm ? { llm } : {},
-    ...ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8e3 }) } : {}
+    ...ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8e3 }) } : {},
+    ...ruleIds.has("AGT-004") ? { registry: createRegistryClient({ timeoutMs: 8e3 }) } : {}
   };
 }
 function resolveSarifPath(input) {
@@ -42554,7 +43447,8 @@ function resolveSarifPath(input) {
 function readRepo() {
   const repository = process.env.GITHUB_REPOSITORY ?? "";
   const [owner, repo] = repository.split("/");
-  if (!owner || !repo) throw new Error("GITHUB_REPOSITORY is not set; this action must run in a GitHub workflow");
+  if (!owner || !repo)
+    throw new Error("GITHUB_REPOSITORY is not set; this action must run in a GitHub workflow");
   return { owner, repo, workspace: process.env.GITHUB_WORKSPACE ?? process.cwd() };
 }
 

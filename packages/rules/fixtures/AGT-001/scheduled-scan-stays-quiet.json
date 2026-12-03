@@ -1,0 +1,12 @@
+{
+  "name": "a full scan does not re-report a stable file",
+  "pass": "scheduled",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+Existing instructions.\n"
+    }
+  ],
+  "expect": []
+}

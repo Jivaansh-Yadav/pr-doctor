@@ -7,7 +7,13 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import * as core from "@actions/core";
-import { createLlmClient, createOsvClient, type Config, type RuleClients } from "@repo-doctor/core";
+import {
+  createLlmClient,
+  createOsvClient,
+  createRegistryClient,
+  type Config,
+  type RuleClients,
+} from "@repo-doctor/core";
 import { RULES } from "@repo-doctor/rules";
 import type { PassInput } from "./events.js";
 import { PASS_INPUTS } from "./events.js";
@@ -26,7 +32,9 @@ export function readEventPayload(): unknown {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
-    core.warning(`the event payload could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    core.warning(
+      `the event payload could not be read: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return null;
   }
 }
@@ -41,7 +49,9 @@ export function applyInputs(config: Config, warnings: string[]): Config {
     config.passes.pr.failOn = failOn;
     config.passes.commit.failOn = failOn;
   } else if (failOn !== "") {
-    warnings.push(`fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never — the config value stands.`);
+    warnings.push(
+      `fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never — the config value stands.`,
+    );
   }
 
   const readFlag = (name: string): boolean => {
@@ -72,6 +82,7 @@ export function createClients(): RuleClients {
   return {
     ...(llm ? { llm } : {}),
     ...(ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8_000 }) } : {}),
+    ...(ruleIds.has("AGT-004") ? { registry: createRegistryClient({ timeoutMs: 8_000 }) } : {}),
   };
 }
 
@@ -93,6 +104,7 @@ export interface RepoTarget {
 export function readRepo(): RepoTarget {
   const repository = process.env.GITHUB_REPOSITORY ?? "";
   const [owner, repo] = repository.split("/");
-  if (!owner || !repo) throw new Error("GITHUB_REPOSITORY is not set; this action must run in a GitHub workflow");
+  if (!owner || !repo)
+    throw new Error("GITHUB_REPOSITORY is not set; this action must run in a GitHub workflow");
   return { owner, repo, workspace: process.env.GITHUB_WORKSPACE ?? process.cwd() };
 }

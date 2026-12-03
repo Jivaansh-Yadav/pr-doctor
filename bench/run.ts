@@ -19,12 +19,13 @@ import {
   type LlmClient,
   type OsvClient,
   type OsvVuln,
+  type RegistryClient,
 } from "../packages/core/src/index.js";
 import { RULES, expandCredentials } from "../packages/rules/src/index.js";
 
 const caseSchema = z.object({
   name: z.string(),
-  suite: z.enum(["secrets", "supabase", "deps", "ai", "clean"]),
+  suite: z.enum(["secrets", "supabase", "deps", "ai", "agent", "clean"]),
   files: z.array(
     z.object({
       path: z.string(),
@@ -40,8 +41,18 @@ const caseSchema = z.object({
       line: z.number().int().positive().optional(),
     }),
   ),
-  osv: z.record(z.string(), z.array(z.object({ id: z.string(), severity: z.string(), summary: z.string() }))).optional(),
+  osv: z
+    .record(
+      z.string(),
+      z.array(z.object({ id: z.string(), severity: z.string(), summary: z.string() })),
+    )
+    .optional(),
   llm: z.object({ response: z.string() }).optional(),
+  /**
+   * What the fake npm registry knows. A name the map does not mention is treated as published:
+   * the benchmark's other suites add real packages, and a case that wants a 404 says so.
+   */
+  registry: z.record(z.string(), z.object({ exists: z.boolean().optional() })).optional(),
 });
 
 type BenchCase = z.infer<typeof caseSchema>;
@@ -55,14 +66,18 @@ function loadCases(): BenchCase[] {
     .map((file) => {
       const parsed = caseSchema.safeParse(JSON.parse(readFileSync(casesDir + file, "utf8")));
       if (!parsed.success) {
-        throw new Error(`${file} is not a valid benchmark case: ${parsed.error.issues[0]?.message ?? ""}`);
+        throw new Error(
+          `${file} is not a valid benchmark case: ${parsed.error.issues[0]?.message ?? ""}`,
+        );
       }
       return {
         ...parsed.data,
         files: parsed.data.files.map((file) =>
           file.patch === undefined ? file : { ...file, patch: expandCredentials(file.patch) },
         ),
-        ...(parsed.data.llm ? { llm: { response: expandCredentials(parsed.data.llm.response) } } : {}),
+        ...(parsed.data.llm
+          ? { llm: { response: expandCredentials(parsed.data.llm.response) } }
+          : {}),
       };
     });
 }
@@ -71,20 +86,32 @@ function fakeOsv(table: BenchCase["osv"]): OsvClient {
   return {
     async query({ name, version }) {
       const entries = table?.[`${name}@${version}`] ?? [];
-      return entries.map(
-        (entry): OsvVuln => ({
-          id: entry.id,
-          summary: entry.summary,
-          severity: entry.severity as OsvVuln["severity"],
-          fixed: "9.9.9",
-        }),
-      );
+      return entries.map((entry): OsvVuln => ({
+        id: entry.id,
+        summary: entry.summary,
+        severity: entry.severity as OsvVuln["severity"],
+        fixed: "9.9.9",
+      }));
     },
   };
 }
 
 function fakeLlm(response: string): LlmClient {
-  return { async complete() { return response; } };
+  return {
+    async complete() {
+      return response;
+    },
+  };
+}
+
+function fakeRegistry(table: BenchCase["registry"]): RegistryClient {
+  return {
+    async getPackage(name: string) {
+      const entry = table?.[name];
+      if (entry?.exists === false) return null;
+      return { exists: true };
+    },
+  };
 }
 
 interface Tally {
@@ -120,6 +147,7 @@ async function runCase(benchCase: BenchCase): Promise<{ findings: Finding[]; not
       // so a missing client can never hide a false negative.
       osv: fakeOsv(benchCase.osv),
       ...(benchCase.llm ? { llm: fakeLlm(benchCase.llm.response) } : {}),
+      registry: fakeRegistry(benchCase.registry),
     },
     // Benchmarks are about the rules, not about the confidence floor.
     keepLowConfidence: true,
@@ -159,7 +187,9 @@ async function main(): Promise<void> {
       const index = unmatched.findIndex((finding) => matches(finding, expected));
       if (index === -1) {
         tally.fn += 1;
-        failures.push(`${benchCase.name}: missed ${expected.rule} at ${expected.path}:${expected.line ?? "?"}`);
+        failures.push(
+          `${benchCase.name}: missed ${expected.rule} at ${expected.path}:${expected.line ?? "?"}`,
+        );
         continue;
       }
       tally.tp += 1;
@@ -217,11 +247,17 @@ async function main(): Promise<void> {
   writeFileSync(fileURLToPath(new URL("./RESULTS.md", import.meta.url)), lines.join("\n"));
 
   console.log("");
-  console.log(`${pad("suite", 10)}${pad("cases", 7)}${pad("tp", 5)}${pad("fp", 5)}${pad("fn", 5)}clean`);
+  console.log(
+    `${pad("suite", 10)}${pad("cases", 7)}${pad("tp", 5)}${pad("fp", 5)}${pad("fn", 5)}clean`,
+  );
   for (const [suite, tally] of rows) {
-    console.log(`${pad(suite, 10)}${pad(tally.cases, 7)}${pad(tally.tp, 5)}${pad(tally.fp, 5)}${pad(tally.fn, 5)}${tally.cleanFindings}`);
+    console.log(
+      `${pad(suite, 10)}${pad(tally.cases, 7)}${pad(tally.tp, 5)}${pad(tally.fp, 5)}${pad(tally.fn, 5)}${tally.cleanFindings}`,
+    );
   }
-  console.log(`${pad("all", 10)}${pad(total.cases, 7)}${pad(total.tp, 5)}${pad(total.fp, 5)}${pad(total.fn, 5)}${total.cleanFindings}`);
+  console.log(
+    `${pad("all", 10)}${pad(total.cases, 7)}${pad(total.tp, 5)}${pad(total.fp, 5)}${pad(total.fn, 5)}${total.cleanFindings}`,
+  );
   console.log("");
   console.log(`precision ${(precision * 100).toFixed(1)}%  recall ${(recall * 100).toFixed(1)}%`);
 

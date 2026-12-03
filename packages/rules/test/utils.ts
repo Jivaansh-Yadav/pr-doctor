@@ -12,6 +12,7 @@ import {
   type LlmClient,
   type OsvClient,
   type Pass,
+  type RegistryClient,
 } from "@repo-doctor/core";
 import { RULES } from "../src/registry.js";
 
@@ -39,9 +40,13 @@ export interface RuleTestContext {
   config: Config;
   osv?: OsvClient;
   llm?: LlmClient;
+  registry?: RegistryClient;
 }
 
-export function contextWith(files: DiffFile[], overrides: Partial<RuleTestContext> = {}): RuleTestContext {
+export function contextWith(
+  files: DiffFile[],
+  overrides: Partial<RuleTestContext> = {},
+): RuleTestContext {
   return { files, config: defaultConfig(), ...overrides };
 }
 
@@ -62,8 +67,11 @@ export async function runSelected(
     config: ctx.config,
     rules: RULES,
     only: ids,
-    ...(ctx.osv ? { clients: { osv: ctx.osv } } : {}),
-    ...(ctx.llm ? { clients: { llm: ctx.llm } } : {}),
+    clients: {
+      ...(ctx.osv ? { osv: ctx.osv } : {}),
+      ...(ctx.llm ? { llm: ctx.llm } : {}),
+      ...(ctx.registry ? { registry: ctx.registry } : {}),
+    },
   });
   return { findings: result.findings, notes: result.notes };
 }

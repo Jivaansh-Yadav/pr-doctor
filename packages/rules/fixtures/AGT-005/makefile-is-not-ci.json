@@ -1,0 +1,12 @@
+{
+  "name": "a Makefile is not a workflow",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Makefile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,2 @@\n+test:\n+\tpnpm test || true\n"
+    }
+  ],
+  "expect": []
+}

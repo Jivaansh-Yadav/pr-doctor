@@ -1,0 +1,12 @@
+{
+  "name": "a README that talks about agents is a README",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "README.md",
+      "status": "added",
+      "patch": "@@ -0,0 +1,3 @@\n+# App\n+\n+Our agents read AGENTS.md before they start.\n"
+    }
+  ],
+  "expect": []
+}

@@ -1,0 +1,18 @@
+{
+  "name": "the model answer becomes a file path",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/save.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+await writeFile(join(directory, llmOutput));\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/save.ts",
+      "line": 1,
+      "severity": "critical"
+    }
+  ]
+}

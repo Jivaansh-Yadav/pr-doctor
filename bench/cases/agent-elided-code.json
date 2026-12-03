@@ -1,0 +1,18 @@
+{
+  "name": "agent-elided-code",
+  "suite": "agent",
+  "files": [
+    {
+      "path": "src/billing/invoice.ts",
+      "status": "modified",
+      "patch": "@@ -10,6 +10,8 @@\n export async function createInvoice(order: Order) {\n   const total = sum(order.lines);\n+  // ... existing code ...\n+  // the tax calculation is unchanged\n   return { total };"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "AGT-007",
+      "path": "src/billing/invoice.ts",
+      "line": 12
+    }
+  ]
+}

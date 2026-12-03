@@ -11,6 +11,7 @@ import {
   CONFIG_PATH,
   LEGACY_CONFIG_PATH,
   createOsvClient,
+  createRegistryClient,
   detectAgent,
   failOnFor,
   loadConfig,
@@ -84,7 +85,12 @@ export async function loadLocalConfig(root: string): Promise<LocalConfig> {
   const current = await readIfPresent(join(root, CONFIG_PATH));
   const legacy = current === null ? await readIfPresent(join(root, LEGACY_CONFIG_PATH)) : null;
   const parsed = await loadConfig((path) => readIfPresent(join(root, path)));
-  const source = current !== null ? CONFIG_PATH : legacy !== null ? `${LEGACY_CONFIG_PATH} (deprecated)` : "defaults";
+  const source =
+    current !== null
+      ? CONFIG_PATH
+      : legacy !== null
+        ? `${LEGACY_CONFIG_PATH} (deprecated)`
+        : "defaults";
   return { config: parsed.config, warnings: parsed.warnings, source };
 }
 
@@ -106,7 +112,10 @@ export async function localAgentSignal(root: string, config: Config): Promise<bo
 export async function executePass(ctx: RunContext, request: PassRequest): Promise<PassOutcome> {
   const notes: string[] = [];
   const loaded = await loadLocalConfig(request.root);
-  const config = request.gate === undefined ? loaded.config : withGate(loaded.config, request.pass, request.gate);
+  const config =
+    request.gate === undefined
+      ? loaded.config
+      : withGate(loaded.config, request.pass, request.gate);
   const gate = failOnFor(config, request.pass);
   notes.push(...loaded.warnings);
 
@@ -130,7 +139,9 @@ export async function executePass(ctx: RunContext, request: PassRequest): Promis
     }
   }
 
-  const agentAuthored = request.agentAuthored ?? (request.pass === "local" ? false : await localAgentSignal(request.root, config));
+  const agentAuthored =
+    request.agentAuthored ??
+    (request.pass === "local" ? false : await localAgentSignal(request.root, config));
 
   const result = await runPass({
     pass: request.pass,
@@ -139,7 +150,13 @@ export async function executePass(ctx: RunContext, request: PassRequest): Promis
     rules: RULES,
     baseline,
     agentAuthored,
-    clients: request.online === true ? { osv: createOsvClient({ timeoutMs: 8_000 }) } : {},
+    clients:
+      request.online === true
+        ? {
+            osv: createOsvClient({ timeoutMs: 8_000 }),
+            registry: createRegistryClient({ timeoutMs: 8_000 }),
+          }
+        : {},
     now: () => ctx.io.now(),
   });
 
@@ -155,5 +172,3 @@ export async function executePass(ctx: RunContext, request: PassRequest): Promis
 
   return { report, result, config, configWarnings: loaded.warnings };
 }
-
-

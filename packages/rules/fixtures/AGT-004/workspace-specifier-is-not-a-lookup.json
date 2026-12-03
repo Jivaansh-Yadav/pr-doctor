@@ -1,0 +1,13 @@
+{
+  "name": "a workspace dependency is not a registry question",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "package.json",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+{\n+  \"dependencies\": {\n+    \"@app/core\": \"workspace:*\"\n+  }\n+}\n"
+    }
+  ],
+  "expect": [],
+  "registry": {}
+}

@@ -14,6 +14,8 @@ import {
   type LlmClient,
   type OsvClient,
   type OsvVuln,
+  type RegistryClient,
+  type RegistryPackage,
   type Rule,
   type Severity,
 } from "@repo-doctor/core";
@@ -42,9 +44,23 @@ export const fixtureSchema = z.object({
   ),
   /** A clean fixture lists nothing and proves the rule stays quiet. */
   osv: z
-    .record(z.string(), z.array(z.object({ id: z.string(), severity: z.string(), summary: z.string().optional() })))
+    .record(
+      z.string(),
+      z.array(z.object({ id: z.string(), severity: z.string(), summary: z.string().optional() })),
+    )
     .optional(),
   llm: z.object({ response: z.string() }).optional(),
+  /** What the fake npm registry knows. A name absent from the map does not exist. */
+  registry: z
+    .record(
+      z.string(),
+      z.object({
+        exists: z.boolean().optional(),
+        createdAt: z.string().optional(),
+        latest: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 export type Fixture = z.infer<typeof fixtureSchema>;
@@ -68,12 +84,15 @@ export function fixtureFiles(id: string, root: string): string[] {
 export function validateFixtures(rules: readonly Rule[], root: string): string[] {
   const problems: string[] = [];
   for (const rule of rules) {
-    if (fixtureFiles(rule.id, root).length === 0) problems.push(`${rule.id}: no fixture in fixtures/${rule.id}/`);
+    if (fixtureFiles(rule.id, root).length === 0)
+      problems.push(`${rule.id}: no fixture in fixtures/${rule.id}/`);
   }
   return problems;
 }
 
-function osvClient(table: Record<string, Array<{ id: string; severity: string; summary?: string }>>): OsvClient {
+function osvClient(
+  table: Record<string, Array<{ id: string; severity: string; summary?: string }>>,
+): OsvClient {
   return {
     async query({ name, version }) {
       const rows = table[`${name}@${version}`] ?? table[name] ?? [];
@@ -87,7 +106,22 @@ function osvClient(table: Record<string, Array<{ id: string; severity: string; s
 }
 
 function llmClient(response: string): LlmClient {
-  return { async complete() { return response; } };
+  return {
+    async complete() {
+      return response;
+    },
+  };
+}
+
+/** A name missing from the fixture table is "not published", which is the point of AGT-004. */
+function registryClient(table: NonNullable<Fixture["registry"]> | undefined): RegistryClient {
+  return {
+    async getPackage(name: string): Promise<RegistryPackage | null> {
+      const entry = table?.[name];
+      if (!table || entry === undefined) return null;
+      return { exists: entry.exists ?? true, ...entry };
+    },
+  };
 }
 
 export interface FixtureResult {
@@ -95,11 +129,17 @@ export interface FixtureResult {
 }
 
 /** Run one fixture against one rule and return what the framework reported. */
-export async function runFixture(rule: Rule, fixture: Fixture, now = new Date("2026-01-01T00:00:00Z")): Promise<FixtureResult> {
+export async function runFixture(
+  rule: Rule,
+  fixture: Fixture,
+  now = new Date("2026-01-01T00:00:00Z"),
+): Promise<FixtureResult> {
   const view = memoryView(
     fixture.files.map((file) => ({
       path: file.path,
-      ...(file.status ? { status: file.status as "added" | "modified" | "removed" | "renamed" } : {}),
+      ...(file.status
+        ? { status: file.status as "added" | "modified" | "removed" | "renamed" }
+        : {}),
       ...(file.patch !== undefined ? { patch: expandCredentials(file.patch) } : {}),
       ...(file.content !== undefined ? { content: file.content } : {}),
     })),
@@ -114,6 +154,7 @@ export async function runFixture(rule: Rule, fixture: Fixture, now = new Date("2
     clients: {
       ...(fixture.osv ? { osv: osvClient(fixture.osv) } : {}),
       ...(fixture.llm ? { llm: llmClient(expandCredentials(fixture.llm.response)) } : {}),
+      ...(fixture.registry ? { registry: registryClient(fixture.registry) } : {}),
     },
   });
 

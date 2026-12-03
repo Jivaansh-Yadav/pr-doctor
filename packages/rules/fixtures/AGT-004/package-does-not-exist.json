@@ -1,0 +1,23 @@
+{
+  "name": "a dependency name that is not on npm",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "package.json",
+      "status": "added",
+      "patch": "@@ -0,0 +1,6 @@\n+{\n+  \"name\": \"app\",\n+  \"dependencies\": {\n+    \"leftpatch\": \"^1.0.0\"\n+  }\n+}\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "package.json",
+      "line": 4,
+      "severity": "critical"
+    }
+  ],
+  "registry": {
+    "left-pad": {
+      "exists": true
+    }
+  }
+}

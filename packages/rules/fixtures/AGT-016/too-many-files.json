@@ -1,0 +1,218 @@
+{
+  "name": "forty-one files in one change",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/gen-00.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value0 = 0;\n"
+    },
+    {
+      "path": "src/gen-01.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value1 = 1;\n"
+    },
+    {
+      "path": "src/gen-02.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value2 = 2;\n"
+    },
+    {
+      "path": "src/gen-03.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value3 = 3;\n"
+    },
+    {
+      "path": "src/gen-04.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value4 = 4;\n"
+    },
+    {
+      "path": "src/gen-05.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value5 = 5;\n"
+    },
+    {
+      "path": "src/gen-06.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value6 = 6;\n"
+    },
+    {
+      "path": "src/gen-07.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value7 = 7;\n"
+    },
+    {
+      "path": "src/gen-08.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value8 = 8;\n"
+    },
+    {
+      "path": "src/gen-09.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value9 = 9;\n"
+    },
+    {
+      "path": "src/gen-10.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value10 = 10;\n"
+    },
+    {
+      "path": "src/gen-11.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value11 = 11;\n"
+    },
+    {
+      "path": "src/gen-12.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value12 = 12;\n"
+    },
+    {
+      "path": "src/gen-13.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value13 = 13;\n"
+    },
+    {
+      "path": "src/gen-14.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value14 = 14;\n"
+    },
+    {
+      "path": "src/gen-15.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value15 = 15;\n"
+    },
+    {
+      "path": "src/gen-16.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value16 = 16;\n"
+    },
+    {
+      "path": "src/gen-17.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value17 = 17;\n"
+    },
+    {
+      "path": "src/gen-18.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value18 = 18;\n"
+    },
+    {
+      "path": "src/gen-19.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value19 = 19;\n"
+    },
+    {
+      "path": "src/gen-20.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value20 = 20;\n"
+    },
+    {
+      "path": "src/gen-21.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value21 = 21;\n"
+    },
+    {
+      "path": "src/gen-22.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value22 = 22;\n"
+    },
+    {
+      "path": "src/gen-23.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value23 = 23;\n"
+    },
+    {
+      "path": "src/gen-24.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value24 = 24;\n"
+    },
+    {
+      "path": "src/gen-25.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value25 = 25;\n"
+    },
+    {
+      "path": "src/gen-26.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value26 = 26;\n"
+    },
+    {
+      "path": "src/gen-27.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value27 = 27;\n"
+    },
+    {
+      "path": "src/gen-28.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value28 = 28;\n"
+    },
+    {
+      "path": "src/gen-29.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value29 = 29;\n"
+    },
+    {
+      "path": "src/gen-30.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value30 = 30;\n"
+    },
+    {
+      "path": "src/gen-31.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value31 = 31;\n"
+    },
+    {
+      "path": "src/gen-32.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value32 = 32;\n"
+    },
+    {
+      "path": "src/gen-33.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value33 = 33;\n"
+    },
+    {
+      "path": "src/gen-34.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value34 = 34;\n"
+    },
+    {
+      "path": "src/gen-35.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value35 = 35;\n"
+    },
+    {
+      "path": "src/gen-36.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value36 = 36;\n"
+    },
+    {
+      "path": "src/gen-37.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value37 = 37;\n"
+    },
+    {
+      "path": "src/gen-38.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value38 = 38;\n"
+    },
+    {
+      "path": "src/gen-39.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value39 = 39;\n"
+    },
+    {
+      "path": "src/gen-40.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,1 @@\n+export const value40 = 40;\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/gen-00.ts",
+      "line": 1,
+      "severity": "medium"
+    }
+  ]
+}

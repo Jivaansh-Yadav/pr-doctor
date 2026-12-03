@@ -1,0 +1,18 @@
+{
+  "name": "agent-model-output-to-eval",
+  "suite": "agent",
+  "files": [
+    {
+      "path": "src/agent/tools.ts",
+      "status": "modified",
+      "patch": "@@ -20,6 +20,8 @@\n   const prompt = buildPrompt(question);\n   const completion = await llm.complete(prompt);\n+  const toolCall = eval(completion);\n+  return toolCall;"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "AGT-022",
+      "path": "src/agent/tools.ts",
+      "line": 22
+    }
+  ]
+}

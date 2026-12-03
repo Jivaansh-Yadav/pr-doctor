@@ -2,11 +2,11 @@
 
 Three pieces of infrastructure, each optional in a different way:
 
-| Piece               | Needed for                            | Without it                                                                           |
-| ------------------- | ------------------------------------- | ------------------------------------------------------------------------------------ |
+| Piece               | Needed for                              | Without it                                                                           |
+| ------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
 | Supabase (Postgres) | dashboard history, `/repodoctor ignore` | reviews work, dashboard shows the demo dataset, `ignore` returns "store unavailable" |
-| Cloudflare Worker   | the GitHub App                        | use the Action instead                                                               |
-| Cloudflare Pages    | the dashboard                         | use the Action, or run the dashboard locally                                         |
+| Cloudflare Worker   | the GitHub App                          | use the Action instead                                                               |
+| Cloudflare Pages    | the dashboard                           | use the Action, or run the dashboard locally                                         |
 
 The deploy workflow is written so that a repository **without** these credentials still has a green
 `Deploy` job: every credential-dependent step is skipped, while install, typecheck and the dashboard
@@ -87,6 +87,7 @@ should get a green delivery and `{ "ok": true }`.
 | `ENVIRONMENT`           | var    | no       | telemetry label only                       |
 | `DASHBOARD_ORIGIN`      | var    | no       | CORS allows `http://localhost:3000`        |
 | `OSV_ENDPOINT`          | var    | no       | `https://api.osv.dev/v1/query`             |
+| `NPM_ENDPOINT`          | var    | no       | `https://registry.npmjs.org`               |
 
 Rotating a secret takes effect on the next request; no redeploy is needed. Rotating the GitHub App
 private key is `wrangler secret put GITHUB_PRIVATE_KEY` and nothing else.

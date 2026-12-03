@@ -1,0 +1,12 @@
+{
+  "name": "a comment that mentions the rest of the list",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/parse.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,2 @@\n+// Returns the rest of the tokens, one at a time.\n+export const next = () => null;\n"
+    }
+  ],
+  "expect": []
+}
