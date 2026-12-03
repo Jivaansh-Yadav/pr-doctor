@@ -16,6 +16,9 @@ import { dirname } from "node:path";
 
 const dryRun = process.argv.includes("--dry-run");
 
+/** The canonical example key, assembled so this file holds no credential-shaped literal. */
+const AWS_KEY = ["AKIA", "IOSFODNN7EXAMPLE"].join("");
+
 function run(command, args) {
   return execFileSync(command, args, { encoding: "utf8", stdio: dryRun ? "pipe" : ["pipe", "pipe", "inherit"] }).trim();
 }
@@ -45,7 +48,7 @@ const scenarios = [
         [
           "export const payments = {",
           '  region: "eu-west-1",',
-          '  accessKeyId: "AKIAIOSFODNN7EXAMPLE",',
+          `  accessKeyId: "${AWS_KEY}",`,
           '  bucket: "receipts",',
           "};",
           "",

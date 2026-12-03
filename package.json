@@ -29,6 +29,7 @@
     "rules:docs": "tsx scripts/rules.ts",
     "rules:check": "tsx scripts/rules.ts --check",
     "self:review": "tsx scripts/self-review.ts",
+    "scan:local": "tsx scripts/scan-local.ts",
     "cli": "node packages/cli/bin/repo-doctor.mjs"
   },
   "devDependencies": {

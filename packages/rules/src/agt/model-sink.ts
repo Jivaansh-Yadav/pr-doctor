@@ -34,7 +34,9 @@ const SINKS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
 const MODEL_STRONG =
   /\b(completions?|llm\w*|model_?output|model_?response|gpt\w*|openai\w*|anthropic\w*|assistant\w*|choices?|generated|generation|hallucinat\w*)\b/i;
 const MODEL_WEAK = /\b(response|responses|output|answer|reply|content|message|text)\w*\b/i;
-const MODEL_CONTEXT = /\b(llm|model|prompt|openai|anthropic|gpt|completion|agent)\w*\b/i;
+// "agent" is deliberately absent: `AGENTS_PATH`, `agentSensitive` and `agentPass` are ordinary
+// names in an agent-aware codebase, and matching them turned a filename into a model output.
+const MODEL_CONTEXT = /\b(llm|model|prompt|openai|anthropic|gpt|completion)\w*\b/i;
 
 const STRING_LITERAL = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
 

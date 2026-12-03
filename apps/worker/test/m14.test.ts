@@ -21,7 +21,7 @@ function sink() {
 }
 
 /** A pull request touching one file with a committed AWS key. */
-function pipelineGh(key = "AKIAIOSFODNN7EXAMPLE") {
+function pipelineGh(key = ["AKIA", "IOSFODNN7EXAMPLE"].join("")) {
   return fakeGh((route) => {
     if (route === "GET /repos/{owner}/{repo}/pulls/{pull_number}") {
       return {

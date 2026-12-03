@@ -24,6 +24,7 @@ pnpm check        # the same five steps CI runs
 | `pnpm rules:docs`              | regenerates `docs/Rules.md` from the registry                                   |
 | `pnpm rules:check`             | fails when `docs/Rules.md` is stale (part of `pnpm check`)                       |
 | `pnpm self:review`             | runs the `pr` pass over `main...HEAD` with the working-tree config, no push      |
+| `pnpm scan:local`              | runs the `scheduled` pass over every tracked file, no push                       |
 | `pnpm build`                   | dashboard, worker (dry run) and the Action bundle                               |
 | `pnpm dev`                     | dashboard on `http://localhost:3000` with the demo dataset                      |
 | `pnpm dev:worker`              | worker on `http://localhost:8787`, needs `apps/worker/.dev.vars`                |
@@ -37,6 +38,12 @@ first. It exits 1 when a finding reaches `failOn` for the `pr` pass.
 Two differences from the hosted pass, both deliberate: the config comes from the working tree rather
 than the base ref (you are checking the config you are about to commit), and no OSV or LLM client is
 configured, so `DEP-001` and `AIR-001` note that they were skipped.
+
+`pnpm scan:local` is the same idea for the other pass. The scheduled pass reads every tracked file
+rather than a diff, so it sees the things a review never does: a comment that names the phrase
+`AGT-007` looks for, a `.env.example` that ships a private key template, a test asserting on a
+credential-shaped literal in a file nobody edited. Those findings used to appear only in CI, one
+dispatch at a time; now they appear in the terminal before the push.
 
 The dashboard needs no backend: with no `VITE_API_BASE` it renders `src/mock.ts`, which is how the
 design can be reviewed without deploying anything.
