@@ -21,6 +21,8 @@ pnpm check        # the same five steps CI runs
 | `pnpm test:watch`              | Vitest in watch mode                                                            |
 | `pnpm test:coverage`           | Vitest with coverage                                                            |
 | `pnpm bench`                   | the 23-case benchmark, rewrites `bench/RESULTS.md`                              |
+| `pnpm rules:docs`              | regenerates `docs/Rules.md` from the registry                                   |
+| `pnpm rules:check`             | fails when `docs/Rules.md` is stale (part of `pnpm check`)                       |
 | `pnpm build`                   | dashboard, worker (dry run) and the Action bundle                               |
 | `pnpm dev`                     | dashboard on `http://localhost:3000` with the demo dataset                      |
 | `pnpm dev:worker`              | worker on `http://localhost:8787`, needs `apps/worker/.dev.vars`                |
@@ -188,11 +190,15 @@ is what PR #5 in this repository did for esbuild `0.28.2`.
 
 ## Working on a rule
 
-1. Reproduce it as a case in `bench/cases/` (or a unit test if it is a parsing detail).
-2. Change the analyzer.
-3. `pnpm test && pnpm bench` — the case now passes, and no clean case regressed.
-4. If the change is user-visible, update [Rules](Rules.md) and the README table.
-5. `pnpm build` to refresh the Action bundle if `core` changed.
+1. Reproduce it as a fixture in `packages/rules/fixtures/<ID>/` — the format is the benchmark's, so a
+   case can be promoted from one to the other unchanged. Keep a `quiet.json` next to it: a rule that
+   fires on ordinary code fails there before it fails in someone's pull request.
+2. Write the rule in `packages/rules/src/<family>/`, give it a permanent id and a `docs` block, and
+   add it to the family's exported array. The registry picks it up; nothing else needs editing.
+3. `pnpm test` runs every fixture of every rule, plus `validateRegistry` (unique ids, passes,
+   categories, docs phrasing) and `validateFixtures` (a rule with no fixture fails).
+4. `pnpm bench` — no clean case may start producing findings.
+5. `pnpm rules:docs` regenerates the page, then `pnpm build` if `core` changed.
 
-That order matters: the case is the specification, and it stops the next change from quietly undoing
-this one.
+That order matters: the fixture is the specification, and it stops the next change from quietly
+undoing this one. `pnpm check` runs all of it, including `pnpm rules:check`.

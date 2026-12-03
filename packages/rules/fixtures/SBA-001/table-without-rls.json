@@ -1,0 +1,17 @@
+{
+  "name": "table without rls",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "supabase/migrations/0003_orders.sql",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+create table public.orders (\n+  id uuid primary key,\n+  total integer not null,\n+  created_at timestamptz default now()\n+);"
+    }
+  ],
+  "expect": [
+    {
+      "file": "supabase/migrations/0003_orders.sql",
+      "line": 1
+    }
+  ]
+}

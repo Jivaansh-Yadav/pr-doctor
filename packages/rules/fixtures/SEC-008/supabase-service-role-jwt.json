@@ -1,0 +1,17 @@
+{
+  "name": "supabase service role jwt",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "scripts/seed.ts",
+      "status": "modified",
+      "patch": "@@ -1,2 +1,3 @@\n import { createClient } from \"@supabase/supabase-js\";\n+const admin = createClient(\"https://abcdefghij.supabase.co\", \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UiLCJyZWYiOiJhYmNkZWZnaGlqIn0.c2lnbmF0dXJl\");\n export default admin;"
+    }
+  ],
+  "expect": [
+    {
+      "file": "scripts/seed.ts",
+      "line": 2
+    }
+  ]
+}

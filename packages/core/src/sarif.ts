@@ -7,7 +7,7 @@
  */
 
 import type { Finding, Severity } from "./types.js";
-import { sortFindings } from "./runner.js";
+import { sortFindings } from "./run.js";
 
 const SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json";
 
@@ -41,7 +41,12 @@ export interface SarifResult {
     };
   }>;
   partialFingerprints: { prDoctorFindingId: string };
-  properties: { severity: Severity; source: Finding["source"] };
+  properties: {
+    severity: Severity;
+    category: Finding["category"];
+    confidence: Finding["confidence"];
+    legacyId?: string;
+  };
 }
 
 export interface SarifLog {
@@ -88,10 +93,10 @@ function collectRules(findings: readonly Finding[], helpUri: string | undefined)
   // (`deps/osv` follows the advisory, `ai/*` the model): the first occurrence is the worst, so the
   // rule's default level is taken from it and never lowered by a later finding.
   for (const finding of findings) {
-    if (byRule.has(finding.rule)) continue;
-    byRule.set(finding.rule, {
-      id: finding.rule,
-      name: finding.rule,
+    if (byRule.has(finding.ruleId)) continue;
+    byRule.set(finding.ruleId, {
+      id: finding.ruleId,
+      name: finding.ruleId,
       // The finding title is the rule's human name: one rule, one sentence, written by the rule.
       shortDescription: { text: finding.title },
       ...(helpUri === undefined ? {} : { helpUri }),
@@ -110,10 +115,10 @@ export function toSarif(findings: readonly Finding[], options: SarifOptions = {}
   const index = new Map(rules.map((rule, position) => [rule.id, position]));
 
   const results: SarifResult[] = sorted.map((finding) => ({
-    ruleId: finding.rule,
-    ruleIndex: index.get(finding.rule) ?? 0,
+    ruleId: finding.ruleId,
+    ruleIndex: index.get(finding.ruleId) ?? 0,
     level: LEVEL[finding.severity],
-    message: { text: `${finding.title}. ${finding.explanation}` },
+    message: { text: `${finding.title}. ${finding.why}` },
     locations: [
       {
         physicalLocation: {
@@ -123,7 +128,12 @@ export function toSarif(findings: readonly Finding[], options: SarifOptions = {}
       },
     ],
     partialFingerprints: { prDoctorFindingId: finding.id },
-    properties: { severity: finding.severity, source: finding.source },
+    properties: {
+      severity: finding.severity,
+      category: finding.category,
+      confidence: finding.confidence,
+      ...(finding.legacyId ? { legacyId: finding.legacyId } : {}),
+    },
   }));
 
   return {

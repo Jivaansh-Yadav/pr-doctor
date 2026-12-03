@@ -1,11 +1,13 @@
 # Rules
 
-Every rule reads added lines only. A finding carries: `rule`, `severity`, `file`, `line`, `title`,
-`explanation`, an optional single-line `fix`, and a stable `id`.
+Every rule has a permanent id (`SEC-001`, `AGT-007`) that never changes meaning. The old slug
+(`secrets/aws-access-key`) is printed next to it for one release so existing configs and saved
+links keep working; both spellings are accepted in `.repo-doctor.yml`.
 
-The `id` is a hash of the rule, the path and the line text — so the same mistake in two files gets two
-ids, and the same finding keeps its id across pushes. That is what `/repodoctor ignore <id>` and
-`/repodoctor explain <id>` address.
+A finding carries the rule id, its severity and confidence, the file and line, one sentence of
+`why`, one concrete `fixHint`, and often a suggested replacement. Its `id` is a fingerprint of
+the rule, the path and the line text — never the line number — so a finding keeps its id when
+the code moves, and `/repodoctor ignore <id>` keeps suppressing the right thing.
 
 | Severity   | Score penalty | Annotation level |
 | ---------- | ------------- | ---------------- |
@@ -13,185 +15,246 @@ ids, and the same finding keeps its id across pushes. That is what `/repodoctor 
 | `high`     | 10            | `failure`        |
 | `medium`   | 3             | `warning`        |
 | `low`      | 1             | `notice`         |
+| `info`     | 0             | `notice`         |
 
-A rule that is wrong for your repository can be dropped by id: `ignoreRules: ["secrets/high-entropy"]`
-in `.repo-doctor.yml`, globs included. It is the narrow version of `rules.secrets.enabled`, and
-[Configuration](Configuration.md#ignorerules) explains when to prefer one over the other.
+A rule can be switched off by id, by family (`SEC-*`) or by its old slug, and a pass keeps its
+own confidence floor; [Configuration](Configuration.md) lists every field.
+
+---
+
+## Rules
+
+| Rule | What it catches | Severity | Passes | Cost | Tier |
+| --- | --- | --- | --- | --- | --- |
+| [`SEC-001`](#sec-001) | AWS access key id committed | critical | commit, pr, manual, local | fast | 1 |
+| [`SEC-002`](#sec-002) | GitHub token committed | critical | commit, pr, manual, local | fast | 1 |
+| [`SEC-003`](#sec-003) | Private key committed | critical | commit, pr, manual, local | fast | 1 |
+| [`SEC-004`](#sec-004) | Slack token committed | critical | commit, pr, manual, local | fast | 1 |
+| [`SEC-005`](#sec-005) | Stripe live secret key committed | critical | commit, pr, manual, local | fast | 1 |
+| [`SEC-006`](#sec-006) | Google API key committed | critical | commit, pr, manual, local | fast | 1 |
+| [`SEC-007`](#sec-007) | Supabase secret key committed | critical | commit, pr, manual, local | fast | 1 |
+| [`SEC-008`](#sec-008) | Supabase service-role JWT committed | critical | commit, pr, manual, local | fast | 1 |
+| [`SEC-009`](#sec-009) | Database URL with an inline password | high | commit, pr, manual, local | fast | 1 |
+| [`SEC-010`](#sec-010) | JWT assigned to a secret-named variable | high | commit, pr, manual, local | fast | 1 |
+| [`SEC-011`](#sec-011) | High-entropy string assigned to a sensitive name | high | commit, pr, manual, local | fast | 1 |
+| [`SBA-001`](#sba-001) | Row Level Security is not enabled for a new table | critical | commit, pr, manual, local | fast | 1 |
+| [`SBA-002`](#sba-002) | Permissive RLS policy allows every row | high | commit, pr, manual, local | fast | 1 |
+| [`SBA-003`](#sba-003) | Anonymous role can write to a table | high | commit, pr, manual, local | fast | 1 |
+| [`SBA-004`](#sba-004) | Storage bucket created as public | medium | commit, pr, manual, local | fast | 1 |
+| [`SBA-005`](#sba-005) | Service-role key referenced in client code | critical | commit, pr, manual, local | fast | 1 |
+| [`DEP-001`](#dep-001) | Known advisory on an added or changed dependency | high | commit, pr, manual, local | medium | 1 |
+| [`AIR-001`](#air-001) | AI review of the change | medium | pr, manual | slow | 1 |
 
 ---
 
 ## Secrets
 
-All secrets rules are `critical` unless marked otherwise, and all of them mask the value: the finding
-shows `abcd...` and the length, never the credential. A finding is suppressed when the value looks
-like a placeholder (see below).
+<a id="sec-001"></a>
 
-### `secrets/aws-access-key` — critical
+### SEC-001 · AWS access key id committed
 
-Fires on an AWS access key id (`AKIA…`) on an added line. Fix: deactivate the key in IAM, issue a new
-one, load it from a secret.
+- **Id:** `SEC-001` · **alias:** `secrets/aws-access-key` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-### `secrets/github-token` — critical
+**Fix:** Deactivate the key in IAM, issue a replacement, and load it from a secret manager or CI secret.
 
-Fires on `ghp_`, `gho_`, `ghu_`, `ghs_` and `github_pat_` tokens. Tokens in git history stay valid
-until revoked, so rotating is not optional.
+<a id="sec-002"></a>
 
-### `secrets/private-key` — critical
+### SEC-002 · GitHub token committed
 
-Fires on a `-----BEGIN … PRIVATE KEY-----` header, including the `RSA`, `EC`, `OPENSSH` and `PGP`
-variants.
+- **Id:** `SEC-002` · **alias:** `secrets/github-token` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-### `secrets/slack-token` — critical
+**Fix:** Revoke the token in GitHub settings and read the next one from a secret.
 
-Fires on `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-` tokens.
+<a id="sec-003"></a>
 
-### `secrets/stripe-live-key` — critical
+### SEC-003 · Private key committed
 
-Fires on live Stripe keys (`sk_live_`, `rk_live_`). Live keys move money, so the explanation says so.
+- **Id:** `SEC-003` · **alias:** `secrets/private-key` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-### `secrets/google-api-key` — critical
+**Fix:** Rotate the key pair and keep the private half outside the repository.
 
-Fires on `AIza…` keys.
+<a id="sec-004"></a>
 
-### `secrets/supabase-secret-key` — critical
+### SEC-004 · Slack token committed
 
-Fires on Supabase's newer `sb_secret_…` keys.
+- **Id:** `SEC-004` · **alias:** `secrets/slack-token` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-### `secrets/supabase-service-role` — critical
+**Fix:** Revoke the token in the Slack app configuration and store the new one as a secret.
 
-Fires on a JWT whose payload says `"role":"service_role"`. This key bypasses Row Level Security
-entirely: leaking it is equivalent to handing over the database.
+<a id="sec-005"></a>
 
-### `secrets/db-url-with-password` — high
+### SEC-005 · Stripe live secret key committed
 
-Fires on a connection string that carries a password in its userinfo (`scheme://user:<password>@host/db`).
-The check looks at the password only, so a host like `db.example.com` does not hide it, and a
-documented placeholder (`postgres://user:REPLACE_ME@host/db`) is suppressed like any other.
+- **Id:** `SEC-005` · **alias:** `secrets/stripe-live-key` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-> The first version of this paragraph used a connection string with a realistic password in it, and
-> repo-doctor flagged this page on the pull request that added the docs. The rule was right; the
-> example was wrong.
+**Fix:** Roll the key in the Stripe dashboard immediately, then load it from the environment.
 
-### `secrets/jwt-in-secret-variable` — high
+<a id="sec-006"></a>
 
-Fires when a variable whose name promises a secret (`secret`, `token`, `api_key`, `password`,
-`credential`, `auth`) is assigned a JWT literal. Supabase `anon` keys are excluded on purpose: they
-are meant to ship to browsers, and the service-role key has its own rule.
+### SEC-006 · Google API key committed
 
-### `secrets/high-entropy` — high
+- **Id:** `SEC-006` · **alias:** `secrets/google-api-key` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-Fires on a quoted literal of at least 20 characters whose Shannon entropy is above 4.0 bits per
-character **and** whose identifier looks sensitive (`clientSecret`, `apiKey`, `dbPassword`,
-`private_key`, …). Lockfiles, minified JS, source maps, binaries and fonts are skipped up front, as
-are paths in `ignorePaths`.
+**Fix:** Rotate the key in the Google Cloud console and restrict the replacement to the APIs and origins you use.
 
-### Placeholder suppression
+<a id="sec-007"></a>
 
-A value is not reported when it is obviously not real:
+### SEC-007 · Supabase secret key committed
 
-- shorter than 8 characters, or all one character
-- contains a space, starts with `<`, `{`, `$`, `.`, `/` or `~`
-- contains `your`, `xxx`, `example`, `changeme` / `change_me` / `change-me`, `placeholder`,
-  `replace`, `dummy`, `redacted`, `sample`, `fake`, `todo` or `fixme`
-- starts with `test_` / `test-`
-- contains four or more `*`
+- **Id:** `SEC-007` · **alias:** `secrets/supabase-secret-key` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-The same markers suppress a match in a Markdown file within ten lines of the match — so a README
-that documents a key format does not fire. A URL is never treated as the word "example", even on
-`db.example.com`.
+**Fix:** Rotate the key in Supabase and use the replacement only in server code.
 
----
+<a id="sec-008"></a>
 
-## Supabase and SQL
+### SEC-008 · Supabase service-role JWT committed
 
-Five rules, all restricted to `supabase/migrations/**` and `.sql` files unless noted.
+- **Id:** `SEC-008` · **alias:** `secrets/supabase-service-role` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-### `supabase/rls-missing` — critical
+**Fix:** Rotate the JWT secret in Supabase and keep the service-role key server-side, read from the environment.
 
-Fires when a pull request creates a table (`create table public.x`) without a matching
-`alter table … enable row level security` in the same diff. With the anon key, a table without RLS is
-readable and writable by anyone holding the public key — which is everyone using the app.
+<a id="sec-009"></a>
 
-The explanation admits the honest caveat: a migration outside the pull request might already enable
-RLS, in which case the finding should be ignored.
+### SEC-009 · Database URL with an inline password
 
-Matching happens on SQL that actually runs: string literals, `$tag$` function bodies and comments are
-blanked first, so a `create table` inside a log message is not a finding, and an
-`enable row level security` inside a helper function does not silence one.
+- **Id:** `SEC-009` · **alias:** `secrets/db-url-with-password` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-```sql
-create table public.invoices ( … );                                  -- fires
-alter table public.invoices enable row level security;               -- does not fire
-```
+**Fix:** Move the password into a secret and assemble the connection string at runtime.
 
-### `supabase/policy-open` — high
+<a id="sec-010"></a>
 
-Fires on a `create policy` whose `using` or `with check` clause is `true`. A policy that is always
-true is the same as no policy, but it _looks_ protected.
+### SEC-010 · JWT assigned to a secret-named variable
 
-### `supabase/anon-grant` — high
+- **Id:** `SEC-010` · **alias:** `secrets/jwt-in-secret-variable` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-Fires on `grant all | insert | update | delete | truncate … to anon`. Reads for `anon` are a design
-choice; writes usually are not.
+**Fix:** Read the token from the environment instead of committing it.
 
-### `supabase/public-bucket` — medium
+<a id="sec-011"></a>
 
-Fires when a storage bucket is created with `public = true`. Public buckets are served to the internet
-regardless of RLS.
+### SEC-011 · High-entropy string assigned to a sensitive name
 
-### `supabase/service-key-client` — critical
+- **Id:** `SEC-011` · **alias:** `secrets/high-entropy` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
 
-Fires when `SUPABASE_SERVICE_ROLE_KEY`, `service_role` or an `sb_secret_…` key appears in a file
-that runs in the browser: a `"use client"` module, a `.tsx`/`.jsx` file, anything under
-`components/`, `hooks/`, `pages/` or `public/`, or a file named `client.*` / `browser.*`. Files under
-`server/`, `api/`, `actions/`, `middleware/`, `jobs/`, `workers/` and `*.server.ts` are exempt — that
-is where the key belongs.
-
-Configuration: `rules.supabaseRls.publicTables` lists tables that are meant to be public. A table on
-that list produces no `rls-missing` finding.
+**Fix:** Load the value from the environment; if it is not a credential, rename the variable so the intent is obvious.
 
 ---
 
-## Dependencies
+## Agent safety
 
-### `deps/osv` — severity of the advisory
+<a id="air-001"></a>
 
-Fires when a dependency added or bumped in this pull request is affected by a known advisory in
-[OSV](https://osv.dev). One finding per dependency, at the severity of the most severe advisory that
-matches `rules.dependencies.minSeverity` (default `high`).
+### AIR-001 · AI review of the change
 
-The finding lists every matching advisory, each with its fix version when OSV knows one, and the fix
-is a single-line version bump in the manifest.
+- **Id:** `AIR-001` · **alias:** `ai/review` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** medium
+- **Passes:** pr, manual · **scope:** changed-files · **cost:** slow · **tier:** 1
+- **Needs:** llm
 
-This rule needs the network. When OSV is unreachable the run continues and adds a note
-(`Dependency check unavailable: …`) — an unavailable dependency database must not turn into a blocked
-pull request.
+**Catches:** Risky logic a regex cannot see: missing authorization, unsanitised input, a swallowed error.
 
----
-
-## AI review
-
-### `ai/<rule>` — as returned by the model
-
-The model pass looks for problems the deterministic rules do not encode: an authorization check that
-is missing, a query built by concatenation, a token compared with `!==`.
-
-Every suggestion is verified before it is published:
-
-1. The file must be one that was actually sent to the model.
-2. The line number must exist in the diff and the quoted line must match the added line text.
-3. If a replacement is offered, it must be a single line.
-4. Anything that fails verification is dropped and counted in a note:
-   `N AI suggestions discarded after verification.` — never silently.
-
-The pass is off when there is no API key, when `rules.aiReview.enabled` is `false`, or when the
-Action is given `ai-review: "false"`. It never runs on a fork PR through the Action, because the
-token cannot read the diff there.
+**Fix:** Read the finding, then apply or reject the suggestion on the added line.
 
 ---
 
-## What is not a rule
+## Supabase and database
 
-repo-doctor has no data-flow analysis, no taint tracking and no cross-file reasoning. It finds mistakes
-that are wrong on their own line and reports them with the fix. Anything that needs to understand a
-program as a whole belongs in a different tool — see [Limits and FAQ](Limits-and-FAQ.md).
+<a id="sba-001"></a>
+
+### SBA-001 · Row Level Security is not enabled for a new table
+
+- **Id:** `SBA-001` · **alias:** `supabase/rls-missing` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Fix:** Add `alter table … enable row level security;` to the same migration.
+
+<a id="sba-002"></a>
+
+### SBA-002 · Permissive RLS policy allows every row
+
+- **Id:** `SBA-002` · **alias:** `supabase/policy-open` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Fix:** Scope the policy to the owner instead, for example `using (auth.uid() = user_id)`.
+
+<a id="sba-003"></a>
+
+### SBA-003 · Anonymous role can write to a table
+
+- **Id:** `SBA-003` · **alias:** `supabase/anon-grant` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Fix:** Grant only SELECT to anon and send writes through an authenticated role.
+
+<a id="sba-004"></a>
+
+### SBA-004 · Storage bucket created as public
+
+- **Id:** `SBA-004` · **alias:** `supabase/public-bucket` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Fix:** If that is not intended, create the bucket as private and hand out signed URLs.
+
+<a id="sba-005"></a>
+
+### SBA-005 · Service-role key referenced in client code
+
+- **Id:** `SBA-005` · **alias:** `supabase/service-key-client` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** changed-files · **cost:** fast · **tier:** 1
+
+**Fix:** Move the query into a server route or a server action and read the key from the server environment.
+
+---
+
+## Dependencies and supply chain
+
+<a id="dep-001"></a>
+
+### DEP-001 · Known advisory on an added or changed dependency
+
+- **Id:** `DEP-001` · **alias:** `deps/osv` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, manual, local · **scope:** changed-files · **cost:** medium · **tier:** 1
+- **Needs:** osv
+
+**Catches:** A dependency added or bumped in this change has a known advisory in OSV.
+
+**Fix:** Upgrade to the fixed version shown in the finding, or drop the dependency.
+
+---
+
+## Coverage
+
+| Category | Rules |
+| --- | --- |
+| Secrets | 11 |
+| Agent safety | 1 |
+| Supabase and database | 5 |
+| Dependencies and supply chain | 1 |
+| **total** | **18** |

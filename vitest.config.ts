@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@repo-doctor/core": resolve("./packages/core/src/index.ts"),
+      "@repo-doctor/rules": resolve("./packages/rules/src/index.ts"),
       "@repo-doctor/github": resolve("./packages/github/src/index.ts"),
     },
   },
@@ -19,7 +20,7 @@ export default defineConfig({
     ],
     coverage: {
       provider: "v8",
-      include: ["packages/core/src/**/*.ts"],
+      include: ["packages/core/src/**/*.ts", "packages/rules/src/**/*.ts"],
       exclude: ["**/*.d.ts"],
       reporter: ["text", "lcov"],
     },

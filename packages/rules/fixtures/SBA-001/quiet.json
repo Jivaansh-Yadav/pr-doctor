@@ -1,0 +1,11 @@
+{
+  "name": "ordinary code stays quiet",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "supabase/migrations/0001_init.sql",
+      "patch": "@@ -1,2 +1,4 @@\n create table public.orders (id int primary key);\n+alter table public.orders enable row level security;\n+create policy \"own orders\" on public.orders for select using (auth.uid() = id);"
+    }
+  ],
+  "expect": []
+}

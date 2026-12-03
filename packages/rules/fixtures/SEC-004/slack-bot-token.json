@@ -1,0 +1,17 @@
+{
+  "name": "slack-bot-token",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/notify.ts",
+      "status": "modified",
+      "patch": "@@ -1,1 +1,2 @@\n import { WebClient } from \"@slack/web-api\";\n+const client = new WebClient(\"xoxb-{{SLACK_BOT_TOKEN}}\");"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/notify.ts",
+      "line": 2
+    }
+  ]
+}

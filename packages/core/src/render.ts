@@ -2,7 +2,7 @@
 
 import type { FailOn, Finding, ReviewStats, Severity } from "./types.js";
 import { SEVERITIES } from "./types.js";
-import { countBySeverity, sortFindings } from "./runner.js";
+import { countBySeverity, sortFindings } from "./run.js";
 import { conclusionLabel, type Conclusion } from "./score.js";
 
 /**
@@ -61,6 +61,12 @@ function fenceFor(text: string): string {
   return "`".repeat(Math.max(3, longest + 1));
 }
 
+/** The replacement a single-edit fix offers, or undefined when the fix is not one line. */
+export function fixReplacement(finding: Finding): string | undefined {
+  if (!finding.fix || finding.fix.edits.length !== 1) return undefined;
+  return finding.fix.edits[0]?.replacement;
+}
+
 export interface SummaryInput {
   score: number;
   findings: readonly Finding[];
@@ -85,7 +91,7 @@ function findingsSection(findings: readonly Finding[], max: number): string[] {
   shown.forEach((finding, index) => {
     lines.push(
       `${index + 1}. **${SEVERITY_LABEL[finding.severity]}** — ${inline(finding.title, 240)}`,
-      `   ${code(`${finding.file}:${finding.line}`, 300)} · ${code(finding.rule, 80)} · id ${code(finding.id, 64)}`,
+      `   ${code(`${finding.file}:${finding.line}`, 300)} · ${code(finding.ruleId, 80)} · id ${code(finding.id, 64)}`,
     );
   });
 
@@ -179,7 +185,7 @@ export function toAnnotations(
     end_line: finding.line,
     annotation_level: annotationLevel(finding.severity),
     title: truncate(`${SEVERITY_LABEL[finding.severity]}: ${finding.title}`, 200),
-    message: truncate(`${finding.explanation}\n\nRule: ${finding.rule} · Finding: ${finding.id}`, 4000),
+    message: truncate(`${finding.why}\n\nFix: ${finding.fixHint}\n\nRule: ${finding.ruleId} · Finding: ${finding.id}`, 4000),
   }));
 
   const chunks: Annotation[][] = [];
@@ -200,20 +206,23 @@ export interface ReviewComment {
 export function commentBody(finding: Finding, options: { commands?: boolean } = {}): string {
   const parts = [
     MARKER,
-    `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** · ${code(finding.rule, 80)}`,
+    `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** · ${code(finding.ruleId, 80)}`,
     "",
-    truncate(finding.explanation, 1500),
+    truncate(finding.why, 1500),
+    "",
+    `**Fix:** ${inline(finding.fixHint, 400)}`,
   ];
 
-  if (finding.fix) {
-    const replacement = finding.fix.replacement.replace(/[\r\n]+/g, " ").trimEnd();
+  const replacement = fixReplacement(finding);
+  if (replacement !== undefined) {
+    const single = replacement.replace(/[\r\n]+/g, " ").trimEnd();
     // GitHub ends a suggestion block at the first line holding only three backticks, so a
     // replacement that contains a fence cannot be offered as a one-click suggestion.
-    if (replacement.includes("```")) {
-      const fence = fenceFor(replacement);
-      parts.push("", "Suggested replacement (apply by hand):", "", fence, replacement, fence);
+    if (single.includes("```")) {
+      const fence = fenceFor(single);
+      parts.push("", "Suggested replacement (apply by hand):", "", fence, single, fence);
     } else {
-      parts.push("", "```suggestion", replacement, "```");
+      parts.push("", "```suggestion", single, "```");
     }
   }
 
@@ -280,7 +289,7 @@ export function renderReviewBody(input: ReviewBodyInput): string {
     );
     for (const [index, finding] of findings.slice(0, maxFindings).entries()) {
       lines.push(
-        `${index + 1}. **${SEVERITY_LABEL[finding.severity].toUpperCase()}** · ${code(finding.rule, 80)} at ` +
+        `${index + 1}. **${SEVERITY_LABEL[finding.severity].toUpperCase()}** · ${code(finding.ruleId, 80)} at ` +
         `${code(`${finding.file}:${finding.line}`, 300)} · id ${code(finding.id, 64)}`,
       );
     }

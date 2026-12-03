@@ -1,0 +1,17 @@
+{
+  "name": "high-entropy-assignment",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/config.ts",
+      "status": "modified",
+      "patch": "@@ -1,1 +1,2 @@\n export const region = 'eu';\n+const apiSecret = \"Zx8Kq2LmNp4Rt6Vw9Yb1Cd3Ef5Gh7Ij\";"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/config.ts",
+      "line": 2
+    }
+  ]
+}

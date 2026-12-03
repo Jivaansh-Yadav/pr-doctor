@@ -15205,8 +15205,8 @@ var require_cache = __commonJS({
        * @returns {requestResponseList}
        */
       #batchCacheOperations(operations) {
-        const cache = this.#relevantRequestResponseList;
-        const backupCache = [...cache];
+        const cache3 = this.#relevantRequestResponseList;
+        const backupCache = [...cache3];
         const addedItems = [];
         const resultList = [];
         try {
@@ -15233,9 +15233,9 @@ var require_cache = __commonJS({
                 return [];
               }
               for (const requestResponse of requestResponses) {
-                const idx = cache.indexOf(requestResponse);
+                const idx = cache3.indexOf(requestResponse);
                 assert(idx !== -1);
-                cache.splice(idx, 1);
+                cache3.splice(idx, 1);
               }
             } else if (operation.type === "put") {
               if (operation.response == null) {
@@ -15265,11 +15265,11 @@ var require_cache = __commonJS({
               }
               requestResponses = this.#queryCache(operation.request);
               for (const requestResponse of requestResponses) {
-                const idx = cache.indexOf(requestResponse);
+                const idx = cache3.indexOf(requestResponse);
                 assert(idx !== -1);
-                cache.splice(idx, 1);
+                cache3.splice(idx, 1);
               }
-              cache.push([operation.request, operation.response]);
+              cache3.push([operation.request, operation.response]);
               addedItems.push([operation.request, operation.response]);
             }
             resultList.push([operation.request, operation.response]);
@@ -15409,13 +15409,13 @@ var require_cachestorage = __commonJS({
         if (options.cacheName != null) {
           if (this.#caches.has(options.cacheName)) {
             const cacheList = this.#caches.get(options.cacheName);
-            const cache = new Cache(kConstruct, cacheList);
-            return await cache.match(request2, options);
+            const cache3 = new Cache(kConstruct, cacheList);
+            return await cache3.match(request2, options);
           }
         } else {
           for (const cacheList of this.#caches.values()) {
-            const cache = new Cache(kConstruct, cacheList);
-            const response = await cache.match(request2, options);
+            const cache3 = new Cache(kConstruct, cacheList);
+            const response = await cache3.match(request2, options);
             if (response !== void 0) {
               return response;
             }
@@ -15443,12 +15443,12 @@ var require_cachestorage = __commonJS({
         webidl.argumentLengthCheck(arguments, 1, { header: "CacheStorage.open" });
         cacheName = webidl.converters.DOMString(cacheName);
         if (this.#caches.has(cacheName)) {
-          const cache2 = this.#caches.get(cacheName);
-          return new Cache(kConstruct, cache2);
+          const cache4 = this.#caches.get(cacheName);
+          return new Cache(kConstruct, cache4);
         }
-        const cache = [];
-        this.#caches.set(cacheName, cache);
-        return new Cache(kConstruct, cache);
+        const cache3 = [];
+        this.#caches.set(cacheName, cache3);
+        return new Cache(kConstruct, cache3);
       }
       /**
        * @see https://w3c.github.io/ServiceWorker/#cache-storage-delete
@@ -32814,8 +32814,8 @@ function migrateV1(input, warnings) {
   if (secrets.enabled === false) config.rules["SEC-*"] = "off";
   const supabase = isRecord(rules.supabaseRls) ? rules.supabaseRls : {};
   if (supabase.enabled === false) config.rules["SBA-*"] = "off";
-  const publicTables = stringList(supabase.publicTables, "rules.supabaseRls.publicTables", warnings);
-  if (publicTables.length > 0) config.rules["SBA-001"] = { options: { publicTables } };
+  const publicTables2 = stringList(supabase.publicTables, "rules.supabaseRls.publicTables", warnings);
+  if (publicTables2.length > 0) config.rules["SBA-001"] = { options: { publicTables: publicTables2 } };
   const deps = isRecord(rules.dependencies) ? rules.dependencies : {};
   if (deps.enabled === false) config.rules["DEP-*"] = "off";
   if (typeof deps.minSeverity === "string" && SEVERITIES.includes(deps.minSeverity)) {
@@ -32933,15 +32933,10 @@ function failOnFor(config, pass) {
   if (pass === "manual") return config.passes.scheduled.failOn;
   return config.passes[pass].failOn;
 }
-function ruleOverride(config, ruleId) {
-  const exact = config.rules[ruleId];
-  if (exact !== void 0) return exact;
-  const family = config.rules[`${ruleId.split("-")[0]}-*`];
-  if (family !== void 0) return family;
-  return config.rules["*"];
-}
-function isRuleOff(config, ruleId) {
-  return ruleOverride(config, ruleId) === "off";
+function passSettings(config, pass) {
+  if (pass === "local") return config.passes.commit;
+  if (pass === "manual") return config.passes.scheduled;
+  return config.passes[pass];
 }
 function describeConfig(config) {
   const lines = [
@@ -32961,31 +32956,6 @@ function describeConfig(config) {
 }
 function passLine(settings) {
   return `${Array.isArray(settings.categories) ? settings.categories.join("+") : "all"} \xB7 failOn ${settings.failOn} \xB7 minConfidence ${settings.minConfidence}`;
-}
-function legacyRuleSettings(config) {
-  const override = (id) => {
-    const value = ruleOverride(config, id);
-    return value === void 0 || value === "off" ? void 0 : value;
-  };
-  const options = (id) => override(id)?.options ?? {};
-  const tables = options("SBA-001").publicTables;
-  const maxFiles = options("AIR-001").maxFiles;
-  const depSeverity = override("DEP-001")?.severity;
-  return {
-    secrets: { enabled: !isRuleOff(config, "SEC-001") },
-    supabaseRls: {
-      enabled: !isRuleOff(config, "SBA-001"),
-      publicTables: Array.isArray(tables) ? tables.filter((item) => typeof item === "string") : []
-    },
-    dependencies: {
-      enabled: !isRuleOff(config, "DEP-001"),
-      minSeverity: depSeverity ?? "high"
-    },
-    aiReview: {
-      enabled: !isRuleOff(config, "AIR-001"),
-      maxFiles: typeof maxFiles === "number" && Number.isInteger(maxFiles) && maxFiles > 0 ? maxFiles : 15
-    }
-  };
 }
 
 // ../core/src/globs.ts
@@ -33146,277 +33116,6 @@ function jwtRole(token) {
   return typeof role === "string" ? role : null;
 }
 var JWT_SOURCE = "eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}";
-
-// ../core/src/secret-rules.ts
-var JWT_ASSIGNMENT = new RegExp(
-  `(?:secret|token|api[_-]?key|password|passwd|pwd|credential|auth)[A-Za-z0-9_]*["']?\\s*[:=]\\s*["'\`](${JWT_SOURCE})["'\`]`,
-  "gdi"
-);
-var SECRET_RULES = [
-  {
-    id: "secrets/aws-access-key",
-    title: "AWS access key id committed",
-    severity: "critical",
-    re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/gd,
-    hint: "Deactivate the key in IAM, then load it from a secret manager or CI secret."
-  },
-  {
-    id: "secrets/github-token",
-    title: "GitHub token committed",
-    severity: "critical",
-    re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/gd,
-    hint: "Revoke the token in GitHub settings; tokens in git history stay valid until revoked."
-  },
-  {
-    id: "secrets/private-key",
-    title: "Private key committed",
-    severity: "critical",
-    re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/gd,
-    hint: "Rotate the key pair and keep the private half outside the repository."
-  },
-  {
-    id: "secrets/slack-token",
-    title: "Slack token committed",
-    severity: "critical",
-    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/gd,
-    hint: "Revoke the token in the Slack app configuration."
-  },
-  {
-    id: "secrets/stripe-live-key",
-    title: "Stripe live secret key committed",
-    severity: "critical",
-    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/gd,
-    hint: "Roll the key in the Stripe dashboard immediately; live keys can move money."
-  },
-  {
-    id: "secrets/google-api-key",
-    title: "Google API key committed",
-    severity: "critical",
-    re: /\bAIza[0-9A-Za-z_-]{35}\b/gd,
-    hint: "Restrict or rotate the key in the Google Cloud console."
-  },
-  {
-    id: "secrets/supabase-secret-key",
-    title: "Supabase secret key committed",
-    severity: "critical",
-    re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/gd,
-    hint: "Rotate the key in Supabase; secret keys bypass Row Level Security."
-  },
-  {
-    id: "secrets/supabase-service-role",
-    title: "Supabase service-role JWT committed",
-    severity: "critical",
-    re: new RegExp(`(${JWT_SOURCE})`, "gd"),
-    valueGroup: 1,
-    accept: (value) => jwtRole(value) === "service_role",
-    hint: "This key bypasses Row Level Security. Rotate the JWT secret in Supabase and keep the key server-side."
-  },
-  {
-    id: "secrets/db-url-with-password",
-    title: "Database URL with an inline password",
-    severity: "high",
-    re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/gd,
-    hint: "Move the password into a secret and use a connection string assembled at runtime."
-  },
-  {
-    id: "secrets/jwt-in-secret-variable",
-    title: "JWT assigned to a secret-named variable",
-    severity: "high",
-    re: JWT_ASSIGNMENT,
-    valueGroup: 1,
-    // Public anon keys are meant to be shipped to browsers; service-role keys have their own rule.
-    accept: (value) => jwtRole(value) !== "anon",
-    hint: "Treat tokens as secrets and read them from the environment."
-  }
-];
-var ASSIGNMENT = /([A-Za-z_$][\w$]*)\s*[:=]\s*["'`]([^"'`\n]{20,})["'`]/g;
-var SENSITIVE_NAME = /(secret|token|api[_-]?key|passw(or)?d|credential|private[_-]?key)/i;
-var ENTROPY_RULE = {
-  id: "secrets/high-entropy",
-  title: "High-entropy string assigned to a sensitive name",
-  severity: "high",
-  re: /a^/gd,
-  // never used directly; the scan below is contextual
-  hint: "This looks like a credential. Load it from the environment instead of committing it."
-};
-function findEntropyMatch(line) {
-  for (const match of line.matchAll(ASSIGNMENT)) {
-    const identifier = match[1];
-    const value = match[2];
-    if (!identifier || !value) continue;
-    if (!SENSITIVE_NAME.test(identifier)) continue;
-    if (looksLikePlaceholder(value)) continue;
-    const entropy = shannonEntropy(value);
-    if (entropy <= 4) continue;
-    const start = (match.index ?? 0) + match[0].lastIndexOf(value);
-    return { value, start, end: start + value.length, identifier, entropy, rule: ENTROPY_RULE };
-  }
-  return null;
-}
-
-// ../core/src/redact.ts
-function redactRule(text, rule) {
-  const group = rule.valueGroup ?? 0;
-  let output = "";
-  let cursor = 0;
-  const rules = [];
-  for (const match of text.matchAll(rule.re)) {
-    const range = match.indices?.[group];
-    if (!range) continue;
-    const value = text.slice(range[0], range[1]);
-    if (rule.accept && !rule.accept(value)) continue;
-    output += text.slice(cursor, range[0]);
-    output += `[REDACTED:${rule.id}]`;
-    cursor = range[1];
-    rules.push(rule.id);
-  }
-  if (rules.length === 0) return { text, rules };
-  return { text: output + text.slice(cursor), rules };
-}
-function redactText(text) {
-  let working = text;
-  const rules = [];
-  for (const rule of SECRET_RULES) {
-    const result = redactRule(working, rule);
-    working = result.text;
-    rules.push(...result.rules);
-  }
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const match = findEntropyMatch(working);
-    if (!match) break;
-    working = `${working.slice(0, match.start)}[REDACTED:${match.rule.id}]${working.slice(match.end)}`;
-    rules.push(match.rule.id);
-  }
-  return { text: working, rules };
-}
-function redactPatch(patch) {
-  return patch.split("\n").map((line) => redactText(line).text).join("\n");
-}
-function redactDiff(files) {
-  const redactions = [];
-  const redacted = files.map((file) => {
-    const additions = file.additions.map((addition) => {
-      const result = redactText(addition.text);
-      for (const rule of result.rules) {
-        redactions.push({ file: file.path, line: addition.line, rule });
-      }
-      return { line: addition.line, text: result.text };
-    });
-    const next = { path: file.path, status: file.status, additions };
-    if (file.patch !== void 0) next.patch = redactPatch(file.patch);
-    return next;
-  });
-  return { files: redacted, redactions };
-}
-
-// ../core/src/analyzers/secrets.ts
-var LOCKFILES = /* @__PURE__ */ new Set([
-  "pnpm-lock.yaml",
-  "package-lock.json",
-  "yarn.lock",
-  "bun.lockb",
-  "npm-shrinkwrap.json",
-  "composer.lock",
-  "poetry.lock",
-  "Cargo.lock",
-  "go.sum",
-  "Gemfile.lock"
-]);
-var CODE_EXTENSIONS = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
-function isSecretScannableFile(path, ignorePaths) {
-  const base = path.slice(path.lastIndexOf("/") + 1);
-  if (LOCKFILES.has(base)) return false;
-  if (/\.(min\.js|map|lock|png|jpe?g|gif|svg|ico|woff2?|ttf|pdf|zip|wasm)$/i.test(path)) return false;
-  if (isIgnored(path, ignorePaths)) return false;
-  return true;
-}
-var URL_IN_TEXT = /[a-z][a-z0-9+.-]*:\/\/\S+/gi;
-function mentionsExample(text) {
-  return /example|placeholder|sample|fake/i.test(text.replace(URL_IN_TEXT, " "));
-}
-function isMarkdownExample(path, line, history) {
-  if (!/\.(md|mdx)$/i.test(path)) return false;
-  return mentionsExample(line) || history.slice(-10).some(mentionsExample);
-}
-function inferIdentifier(line) {
-  const declaration = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
-  if (declaration?.[1]) return declaration[1];
-  const assignment = /^\s*([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
-  return assignment?.[1];
-}
-function suggestionFor(file, line, value, identifier) {
-  if (/(^|\/)\.env(\.|$)/.test(file)) return void 0;
-  const dot = file.lastIndexOf(".");
-  if (dot < 0 || !CODE_EXTENSIONS.has(file.slice(dot))) return void 0;
-  const name = identifier ?? inferIdentifier(line);
-  if (!name) return void 0;
-  const at = line.indexOf(value);
-  const quoteBefore = at > 0 ? line[at - 1] : void 0;
-  const quoteAfter = line[at + value.length];
-  if (quoteBefore !== '"' && quoteBefore !== "'") return void 0;
-  if (quoteAfter !== quoteBefore) return void 0;
-  const quoted = `${quoteBefore}${value}${quoteAfter}`;
-  const replacement = line.replace(quoted, `process.env.${toEnvName(name)}`);
-  if (replacement === line || replacement.includes("\n")) return void 0;
-  return { replacement };
-}
-function ruleExplanation(rule, value) {
-  return `${rule.hint} Masked match: ${maskValue(value)} (${value.length} characters).`;
-}
-async function findingFor(file, addition, rule, value, identifier) {
-  const finding = {
-    id: await findingId(rule.id, file.path, addition.text),
-    rule: rule.id,
-    severity: rule.severity,
-    file: file.path,
-    line: addition.line,
-    title: rule.title,
-    explanation: ruleExplanation(rule, value),
-    source: "secrets"
-  };
-  const fix = suggestionFor(file.path, addition.text, value, identifier);
-  if (fix) finding.fix = fix;
-  return finding;
-}
-async function analyzeSecrets(ctx) {
-  const settings = legacyRuleSettings(ctx.config);
-  if (!settings.secrets.enabled) return [];
-  const findings = [];
-  for (const file of ctx.files) {
-    if (!isSecretScannableFile(file.path, ctx.config.ignore.paths)) continue;
-    const recent = [];
-    const remember = (text) => {
-      recent.push(text);
-      if (recent.length > 10) recent.shift();
-    };
-    for (const addition of file.additions) {
-      const line = addition.text;
-      const isExample = isMarkdownExample(file.path, line, recent);
-      remember(line);
-      if (isExample) continue;
-      let matched = false;
-      for (const rule of SECRET_RULES) {
-        if (matched) break;
-        for (const match of line.matchAll(rule.re)) {
-          const range = match.indices?.[rule.valueGroup ?? 0];
-          if (!range) continue;
-          const value = line.slice(range[0], range[1]);
-          if (rule.accept && !rule.accept(value)) continue;
-          findings.push(await findingFor(file, addition, rule, value));
-          matched = true;
-          break;
-        }
-      }
-      if (matched) continue;
-      const entropy = findEntropyMatch(line);
-      if (entropy) {
-        findings.push(await findingFor(file, addition, entropy.rule, entropy.value, entropy.identifier));
-      }
-    }
-  }
-  return findings;
-}
-var secretsAnalyzer = { name: "secrets", run: analyzeSecrets };
 
 // ../core/src/sql.ts
 var IDENT = `(?:"(?:[^"]|"")*"|[A-Za-z_][\\w$]*)`;
@@ -33600,160 +33299,6 @@ var SQL_PATTERNS = {
   bucketInsert: /insert\s+into\s+storage\s*\.\s*buckets\b/i
 };
 
-// ../core/src/analyzers/supabase.ts
-var SERVER_PATH = /(^|\/)(server|api|actions|middleware|jobs|workers)\/|\.server\.[cm]?[jt]sx?$|\/(route|middleware)\.[cm]?[jt]sx?$/i;
-var CLIENT_PATH = /\.(tsx|jsx)$|(^|\/)(components|hooks|pages|public)\//i;
-var CLIENT_NAME = /(^|\/)(client|browser)\.[cm]?[jt]sx?$/i;
-var USE_CLIENT = /^\s*["']use client["']/;
-var SERVICE_KEY_PATTERNS = [/\bSUPABASE_SERVICE_ROLE_KEY\b/, /\bservice_role\b/, /\bsb_secret_/];
-function isClientFile(path, additions) {
-  if (SERVER_PATH.test(path)) return false;
-  if (additions.some((addition) => USE_CLIENT.test(addition.text))) return true;
-  return CLIENT_PATH.test(path) || CLIENT_NAME.test(path);
-}
-function isPublicTable(table, allowlist) {
-  return allowlist.some((entry) => {
-    const normalized = entry.toLowerCase().trim().replace(/^public\./, "").replace(/"/g, "");
-    return normalized === table.name || normalized === table.key;
-  });
-}
-function textAt(file, line) {
-  return file.additions.find((addition) => addition.line === line)?.text ?? "";
-}
-async function analyzeSupabase(ctx) {
-  const settings = legacyRuleSettings(ctx.config);
-  if (!settings.supabaseRls.enabled) return [];
-  const findings = [];
-  const allowlist = settings.supabaseRls.publicTables;
-  const sqlFiles = ctx.files.filter(
-    (file) => file.path.toLowerCase().endsWith(".sql") && !isIgnored(file.path, ctx.config.ignore.paths)
-  );
-  const rlsEnabled = /* @__PURE__ */ new Set();
-  const createdTables = [];
-  const openPolicies = [];
-  const anonGrants = [];
-  const publicBuckets = [];
-  for (const file of sqlFiles) {
-    const chunk = splitSql(file.additions);
-    for (const statement of chunk.statements) {
-      const text = statement.text;
-      const sql = maskSql(text);
-      const rls = SQL_PATTERNS.enableRls.exec(sql);
-      if (rls?.[1]) rlsEnabled.add(parseTableName(rls[1]).key);
-      const created = SQL_PATTERNS.createTable.exec(sql);
-      if (created?.[1]) {
-        createdTables.push({
-          file,
-          line: chunk.lineAt(statement.offset + created.index),
-          table: parseTableName(created[1]),
-          text
-        });
-      }
-      const policy = SQL_PATTERNS.createPolicy.exec(sql);
-      if (policy?.[1] && SQL_PATTERNS.openPolicy.test(sql)) {
-        openPolicies.push({
-          file,
-          line: chunk.lineAt(statement.offset + policy.index),
-          table: parseTableName(policy[1]),
-          text
-        });
-      }
-      const grant = SQL_PATTERNS.grant.exec(sql);
-      if (grant) {
-        const privileges = grant[1] ?? "";
-        const grantees = grant[3] ?? "";
-        const writes = /\b(all|insert|update|delete|truncate)\b/i.test(privileges);
-        const grantsAnon = /\banon\b/i.test(grantees);
-        if (writes && grantsAnon) {
-          anonGrants.push({ file, line: chunk.lineAt(statement.offset), text });
-        }
-      }
-      if (SQL_PATTERNS.bucketInsert.test(sql) && /\bpublic\b/i.test(sql) && /\btrue\b/i.test(sql)) {
-        publicBuckets.push({ file, line: chunk.lineAt(statement.offset), text });
-      }
-    }
-  }
-  const seenTables = /* @__PURE__ */ new Set();
-  for (const hit of createdTables) {
-    const table = hit.table;
-    if (!table || isPublicTable(table, allowlist)) continue;
-    if (seenTables.has(table.key)) continue;
-    seenTables.add(table.key);
-    if (rlsEnabled.has(table.key)) continue;
-    findings.push({
-      id: await findingId("supabase/rls-missing", hit.file.path, textAt(hit.file, hit.line)),
-      rule: "supabase/rls-missing",
-      severity: "critical",
-      file: hit.file.path,
-      line: hit.line,
-      title: "Row Level Security is not enabled for a new table",
-      explanation: `\`${table.display}\` is created in this pull request without \`alter table ... enable row level security\`. With Supabase's anon key, any client can read and write every row. A migration outside this PR might already enable RLS for this table \u2014 if it does, ignore this finding. Otherwise add:
-
-\`\`\`sql
-alter table ${table.display} enable row level security;
-\`\`\``,
-      source: "supabase"
-    });
-  }
-  for (const hit of openPolicies) {
-    if (hit.table && isPublicTable(hit.table, allowlist)) continue;
-    const label = hit.table?.display ?? "this table";
-    findings.push({
-      id: await findingId("supabase/policy-open", hit.file.path, textAt(hit.file, hit.line)),
-      rule: "supabase/policy-open",
-      severity: "high",
-      file: hit.file.path,
-      line: hit.line,
-      title: "Permissive RLS policy allows every row",
-      explanation: `The policy on \`${label}\` uses \`using (true)\` or \`with check (true)\`, which removes the row filter for the role it applies to. Scope it to the owner instead, for example \`using (auth.uid() = user_id)\`.`,
-      source: "supabase"
-    });
-  }
-  for (const hit of anonGrants) {
-    findings.push({
-      id: await findingId("supabase/anon-grant", hit.file.path, textAt(hit.file, hit.line)),
-      rule: "supabase/anon-grant",
-      severity: "high",
-      file: hit.file.path,
-      line: hit.line,
-      title: "Anonymous role can write to a table",
-      explanation: "`grant ... to anon` with INSERT/UPDATE/DELETE lets unauthenticated requests modify rows, regardless of RLS policies. Grant only SELECT to anon and send writes through an authenticated role.",
-      source: "supabase"
-    });
-  }
-  for (const hit of publicBuckets) {
-    findings.push({
-      id: await findingId("supabase/public-bucket", hit.file.path, textAt(hit.file, hit.line)),
-      rule: "supabase/public-bucket",
-      severity: "medium",
-      file: hit.file.path,
-      line: hit.line,
-      title: "Storage bucket created as public",
-      explanation: "A public bucket serves every object to anyone who has the URL. Confirm that this is intended; otherwise create the bucket as private and hand out signed URLs.",
-      source: "supabase"
-    });
-  }
-  for (const file of ctx.files) {
-    if (isIgnored(file.path, ctx.config.ignore.paths)) continue;
-    if (!isClientFile(file.path, file.additions)) continue;
-    for (const addition of file.additions) {
-      if (!SERVICE_KEY_PATTERNS.some((pattern) => pattern.test(addition.text))) continue;
-      findings.push({
-        id: await findingId("supabase/service-key-client", file.path, addition.text),
-        rule: "supabase/service-key-client",
-        severity: "critical",
-        file: file.path,
-        line: addition.line,
-        title: "Service-role key referenced in client code",
-        explanation: "This file runs in the browser, so the service-role key would be shipped to every user and would bypass Row Level Security. Move the query into a server route or server action and read the key from the server environment.",
-        source: "supabase"
-      });
-    }
-  }
-  return findings;
-}
-var supabaseAnalyzer = { name: "supabase", run: analyzeSupabase };
-
 // ../core/src/cvss.ts
 function parseVector(vector) {
   if (!/^CVSS:3\.[01]\//.test(vector)) return null;
@@ -33853,11 +33398,11 @@ function createOsvClient(options = {}) {
   const doFetch = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? 8e3;
   const endpoint2 = options.endpoint ?? OSV_ENDPOINT;
-  const cache = /* @__PURE__ */ new Map();
+  const cache3 = /* @__PURE__ */ new Map();
   return {
     async query(pkg) {
       const key = `${pkg.name}@${pkg.version}`;
-      const cached = cache.get(key);
+      const cached = cache3.get(key);
       if (cached) return cached;
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -33879,7 +33424,7 @@ function createOsvClient(options = {}) {
           throw new Error(`OSV returned an unexpected payload for ${pkg.name}@${pkg.version}`);
         }
         const vulns = (parsed.data.vulns ?? []).map(mapOsvVuln);
-        cache.set(key, vulns);
+        cache3.set(key, vulns);
         return vulns;
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
@@ -34030,143 +33575,87 @@ function lowestFixedVersion(vulns) {
   return versions.sort(compareVersions)[0];
 }
 
-// ../core/src/analyzers/deps.ts
-var MAX_PACKAGES = 50;
-var OSV_CONCURRENCY = 6;
-var MAX_OSV_FAILURES = 3;
-function sortedBySeverity(vulns) {
-  return [...vulns].sort(
-    (a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id)
-  );
-}
-function summarize(vuln) {
-  const summary = vuln.summary ? vuln.summary.replace(/\s+/g, " ").slice(0, 160) : "";
-  const fixed = vuln.fixedIn ? ` \u2014 fixed in ${vuln.fixedIn}` : "";
-  return `- ${vuln.id} (${vuln.severity})${summary ? ` \u2014 ${summary}` : ""}${fixed}`;
-}
-async function analyzeDependencies(ctx) {
-  const notes = [];
-  const findings = [];
-  const settings = legacyRuleSettings(ctx.config);
-  if (!settings.dependencies.enabled) return { findings, notes };
-  const candidates = collectDependencies(ctx.files).filter(
-    (candidate) => !isIgnored(candidate.file, ctx.config.ignore.paths)
-  );
-  if (candidates.length === 0) return { findings, notes };
-  if (!ctx.osv) {
-    notes.push("Dependency check skipped: OSV client is not configured.");
-    return { findings, notes };
-  }
-  const resolved = /* @__PURE__ */ new Map();
-  const seen = /* @__PURE__ */ new Set();
-  for (const candidate of candidates) {
-    const version = resolveVersion(candidate, ctx.files);
-    if (!version) continue;
-    const key = `${candidate.name}@${version.version}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    resolved.set(key, { ...candidate, ...version });
-  }
-  let entries = [...resolved.values()];
-  if (entries.length > MAX_PACKAGES) {
-    notes.push(
-      `Dependency check limited to ${MAX_PACKAGES} new packages (${entries.length - MAX_PACKAGES} skipped).`
-    );
-    entries = entries.slice(0, MAX_PACKAGES);
-  }
-  const minSeverity = settings.dependencies.minSeverity;
-  let failure = null;
-  let failedQueries = 0;
-  let abandoned = false;
-  const osv = ctx.osv;
-  const query = async (dep) => {
-    if (abandoned) return null;
-    try {
-      return await osv.query({ name: dep.name, version: dep.version, ecosystem: "npm" });
-    } catch (error) {
-      failure ??= error instanceof Error ? error.message : String(error);
-      failedQueries += 1;
-      if (failedQueries >= MAX_OSV_FAILURES) abandoned = true;
-      return null;
-    }
-  };
-  const answers = new Array(entries.length).fill(null);
-  let next = 0;
-  const worker = async () => {
-    for (; ; ) {
-      const index = next;
-      next += 1;
-      if (index >= entries.length) return;
-      const dep = entries[index];
-      if (dep) answers[index] = await query(dep);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(OSV_CONCURRENCY, entries.length) }, worker));
-  for (const [index, dep] of entries.entries()) {
-    const vulns = answers[index];
-    if (!vulns) continue;
-    const relevant = sortedBySeverity(
-      vulns.filter((vuln) => SEVERITY_RANK[vuln.severity] <= SEVERITY_RANK[minSeverity])
-    );
-    if (relevant.length === 0) continue;
-    const file = ctx.files.find((candidate) => candidate.path === dep.file);
-    const lineText = file?.additions.find((addition) => addition.line === dep.line)?.text;
-    if (lineText === void 0) continue;
-    const highest = relevant[0];
-    if (!highest) continue;
-    const explanation = [
-      `\`${dep.name}@${dep.version}\` is reported by OSV with ${relevant.length} known vulnerabilit${relevant.length === 1 ? "y" : "ies"}:`,
-      "",
-      ...relevant.slice(0, 8).map(summarize),
-      ...relevant.length > 8 ? [`- \u2026and ${relevant.length - 8} more`] : [],
-      "",
-      dep.exact ? "The version was resolved from the lockfile or an exact pin." : `The version was derived from the declared range (\`${dep.spec}\`) and may differ from what is actually installed; include the lockfile in the PR for an exact result.`
-    ].join("\n");
-    const finding = {
-      id: await findingId("deps/osv", dep.file, lineText),
-      rule: "deps/osv",
-      severity: highest.severity,
-      file: dep.file,
-      line: dep.line,
-      title: `Vulnerable dependency: ${dep.name}@${dep.version}`,
-      explanation,
-      source: "deps"
-    };
-    const fixed = lowestFixedVersion(relevant);
-    const quotedSpec = `"${dep.spec}"`;
-    if (fixed && lineText.includes(quotedSpec)) {
-      const prefix = /^[\^~]/.test(dep.spec) ? dep.spec.charAt(0) : "";
-      finding.fix = { replacement: lineText.replace(quotedSpec, `"${prefix}${fixed}"`) };
-    }
-    findings.push(finding);
-  }
-  if (failure) {
-    notes.push(`Dependency check unavailable: ${failure}`);
-    if (abandoned) {
-      notes.push(
-        `Dependency check stopped after ${MAX_OSV_FAILURES} failed OSV requests; remaining packages were not checked.`
-      );
-    }
-  }
-  return { findings, notes };
-}
-var dependenciesAnalyzer = { name: "deps", run: analyzeDependencies };
-
-// ../core/src/runner.ts
-var LABELS = {
-  secrets: "Secrets check",
-  supabase: "Supabase check",
-  deps: "Dependency check",
-  ai: "AI review"
+// ../core/src/run.ts
+var DEFAULT_RULE_TIMEOUT_MS = 45e3;
+var CONFIDENCE_RANK = { high: 0, medium: 1, low: 2 };
+var NEED_LABELS = {
+  osv: "OSV",
+  registry: "npm registry",
+  llm: "LLM",
+  exec: "shell",
+  "github-api": "GitHub API"
+};
+var SEVERITY_UP = {
+  info: "low",
+  low: "medium",
+  medium: "high",
+  high: "critical",
+  critical: "critical"
 };
 function reasonToText(reason) {
   if (reason instanceof Error) return reason.message;
   if (typeof reason === "string") return reason;
   return "unknown error";
 }
+function unique(values) {
+  return [...new Set(values)];
+}
+function categoryAllowed(config, pass, rule) {
+  const categories = passSettings(config, pass).categories;
+  if (categories === "all") return true;
+  return categories.includes(rule.category);
+}
+function selectRules(rules, options) {
+  const { pass, config } = options;
+  const maxCost = pass === "commit" ? "fast" : pass === "local" ? "fast" : "slow";
+  const costRank = { fast: 0, medium: 1, slow: 2 };
+  return rules.filter((rule) => {
+    if (!rule.passes.includes(pass)) return false;
+    if (costRank[rule.cost] > costRank[maxCost]) return false;
+    if (!categoryAllowed(config, pass, rule)) return false;
+    if (overrideFor(config, rule) === "off") return false;
+    return true;
+  });
+}
+function rulesIgnoredByConfig(rules, config) {
+  if (config.ignore.rules.length === 0) return [];
+  return rules.filter((rule) => isIgnored(rule.id, config.ignore.rules) || isIgnored(rule.slug, config.ignore.rules));
+}
+function overrideFor(config, rule) {
+  for (const key of [rule.id, rule.slug]) {
+    const exact = config.rules[key];
+    if (exact !== void 0) return exact;
+  }
+  const family = `${rule.id.split("-")[0]}-*`;
+  return config.rules[family];
+}
+function severityFor(config, rule, agentAuthored, findingSeverity = rule.severity) {
+  const override = overrideFor(config, rule);
+  const configured = override !== void 0 && override !== "off" ? override.severity : void 0;
+  const base = configured ?? findingSeverity;
+  if (!agentAuthored || !rule.agentSensitive || config.agents.profile !== "strict") return base;
+  return SEVERITY_UP[base];
+}
+async function addedText(view, path, line) {
+  try {
+    const additions = await view.added(path);
+    return additions.find((addition) => addition.line === line)?.text;
+  } catch {
+    return void 0;
+  }
+}
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1e3)}s`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
 function sortFindings(findings) {
   return [...findings].sort(
-    (a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.file.localeCompare(b.file) || a.line - b.line || a.rule.localeCompare(b.rule)
+    (a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.file.localeCompare(b.file) || a.line - b.line || a.ruleId.localeCompare(b.ruleId)
   );
 }
 function countBySeverity(findings) {
@@ -34174,40 +33663,160 @@ function countBySeverity(findings) {
   for (const finding of findings) counts[finding.severity] += 1;
   return counts;
 }
-async function runAnalyzers(ctx, analyzers) {
-  const settled = await Promise.allSettled(analyzers.map((analyzer) => analyzer.run(ctx)));
+async function runRules(options) {
+  const { pass, view, config } = options;
   const notes = [];
-  const seen = /* @__PURE__ */ new Set();
-  const findings = [];
-  let suppressed = 0;
-  settled.forEach((result, index) => {
-    const analyzer = analyzers[index];
-    if (!analyzer) return;
-    if (result.status === "rejected") {
-      notes.push(`${LABELS[analyzer.name]} unavailable: ${reasonToText(result.reason)}`);
-      return;
-    }
-    const output = result.value;
-    const produced = Array.isArray(output) ? output : output.findings;
-    if (!Array.isArray(output)) notes.push(...output.notes);
-    for (const finding of produced) {
-      if (seen.has(finding.id)) continue;
-      if (isIgnored(finding.file, ctx.config.ignore.paths)) continue;
-      if (isIgnored(finding.rule, ctx.config.ignore.rules)) {
-        suppressed += 1;
-        continue;
-      }
-      if (ctx.ignores?.has(finding.id)) continue;
-      seen.add(finding.id);
-      findings.push(finding);
-    }
-  });
-  if (suppressed > 0) {
+  const timeoutMs = options.ruleTimeoutMs ?? DEFAULT_RULE_TIMEOUT_MS;
+  const agentAuthored = options.agentAuthored ?? false;
+  const now = options.now ?? (() => /* @__PURE__ */ new Date());
+  const clients = options.clients ?? {};
+  const selected = selectRules(options.rules, { pass, config }).filter(
+    (rule) => options.only ? options.only.includes(rule.id) || options.only.includes(rule.slug) : true
+  );
+  const disabled = rulesIgnoredByConfig(selected, config);
+  const active = disabled.length === 0 ? selected : selected.filter((rule) => !disabled.includes(rule));
+  if (disabled.length > 0) {
     notes.push(
-      `${suppressed} finding${suppressed === 1 ? "" : "s"} suppressed by \`ignore.rules\` in \`.repo-doctor.yml\`.`
+      `${disabled.length} rule${disabled.length === 1 ? "" : "s"} disabled by \`ignore.rules\` in \`.repo-doctor.yml\`: ${disabled.map((rule) => rule.id).join(", ")}.`
     );
   }
-  return { findings: sortFindings(findings), notes };
+  const settings = passSettings(config, pass);
+  const minRank = CONFIDENCE_RANK[settings.minConfidence];
+  const keepLow = options.keepLowConfidence === true;
+  const seen = /* @__PURE__ */ new Set();
+  const findings = [];
+  const ran = [];
+  let suppressedByInline = 0;
+  let belowConfidence = 0;
+  const tasks = active.map(async (rule) => {
+    for (const need of rule.needs) {
+      if (clients[need] === void 0) {
+        notes.push(`${rule.id} skipped: no ${NEED_LABELS[need]} client is configured.`);
+        return [];
+      }
+    }
+    const ctx = {
+      pass,
+      view,
+      config,
+      now,
+      clients,
+      agentAuthored,
+      options: () => {
+        const override = overrideFor(config, rule);
+        return override !== void 0 && override !== "off" && override.options ? { ...override.options } : {};
+      },
+      note: (message) => notes.push(`${rule.id}: ${message}`)
+    };
+    const produced = await withTimeout(
+      Promise.resolve(rule.detect(ctx)),
+      timeoutMs,
+      rule.id
+    );
+    ran.push(rule.id);
+    return produced;
+  });
+  const settled = await Promise.allSettled(tasks);
+  for (const [index, result] of settled.entries()) {
+    const rule = active[index];
+    if (!rule) continue;
+    if (result.status === "rejected") {
+      notes.push(`${rule.id} did not run: ${reasonToText(result.reason)}`);
+      continue;
+    }
+    for (const draft of result.value) {
+      if (isIgnored(draft.file, config.ignore.paths)) continue;
+      if (CONFIDENCE_RANK[draft.confidence] > minRank && !keepLow) {
+        belowConfidence += 1;
+        continue;
+      }
+      const text = draft.lineText ?? await addedText(view, draft.file, draft.line) ?? draft.title;
+      const id = await findingId(
+        rule.id,
+        draft.file,
+        draft.fingerprintExtra ? `${text}|${draft.fingerprintExtra}` : text
+      );
+      if (options.ignores?.has(id)) {
+        suppressedByInline += 1;
+        continue;
+      }
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const legacyId = rule.slug === rule.id ? void 0 : rule.slug;
+      const finding = {
+        id,
+        ruleId: rule.id,
+        category: rule.category,
+        severity: severityFor(config, rule, agentAuthored, draft.severity),
+        confidence: draft.confidence,
+        file: draft.file,
+        line: draft.line,
+        title: draft.title,
+        why: draft.why,
+        fixHint: draft.fixHint,
+        pass
+      };
+      if (legacyId) finding.legacyId = legacyId;
+      if (draft.endLine !== void 0) finding.endLine = draft.endLine;
+      if (draft.fix) finding.fix = draft.fix;
+      if (draft.introducedIn) finding.introducedIn = draft.introducedIn;
+      findings.push(finding);
+    }
+  }
+  if (suppressedByInline > 0) {
+    notes.push(
+      `${suppressedByInline} finding${suppressedByInline === 1 ? "" : "s"} suppressed by \`/repodoctor ignore\`.`
+    );
+  }
+  if (belowConfidence > 0 && !keepLow) {
+    notes.push(
+      `${belowConfidence} finding${belowConfidence === 1 ? "" : "s"} below the \`${settings.minConfidence}\` confidence floor for the ${pass} pass.`
+    );
+  }
+  return {
+    findings: sortFindings(findings),
+    notes: unique(notes),
+    stats: { filesReviewed: 0, filesTotal: 0, notes },
+    ran: unique(ran)
+  };
+}
+
+// ../core/src/view.ts
+async function diffFiles(view) {
+  const files = [];
+  for (const info2 of await view.files()) {
+    const additions = await view.added(info2.path);
+    const file = { path: info2.path, status: info2.status, additions };
+    const patch = await view.patch(info2.path);
+    if (patch) file.patch = patch;
+    files.push(file);
+  }
+  return files;
+}
+async function changedFiles(view) {
+  const files = await diffFiles(view);
+  return files.filter((file) => view.isChanged(file.path) || file.additions.length > 0);
+}
+function viewFromDiffFiles(files) {
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  return {
+    kind: "diff",
+    async files() {
+      return files.map((file) => ({ path: file.path, status: file.status }));
+    },
+    async read() {
+      return null;
+    },
+    async added(path) {
+      return byPath.get(path)?.additions ?? [];
+    },
+    isChanged(path) {
+      return byPath.has(path);
+    },
+    async patch(path) {
+      return byPath.get(path)?.patch ?? null;
+    }
+  };
 }
 
 // ../core/src/score.ts
@@ -34278,6 +33887,10 @@ function fenceFor(text) {
   for (const run of text.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
   return "`".repeat(Math.max(3, longest + 1));
 }
+function fixReplacement(finding) {
+  if (!finding.fix || finding.fix.edits.length !== 1) return void 0;
+  return finding.fix.edits[0]?.replacement;
+}
 function blankLine(lines) {
   if (lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
 }
@@ -34288,7 +33901,7 @@ function findingsSection(findings, max) {
   shown.forEach((finding, index) => {
     lines.push(
       `${index + 1}. **${SEVERITY_LABEL[finding.severity]}** \u2014 ${inline(finding.title, 240)}`,
-      `   ${code(`${finding.file}:${finding.line}`, 300)} \xB7 ${code(finding.rule, 80)} \xB7 id ${code(finding.id, 64)}`
+      `   ${code(`${finding.file}:${finding.line}`, 300)} \xB7 ${code(finding.ruleId, 80)} \xB7 id ${code(finding.id, 64)}`
     );
   });
   if (findings.length > shown.length) {
@@ -34341,9 +33954,11 @@ function toAnnotations(findings, chunkSize = MAX_ANNOTATIONS_PER_REQUEST) {
     end_line: finding.line,
     annotation_level: annotationLevel(finding.severity),
     title: truncate(`${SEVERITY_LABEL[finding.severity]}: ${finding.title}`, 200),
-    message: truncate(`${finding.explanation}
+    message: truncate(`${finding.why}
 
-Rule: ${finding.rule} \xB7 Finding: ${finding.id}`, 4e3)
+Fix: ${finding.fixHint}
+
+Rule: ${finding.ruleId} \xB7 Finding: ${finding.id}`, 4e3)
   }));
   const chunks = [];
   for (let i = 0; i < annotations.length; i += chunkSize) {
@@ -34354,17 +33969,20 @@ Rule: ${finding.rule} \xB7 Finding: ${finding.id}`, 4e3)
 function commentBody(finding, options = {}) {
   const parts = [
     MARKER,
-    `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** \xB7 ${code(finding.rule, 80)}`,
+    `**${SEVERITY_LABEL[finding.severity].toUpperCase()}** \xB7 ${code(finding.ruleId, 80)}`,
     "",
-    truncate(finding.explanation, 1500)
+    truncate(finding.why, 1500),
+    "",
+    `**Fix:** ${inline(finding.fixHint, 400)}`
   ];
-  if (finding.fix) {
-    const replacement = finding.fix.replacement.replace(/[\r\n]+/g, " ").trimEnd();
-    if (replacement.includes("```")) {
-      const fence = fenceFor(replacement);
-      parts.push("", "Suggested replacement (apply by hand):", "", fence, replacement, fence);
+  const replacement = fixReplacement(finding);
+  if (replacement !== void 0) {
+    const single = replacement.replace(/[\r\n]+/g, " ").trimEnd();
+    if (single.includes("```")) {
+      const fence = fenceFor(single);
+      parts.push("", "Suggested replacement (apply by hand):", "", fence, single, fence);
     } else {
-      parts.push("", "```suggestion", replacement, "```");
+      parts.push("", "```suggestion", single, "```");
     }
   }
   parts.push(
@@ -34399,7 +34017,7 @@ function renderReviewBody(input) {
     );
     for (const [index, finding] of findings.slice(0, maxFindings).entries()) {
       lines.push(
-        `${index + 1}. **${SEVERITY_LABEL[finding.severity].toUpperCase()}** \xB7 ${code(finding.rule, 80)} at ${code(`${finding.file}:${finding.line}`, 300)} \xB7 id ${code(finding.id, 64)}`
+        `${index + 1}. **${SEVERITY_LABEL[finding.severity].toUpperCase()}** \xB7 ${code(finding.ruleId, 80)} at ${code(`${finding.file}:${finding.line}`, 300)} \xB7 id ${code(finding.id, 64)}`
       );
     }
     if (findings.length > maxFindings) {
@@ -34438,10 +34056,10 @@ function toSarifUri(path) {
 function collectRules(findings, helpUri) {
   const byRule = /* @__PURE__ */ new Map();
   for (const finding of findings) {
-    if (byRule.has(finding.rule)) continue;
-    byRule.set(finding.rule, {
-      id: finding.rule,
-      name: finding.rule,
+    if (byRule.has(finding.ruleId)) continue;
+    byRule.set(finding.ruleId, {
+      id: finding.ruleId,
+      name: finding.ruleId,
       // The finding title is the rule's human name: one rule, one sentence, written by the rule.
       shortDescription: { text: finding.title },
       ...helpUri === void 0 ? {} : { helpUri },
@@ -34457,10 +34075,10 @@ function toSarif(findings, options = {}) {
   const rules = collectRules(sorted, `${informationUri}/blob/main/docs/Rules.md`);
   const index = new Map(rules.map((rule, position) => [rule.id, position]));
   const results = sorted.map((finding) => ({
-    ruleId: finding.rule,
-    ruleIndex: index.get(finding.rule) ?? 0,
+    ruleId: finding.ruleId,
+    ruleIndex: index.get(finding.ruleId) ?? 0,
     level: LEVEL[finding.severity],
-    message: { text: `${finding.title}. ${finding.explanation}` },
+    message: { text: `${finding.title}. ${finding.why}` },
     locations: [
       {
         physicalLocation: {
@@ -34470,7 +34088,12 @@ function toSarif(findings, options = {}) {
       }
     ],
     partialFingerprints: { prDoctorFindingId: finding.id },
-    properties: { severity: finding.severity, source: finding.source }
+    properties: {
+      severity: finding.severity,
+      category: finding.category,
+      confidence: finding.confidence,
+      ...finding.legacyId ? { legacyId: finding.legacyId } : {}
+    }
   }));
   return {
     $schema: SCHEMA,
@@ -34634,98 +34257,6 @@ function verifyAiFindings(raw, reviewed) {
   }
   return { findings, dropped };
 }
-function toRuleId(raw) {
-  const slug = raw.toLowerCase().replace(/^ai\//, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
-  return `ai/${slug || "finding"}`;
-}
-
-// ../core/src/analyzers/ai.ts
-var LLM_TIMEOUT_MS = 3e4;
-async function callModel(llm, system, user) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error("AI review timed out")), LLM_TIMEOUT_MS + 1e3);
-  });
-  try {
-    return await Promise.race([llm.complete({ system, user, timeoutMs: LLM_TIMEOUT_MS }), timeout]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-async function analyzeAi(ctx) {
-  const notes = [];
-  const empty = [];
-  const settings = legacyRuleSettings(ctx.config);
-  if (!settings.aiReview.enabled) return { findings: empty, notes };
-  if (!ctx.llm) {
-    notes.push("AI review skipped: no LLM API key configured.");
-    return { findings: empty, notes };
-  }
-  const candidates = ctx.files.filter((file) => !isIgnored(file.path, ctx.config.ignore.paths));
-  const { files: redactedFiles, redactions } = redactDiff(candidates);
-  const prompt = buildPrompt(redactedFiles, settings.aiReview.maxFiles);
-  if (prompt.reviewed.length === 0) {
-    return { findings: empty, notes: ["AI review skipped: no reviewable files in this pull request."] };
-  }
-  notes.push(
-    `AI review covered ${prompt.reviewed.length} of ${candidates.length} changed files` + (prompt.skippedForBudget > 0 ? ` (${prompt.skippedForBudget} skipped for the prompt budget)` : "") + "."
-  );
-  if (redactions.length > 0) {
-    notes.push(`${redactions.length} secret${redactions.length === 1 ? "" : "s"} redacted before the AI review.`);
-  }
-  let response;
-  try {
-    response = await callModel(ctx.llm, prompt.system, prompt.user);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    notes.push(`AI review unavailable: ${detail}`);
-    return { findings: empty, notes };
-  }
-  let parsed = parseAiResponse(response);
-  if (!parsed.ok) {
-    try {
-      const retry2 = await callModel(
-        ctx.llm,
-        prompt.system,
-        `${prompt.user}
-
-Your previous answer was rejected (${parsed.error}). Reply with JSON only.`
-      );
-      parsed = parseAiResponse(retry2);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      notes.push(`AI review unavailable: ${detail}`);
-      return { findings: empty, notes };
-    }
-  }
-  if (!parsed.ok) {
-    notes.push(`AI review returned an unusable response (${parsed.error}); no suggestions were used.`);
-    return { findings: empty, notes };
-  }
-  const verified = verifyAiFindings(parsed.findings, prompt.reviewed);
-  if (verified.dropped > 0) {
-    notes.push(
-      `${verified.dropped} AI suggestion${verified.dropped === 1 ? "" : "s"} discarded after verification.`
-    );
-  }
-  const findings = [];
-  for (const item of verified.findings) {
-    const finding = {
-      id: await findingId(toRuleId(item.rule), item.file, item.lineText),
-      rule: toRuleId(item.rule),
-      severity: item.severity,
-      file: item.file,
-      line: item.line,
-      title: item.title,
-      explanation: item.explanation,
-      source: "ai"
-    };
-    if (item.replacement !== void 0) finding.fix = { replacement: item.replacement };
-    findings.push(finding);
-  }
-  return { findings, notes };
-}
-var aiAnalyzer = { name: "ai", run: analyzeAi };
 
 // ../core/src/llm.ts
 var chatResponseSchema = external_exports.object({
@@ -34786,6 +34317,843 @@ function createLlmClient(options) {
     }
   };
 }
+
+// ../rules/src/sec/table.ts
+var JWT_ASSIGNMENT = new RegExp(
+  `(?:secret|token|api[_-]?key|password|passwd|pwd|credential|auth)[A-Za-z0-9_]*["']?\\s*[:=]\\s*["'\`](${JWT_SOURCE})["'\`]`,
+  "gdi"
+);
+var SECRET_PATTERNS = [
+  {
+    id: "SEC-001",
+    slug: "secrets/aws-access-key",
+    title: "AWS access key id committed",
+    severity: "critical",
+    re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/gd,
+    why: "An AWS access key id in the diff is a live credential: anyone who can read the repository can use it.",
+    fixHint: "Deactivate the key in IAM, issue a replacement, and load it from a secret manager or CI secret."
+  },
+  {
+    id: "SEC-002",
+    slug: "secrets/github-token",
+    title: "GitHub token committed",
+    severity: "critical",
+    re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/gd,
+    why: "A GitHub token grants whatever its scopes grant, and it stays valid after the commit is reverted because it lives on in the history.",
+    fixHint: "Revoke the token in GitHub settings and read the next one from a secret."
+  },
+  {
+    id: "SEC-003",
+    slug: "secrets/private-key",
+    title: "Private key committed",
+    severity: "critical",
+    re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/gd,
+    why: "A private key in the diff unlocks every certificate or server it was issued for.",
+    fixHint: "Rotate the key pair and keep the private half outside the repository."
+  },
+  {
+    id: "SEC-004",
+    slug: "secrets/slack-token",
+    title: "Slack token committed",
+    severity: "critical",
+    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/gd,
+    why: "A Slack token can read channels and post as your app until someone revokes it.",
+    fixHint: "Revoke the token in the Slack app configuration and store the new one as a secret."
+  },
+  {
+    id: "SEC-005",
+    slug: "secrets/stripe-live-key",
+    title: "Stripe live secret key committed",
+    severity: "critical",
+    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/gd,
+    why: "A Stripe live key can move money and read customer data.",
+    fixHint: "Roll the key in the Stripe dashboard immediately, then load it from the environment."
+  },
+  {
+    id: "SEC-006",
+    slug: "secrets/google-api-key",
+    title: "Google API key committed",
+    severity: "critical",
+    re: /\bAIza[0-9A-Za-z_-]{35}\b/gd,
+    why: "A Google API key in the repository can be used against your quota and against any API it is not restricted to.",
+    fixHint: "Rotate the key in the Google Cloud console and restrict the replacement to the APIs and origins you use."
+  },
+  {
+    id: "SEC-007",
+    slug: "secrets/supabase-secret-key",
+    title: "Supabase secret key committed",
+    severity: "critical",
+    re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/gd,
+    why: "A Supabase secret key bypasses Row Level Security, so it reads and writes every row in the project.",
+    fixHint: "Rotate the key in Supabase and use the replacement only in server code."
+  },
+  {
+    id: "SEC-008",
+    slug: "secrets/supabase-service-role",
+    title: "Supabase service-role JWT committed",
+    severity: "critical",
+    re: new RegExp(`(${JWT_SOURCE})`, "gd"),
+    valueGroup: 1,
+    accept: (value) => jwtRole(value) === "service_role",
+    why: "The service_role JWT bypasses Row Level Security: committing it hands every row to anyone who reads the repository.",
+    fixHint: "Rotate the JWT secret in Supabase and keep the service-role key server-side, read from the environment."
+  },
+  {
+    id: "SEC-009",
+    slug: "secrets/db-url-with-password",
+    title: "Database URL with an inline password",
+    severity: "high",
+    re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/gd,
+    why: "A password inside a database URL is a credential in the diff and in the history, and it is easy to copy into a log.",
+    fixHint: "Move the password into a secret and assemble the connection string at runtime."
+  },
+  {
+    id: "SEC-010",
+    slug: "secrets/jwt-in-secret-variable",
+    title: "JWT assigned to a secret-named variable",
+    severity: "high",
+    re: JWT_ASSIGNMENT,
+    valueGroup: 1,
+    // Public anon keys are meant to be shipped to browsers; service-role keys have SEC-008.
+    accept: (value) => jwtRole(value) !== "anon",
+    why: "A JWT assigned to a secret-named variable is a credential the moment it is committed, and the name says it was meant to stay private.",
+    fixHint: "Read the token from the environment instead of committing it."
+  },
+  {
+    id: "SEC-011",
+    slug: "secrets/high-entropy",
+    title: "High-entropy string assigned to a sensitive name",
+    severity: "high",
+    // Never matched directly: SEC-011 is contextual and the scanner below owns its detection.
+    re: /a^/gd,
+    why: "A long, high-entropy string assigned to a secret-named variable is a credential far more often than it is a coincidence.",
+    fixHint: "Load the value from the environment; if it is not a credential, rename the variable so the intent is obvious."
+  }
+];
+var PATTERN_BY_ID = new Map(
+  SECRET_PATTERNS.map((pattern) => [pattern.id, pattern])
+);
+var ASSIGNMENT = /([A-Za-z_$][\w$]*)\s*[:=]\s*["'`]([^"'`\n]{20,})["'`]/g;
+var SENSITIVE_NAME = /(secret|token|api[_-]?key|passw(or)?d|credential|private[_-]?key)/i;
+function findEntropyMatch(line, entropyOf, isPlaceholder) {
+  for (const match of line.matchAll(ASSIGNMENT)) {
+    const identifier = match[1];
+    const value = match[2];
+    if (!identifier || !value) continue;
+    if (!SENSITIVE_NAME.test(identifier)) continue;
+    if (isPlaceholder(value)) continue;
+    if (entropyOf(value) <= 4) continue;
+    const start = (match.index ?? 0) + match[0].lastIndexOf(value);
+    return { value, identifier, start, end: start + value.length };
+  }
+  return null;
+}
+
+// ../rules/src/sec/scan.ts
+var LOCKFILES = /* @__PURE__ */ new Set([
+  "pnpm-lock.yaml",
+  "package-lock.json",
+  "yarn.lock",
+  "bun.lockb",
+  "npm-shrinkwrap.json",
+  "composer.lock",
+  "poetry.lock",
+  "Cargo.lock",
+  "go.sum",
+  "Gemfile.lock"
+]);
+var CODE_EXTENSIONS = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
+function isSecretScannableFile(path, ignorePaths) {
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  if (LOCKFILES.has(base)) return false;
+  if (/\.(min\.js|map|lock|png|jpe?g|gif|svg|ico|woff2?|ttf|pdf|zip|wasm)$/i.test(path)) return false;
+  if (isIgnored(path, ignorePaths)) return false;
+  return true;
+}
+var URL_IN_TEXT = /[a-z][a-z0-9+.-]*:\/\/\S+/gi;
+function mentionsExample(text) {
+  return /example|placeholder|sample|fake/i.test(text.replace(URL_IN_TEXT, " "));
+}
+function isMarkdownExample(path, line, history) {
+  if (!/\.(md|mdx)$/i.test(path)) return false;
+  return mentionsExample(line) || history.slice(-10).some(mentionsExample);
+}
+function inferIdentifier(line) {
+  const declaration = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
+  if (declaration?.[1]) return declaration[1];
+  const assignment = /^\s*([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
+  return assignment?.[1];
+}
+function suggestionFor(file, lineNumber, line, value, identifier) {
+  if (/(^|\/)\.env(\.|$)/.test(file)) return void 0;
+  const dot = file.lastIndexOf(".");
+  if (dot < 0 || !CODE_EXTENSIONS.has(file.slice(dot))) return void 0;
+  const name = identifier ?? inferIdentifier(line);
+  if (!name) return void 0;
+  const at = line.indexOf(value);
+  const quoteBefore = at > 0 ? line[at - 1] : void 0;
+  const quoteAfter = line[at + value.length];
+  if (quoteBefore !== '"' && quoteBefore !== "'") return void 0;
+  if (quoteAfter !== quoteBefore) return void 0;
+  const replacement = line.replace(`${quoteBefore}${value}${quoteAfter}`, `process.env.${toEnvName(name)}`);
+  if (replacement === line || replacement.includes("\n")) return void 0;
+  return { safety: "review", edits: [{ file, line: lineNumber, replacement }] };
+}
+var cache = /* @__PURE__ */ new WeakMap();
+async function scan(ctx) {
+  const hits = [];
+  const files = await ctx.view.files();
+  for (const info2 of files) {
+    if (!isSecretScannableFile(info2.path, ctx.config.ignore.paths)) continue;
+    const additions = await ctx.view.added(info2.path);
+    if (additions.length === 0) continue;
+    const recent = [];
+    const remember = (text) => {
+      recent.push(text);
+      if (recent.length > 10) recent.shift();
+    };
+    for (const addition of additions) {
+      const line = addition.text;
+      const isExample = isMarkdownExample(info2.path, line, recent);
+      remember(line);
+      if (isExample) continue;
+      const hit = matchLine(info2.path, addition, line);
+      if (hit) hits.push(hit);
+    }
+  }
+  return hits;
+}
+function matchLine(path, addition, line) {
+  for (const pattern2 of SECRET_PATTERNS) {
+    if (pattern2.id === "SEC-011") continue;
+    for (const match of line.matchAll(pattern2.re)) {
+      const range = match.indices?.[pattern2.valueGroup ?? 0];
+      if (!range) continue;
+      const value = line.slice(range[0], range[1]);
+      if (pattern2.accept && !pattern2.accept(value)) continue;
+      return { file: path, line: addition.line, lineText: line, pattern: pattern2, value };
+    }
+  }
+  const entropy = findEntropyMatch(line, shannonEntropy, looksLikePlaceholder);
+  const pattern = PATTERN_BY_ID.get("SEC-011");
+  if (entropy && pattern) {
+    return {
+      file: path,
+      line: addition.line,
+      lineText: line,
+      pattern,
+      value: entropy.value,
+      identifier: entropy.identifier
+    };
+  }
+  return null;
+}
+function scanSecrets(ctx) {
+  const existing = cache.get(ctx);
+  if (existing) return existing;
+  const started = scan(ctx);
+  cache.set(ctx, started);
+  return started;
+}
+function maskedEvidence(value) {
+  return `Masked match: ${maskValue(value)} (${value.length} characters).`;
+}
+
+// ../rules/src/sec/index.ts
+function secretRule(pattern) {
+  return {
+    id: pattern.id,
+    slug: pattern.slug,
+    title: pattern.title,
+    category: "secrets",
+    severity: pattern.severity,
+    confidence: "high",
+    // A secret is worth catching before it is pushed, not only when a pull request opens.
+    passes: ["commit", "pr", "manual", "local"],
+    scope: "added-lines",
+    cost: "fast",
+    needs: [],
+    tier: 1,
+    agentSensitive: true,
+    docs: {
+      catches: pattern.title,
+      fix: pattern.fixHint
+    },
+    async detect(ctx) {
+      const hits = await scanSecrets(ctx);
+      const findings = [];
+      for (const hit of hits) {
+        if (hit.pattern.id !== pattern.id) continue;
+        const finding = {
+          ruleId: pattern.id,
+          legacyId: pattern.slug,
+          category: "secrets",
+          severity: pattern.severity,
+          confidence: "high",
+          file: hit.file,
+          line: hit.line,
+          title: pattern.title,
+          why: `${pattern.why} ${maskedEvidence(hit.value)}`,
+          fixHint: pattern.fixHint,
+          lineText: hit.lineText
+        };
+        const fix = suggestionFor(hit.file, hit.line, hit.lineText, hit.value, hit.identifier);
+        if (fix) finding.fix = fix;
+        findings.push(finding);
+      }
+      return findings;
+    }
+  };
+}
+var SEC_RULES = SECRET_PATTERNS.map(secretRule);
+
+// ../rules/src/sba/scan.ts
+var SERVER_PATH = /(^|\/)(server|api|actions|middleware|jobs|workers)\/|\.server\.[cm]?[jt]sx?$|\/(route|middleware)\.[cm]?[jt]sx?$/i;
+var CLIENT_PATH = /\.(tsx|jsx)$|(^|\/)(components|hooks|pages|public)\//i;
+var CLIENT_NAME = /(^|\/)(client|browser)\.[cm]?[jt]sx?$/i;
+var USE_CLIENT = /^\s*["']use client["']/;
+var SERVICE_KEY_PATTERNS = [/\bSUPABASE_SERVICE_ROLE_KEY\b/, /\bservice_role\b/, /\bsb_secret_/];
+function isClientFile(path, additions) {
+  if (SERVER_PATH.test(path)) return false;
+  if (additions.some((addition) => USE_CLIENT.test(addition.text))) return true;
+  return CLIENT_PATH.test(path) || CLIENT_NAME.test(path);
+}
+function isPublicTable(table, allowlist) {
+  return allowlist.some((entry) => {
+    const normalized = entry.toLowerCase().trim().replace(/^public\./, "").replace(/"/g, "");
+    return normalized === table.name || normalized === table.key;
+  });
+}
+var cache2 = /* @__PURE__ */ new WeakMap();
+async function scan2(ctx) {
+  const hits = [];
+  const files = await ctx.view.files();
+  const sqlPaths = files.map((info2) => info2.path).filter((path) => path.toLowerCase().endsWith(".sql") && !isIgnored(path, ctx.config.ignore.paths));
+  const rlsEnabled = /* @__PURE__ */ new Set();
+  const createdTables = [];
+  const openPolicies = [];
+  const anonGrants = [];
+  const publicBuckets = [];
+  for (const path of sqlPaths) {
+    const additions = await ctx.view.added(path);
+    if (additions.length === 0) continue;
+    const chunk = splitSql(additions);
+    for (const statement of chunk.statements) {
+      const text = statement.text;
+      const sql = maskSql(text);
+      const rls = SQL_PATTERNS.enableRls.exec(sql);
+      if (rls?.[1]) rlsEnabled.add(parseTableName(rls[1]).key);
+      const created = SQL_PATTERNS.createTable.exec(sql);
+      if (created?.[1]) {
+        createdTables.push({
+          file: path,
+          line: chunk.lineAt(statement.offset + created.index),
+          table: parseTableName(created[1]),
+          text
+        });
+      }
+      const policy = SQL_PATTERNS.createPolicy.exec(sql);
+      if (policy?.[1] && SQL_PATTERNS.openPolicy.test(sql)) {
+        openPolicies.push({
+          file: path,
+          line: chunk.lineAt(statement.offset + policy.index),
+          table: parseTableName(policy[1]),
+          text
+        });
+      }
+      const grant = SQL_PATTERNS.grant.exec(sql);
+      if (grant) {
+        const privileges = grant[1] ?? "";
+        const grantees = grant[3] ?? "";
+        const writes = /\b(all|insert|update|delete|truncate)\b/i.test(privileges);
+        const grantsAnon = /\banon\b/i.test(grantees);
+        if (writes && grantsAnon) {
+          anonGrants.push({ file: path, line: chunk.lineAt(statement.offset), text });
+        }
+      }
+      if (SQL_PATTERNS.bucketInsert.test(sql) && /\bpublic\b/i.test(sql) && /\btrue\b/i.test(sql)) {
+        publicBuckets.push({ file: path, line: chunk.lineAt(statement.offset), text });
+      }
+    }
+  }
+  const seenTables = /* @__PURE__ */ new Set();
+  for (const hit of createdTables) {
+    const table = hit.table;
+    if (!table) continue;
+    if (seenTables.has(table.key)) continue;
+    seenTables.add(table.key);
+    if (rlsEnabled.has(table.key)) continue;
+    hits.push({ kind: "rls-missing", file: hit.file, line: hit.line, table });
+  }
+  for (const hit of openPolicies) {
+    hits.push({ kind: "policy-open", file: hit.file, line: hit.line, table: hit.table });
+  }
+  for (const hit of anonGrants) {
+    hits.push({ kind: "anon-grant", file: hit.file, line: hit.line });
+  }
+  for (const hit of publicBuckets) {
+    hits.push({ kind: "public-bucket", file: hit.file, line: hit.line });
+  }
+  for (const info2 of files) {
+    if (isIgnored(info2.path, ctx.config.ignore.paths)) continue;
+    const additions = await ctx.view.added(info2.path);
+    if (additions.length === 0) continue;
+    if (!isClientFile(info2.path, additions)) continue;
+    for (const addition of additions) {
+      if (!SERVICE_KEY_PATTERNS.some((pattern) => pattern.test(addition.text))) continue;
+      hits.push({ kind: "service-key-client", file: info2.path, line: addition.line });
+    }
+  }
+  return hits;
+}
+function scanSupabase(ctx) {
+  const existing = cache2.get(ctx);
+  if (existing) return existing;
+  const started = scan2(ctx);
+  cache2.set(ctx, started);
+  return started;
+}
+
+// ../rules/src/sba/index.ts
+function publicTables(ctx) {
+  const value = ctx.options().publicTables;
+  return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+}
+function sbaRule(id, kind, slug, meta) {
+  return {
+    id,
+    slug,
+    title: meta.title,
+    category: "supabase",
+    severity: meta.severity,
+    confidence: "high",
+    passes: ["commit", "pr", "manual", "local"],
+    scope: "changed-files",
+    cost: "fast",
+    needs: [],
+    tier: 1,
+    agentSensitive: true,
+    docs: {
+      catches: meta.title,
+      // The docs page has no finding to point at, so it shows the generic form.
+      fix: meta.fixHint({ kind, file: "", line: 0 })
+    },
+    async detect(ctx) {
+      const allowlist = meta.skipPublic ? publicTables(ctx) : [];
+      const findings = [];
+      for (const hit of await scanSupabase(ctx)) {
+        if (hit.kind !== kind) continue;
+        if (meta.skipPublic && hit.table && isPublicTable(hit.table, allowlist)) continue;
+        findings.push({
+          ruleId: id,
+          legacyId: slug,
+          category: "supabase",
+          severity: meta.severity,
+          confidence: "high",
+          file: hit.file,
+          line: hit.line,
+          title: meta.title,
+          why: meta.why(hit),
+          fixHint: meta.fixHint(hit),
+          // A statement can create several tables; each one is its own finding.
+          ...hit.table ? { fingerprintExtra: hit.table.key } : {}
+        });
+      }
+      return findings;
+    }
+  };
+}
+var SBA_RULES = [
+  sbaRule("SBA-001", "rls-missing", "supabase/rls-missing", {
+    severity: "critical",
+    title: "Row Level Security is not enabled for a new table",
+    why: (hit) => `\`${hit.table?.display ?? "This table"}\` is created in this change without \`alter table ... enable row level security\`. With Supabase's anon key, any client can read and write every row. A migration outside this change might already enable RLS for this table \u2014 if it does, list the table in \`SBA-001 options.publicTables\` or ignore this finding.`,
+    fixHint: (hit) => `Add \`alter table ${hit.table?.display ?? "\u2026"} enable row level security;\` to the same migration.`,
+    skipPublic: true
+  }),
+  sbaRule("SBA-002", "policy-open", "supabase/policy-open", {
+    severity: "high",
+    title: "Permissive RLS policy allows every row",
+    why: (hit) => `The policy on \`${hit.table?.display ?? "this table"}\` uses \`using (true)\` or \`with check (true)\`, which removes the row filter for the role it applies to.`,
+    fixHint: () => "Scope the policy to the owner instead, for example `using (auth.uid() = user_id)`.",
+    skipPublic: true
+  }),
+  sbaRule("SBA-003", "anon-grant", "supabase/anon-grant", {
+    severity: "high",
+    title: "Anonymous role can write to a table",
+    why: () => "`grant ... to anon` with INSERT, UPDATE or DELETE lets unauthenticated requests modify rows, whatever the RLS policies say.",
+    fixHint: () => "Grant only SELECT to anon and send writes through an authenticated role."
+  }),
+  sbaRule("SBA-004", "public-bucket", "supabase/public-bucket", {
+    severity: "medium",
+    title: "Storage bucket created as public",
+    why: () => "A public bucket serves every object to anyone who has the URL.",
+    fixHint: () => "If that is not intended, create the bucket as private and hand out signed URLs."
+  }),
+  sbaRule("SBA-005", "service-key-client", "supabase/service-key-client", {
+    severity: "critical",
+    title: "Service-role key referenced in client code",
+    why: () => "This file runs in the browser, so the service-role key would be shipped to every user and would bypass Row Level Security.",
+    fixHint: () => "Move the query into a server route or a server action and read the key from the server environment."
+  })
+];
+
+// ../rules/src/dep/index.ts
+var MAX_PACKAGES = 50;
+var OSV_CONCURRENCY = 6;
+var MAX_OSV_FAILURES = 3;
+function sortedBySeverity(vulns) {
+  return [...vulns].sort(
+    (a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id)
+  );
+}
+function summarize(vuln) {
+  const summary = vuln.summary ? vuln.summary.replace(/\s+/g, " ").slice(0, 160) : "";
+  const fixed = vuln.fixedIn ? ` \u2014 fixed in ${vuln.fixedIn}` : "";
+  return `- ${vuln.id} (${vuln.severity})${summary ? ` \u2014 ${summary}` : ""}${fixed}`;
+}
+function minSeverityOf(options) {
+  const value = options.minSeverity;
+  if (value === "critical" || value === "high" || value === "medium" || value === "low") return value;
+  return "high";
+}
+var DEP_RULES = [
+  {
+    id: "DEP-001",
+    slug: "deps/osv",
+    title: "Known advisory on an added or changed dependency",
+    category: "dependencies",
+    severity: "high",
+    confidence: "high",
+    passes: ["commit", "pr", "manual", "local"],
+    scope: "changed-files",
+    cost: "medium",
+    needs: ["osv"],
+    tier: 1,
+    docs: {
+      catches: "A dependency added or bumped in this change has a known advisory in OSV",
+      fix: "Upgrade to the fixed version shown in the finding, or drop the dependency."
+    },
+    async detect(ctx) {
+      const files = await changedFiles(ctx.view);
+      const candidates = collectDependencies(files).filter(
+        (candidate) => !isIgnored(candidate.file, ctx.config.ignore.paths)
+      );
+      if (candidates.length === 0) return [];
+      const osv = ctx.clients.osv;
+      if (!osv) {
+        ctx.note("dependency check skipped: no OSV client configured");
+        return [];
+      }
+      const entries = [];
+      const seen = /* @__PURE__ */ new Set();
+      for (const candidate of candidates) {
+        const version = resolveVersion(candidate, files);
+        if (!version) continue;
+        const key = `${candidate.name}@${version.version}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        entries.push({
+          name: candidate.name,
+          version: version.version,
+          exact: version.exact,
+          spec: candidate.spec,
+          file: candidate.file,
+          line: candidate.line
+        });
+      }
+      if (entries.length > MAX_PACKAGES) {
+        ctx.note(
+          `dependency check limited to ${MAX_PACKAGES} new packages (${entries.length - MAX_PACKAGES} skipped)`
+        );
+        entries.length = MAX_PACKAGES;
+      }
+      const minSeverity = minSeverityOf(ctx.options());
+      let failure = null;
+      let failedQueries = 0;
+      let abandoned = false;
+      const answers = new Array(entries.length).fill(null);
+      let next = 0;
+      const worker = async () => {
+        for (; ; ) {
+          const index = next;
+          next += 1;
+          const entry = entries[index];
+          if (!entry || abandoned) return;
+          try {
+            answers[index] = await osv.query({ name: entry.name, version: entry.version, ecosystem: "npm" });
+          } catch (error) {
+            failure ??= error instanceof Error ? error.message : String(error);
+            failedQueries += 1;
+            if (failedQueries >= MAX_OSV_FAILURES) abandoned = true;
+            return;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(OSV_CONCURRENCY, entries.length) }, worker));
+      const findings = [];
+      for (const [index, entry] of entries.entries()) {
+        const vulns = answers[index];
+        if (!vulns) continue;
+        const relevant = sortedBySeverity(
+          vulns.filter((vuln) => SEVERITY_RANK[vuln.severity] <= SEVERITY_RANK[minSeverity])
+        );
+        const highest = relevant[0];
+        if (!highest) continue;
+        const finding = {
+          ruleId: "DEP-001",
+          legacyId: "deps/osv",
+          category: "dependencies",
+          severity: highest.severity,
+          confidence: "high",
+          file: entry.file,
+          line: entry.line,
+          title: `Vulnerable dependency: ${entry.name}@${entry.version}`,
+          why: [
+            `\`${entry.name}@${entry.version}\` is reported by OSV with ${relevant.length} known vulnerabilit${relevant.length === 1 ? "y" : "ies"}:`,
+            "",
+            ...relevant.slice(0, 8).map(summarize),
+            ...relevant.length > 8 ? [`- \u2026and ${relevant.length - 8} more`] : [],
+            "",
+            entry.exact ? "The version was resolved from the lockfile or an exact pin." : `The version was derived from the declared range (\`${entry.spec}\`) and may differ from what is actually installed; include the lockfile in the change for an exact result.`
+          ].join("\n"),
+          fixHint: (() => {
+            const fixed2 = lowestFixedVersion(relevant);
+            return fixed2 ? `Upgrade \`${entry.name}\` to ${fixed2} or later.` : `There is no fixed release listed yet: replace \`${entry.name}\` or document the risk.`;
+          })()
+        };
+        const fixed = lowestFixedVersion(relevant);
+        const additions = await ctx.view.added(entry.file);
+        const lineText = additions.find((addition) => addition.line === entry.line)?.text;
+        const quotedSpec = `"${entry.spec}"`;
+        if (fixed && lineText?.includes(quotedSpec)) {
+          const prefix = /^[\^~]/.test(entry.spec) ? entry.spec.charAt(0) : "";
+          finding.fix = {
+            safety: "safe",
+            edits: [{ file: entry.file, line: entry.line, replacement: lineText.replace(quotedSpec, `"${prefix}${fixed}"`) }]
+          };
+        }
+        findings.push(finding);
+      }
+      if (failure) {
+        ctx.note(`dependency check unavailable: ${failure}`);
+        if (abandoned) {
+          ctx.note(
+            `dependency check stopped after ${MAX_OSV_FAILURES} failed OSV requests; remaining packages were not checked`
+          );
+        }
+      }
+      return findings;
+    }
+  }
+];
+
+// ../rules/src/redact.ts
+function redactPattern(text, pattern) {
+  const group = pattern.valueGroup ?? 0;
+  let output = "";
+  let cursor = 0;
+  const rules = [];
+  for (const match of text.matchAll(pattern.re)) {
+    const range = match.indices?.[group];
+    if (!range) continue;
+    const value = text.slice(range[0], range[1]);
+    if (pattern.accept && !pattern.accept(value)) continue;
+    output += text.slice(cursor, range[0]);
+    output += `[REDACTED:${pattern.id}]`;
+    cursor = range[1];
+    rules.push(pattern.id);
+  }
+  if (rules.length === 0) return { text, rules };
+  return { text: output + text.slice(cursor), rules };
+}
+function redactText(text) {
+  let working = text;
+  const rules = [];
+  for (const pattern of SECRET_PATTERNS) {
+    if (pattern.id === "SEC-011") continue;
+    const result = redactPattern(working, pattern);
+    working = result.text;
+    rules.push(...result.rules);
+  }
+  const entropy = PATTERN_BY_ID.get("SEC-011");
+  if (entropy) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const match = findEntropyMatch(working, shannonEntropy, looksLikePlaceholder);
+      if (!match) break;
+      working = `${working.slice(0, match.start)}[REDACTED:${entropy.id}]${working.slice(match.end)}`;
+      rules.push(entropy.id);
+    }
+  }
+  return { text: working, rules };
+}
+function redactPatch(patch) {
+  return patch.split("\n").map((line) => redactText(line).text).join("\n");
+}
+function redactDiff(files) {
+  const redactions = [];
+  const redacted = files.map((file) => {
+    const additions = file.additions.map((addition) => {
+      const result = redactText(addition.text);
+      for (const rule of result.rules) {
+        redactions.push({ file: file.path, line: addition.line, rule });
+      }
+      return { line: addition.line, text: result.text };
+    });
+    const next = { path: file.path, status: file.status, additions };
+    if (file.patch !== void 0) next.patch = redactPatch(file.patch);
+    return next;
+  });
+  return { files: redacted, redactions };
+}
+
+// ../rules/src/air/index.ts
+var LLM_TIMEOUT_MS = 3e4;
+var DEFAULT_MAX_FILES = 15;
+async function callModel(llm, system, user) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("AI review timed out")), LLM_TIMEOUT_MS + 1e3);
+  });
+  try {
+    return await Promise.race([llm.complete({ system, user, timeoutMs: LLM_TIMEOUT_MS }), timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+function maxFilesOf(options) {
+  const value = options.maxFiles;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : DEFAULT_MAX_FILES;
+}
+var AIR_RULES = [
+  {
+    id: "AIR-001",
+    slug: "ai/review",
+    title: "AI review of the change",
+    category: "agent-safety",
+    severity: "medium",
+    confidence: "medium",
+    // The slowest rule by far, and the one most likely to be unavailable: pull requests only.
+    passes: ["pr", "manual"],
+    scope: "changed-files",
+    cost: "slow",
+    needs: ["llm"],
+    tier: 1,
+    docs: {
+      catches: "Risky logic a regex cannot see: missing authorization, unsanitised input, a swallowed error",
+      fix: "Read the finding, then apply or reject the suggestion on the added line."
+    },
+    async detect(ctx) {
+      const llm = ctx.clients.llm;
+      if (!llm) {
+        ctx.note("AI review skipped: no LLM client configured");
+        return [];
+      }
+      const files = await changedFiles(ctx.view);
+      const candidates = files.filter((file) => !isIgnored(file.path, ctx.config.ignore.paths));
+      const { files: redacted, redactions } = redactDiff(candidates);
+      const prompt = buildPrompt(redacted, maxFilesOf(ctx.options()));
+      if (prompt.reviewed.length === 0) {
+        ctx.note("AI review skipped: no reviewable files in this change");
+        return [];
+      }
+      ctx.note(
+        `AI review covered ${prompt.reviewed.length} of ${candidates.length} changed files` + (prompt.skippedForBudget > 0 ? ` (${prompt.skippedForBudget} skipped for the prompt budget)` : "")
+      );
+      if (redactions.length > 0) {
+        ctx.note(`${redactions.length} secret${redactions.length === 1 ? "" : "s"} redacted before the AI review`);
+      }
+      let response;
+      try {
+        response = await callModel(llm, prompt.system, prompt.user);
+      } catch (error) {
+        ctx.note(`AI review unavailable: ${error instanceof Error ? error.message : String(error)}`);
+        return [];
+      }
+      let parsed = parseAiResponse(response);
+      if (!parsed.ok) {
+        try {
+          parsed = parseAiResponse(
+            await callModel(
+              llm,
+              prompt.system,
+              `${prompt.user}
+
+Your previous answer was rejected (${parsed.error}). Reply with JSON only.`
+            )
+          );
+        } catch (error) {
+          ctx.note(`AI review unavailable: ${error instanceof Error ? error.message : String(error)}`);
+          return [];
+        }
+      }
+      if (!parsed.ok) {
+        ctx.note(`AI review returned an unusable response (${parsed.error}); no suggestions were used`);
+        return [];
+      }
+      const verified = verifyAiFindings(parsed.findings, prompt.reviewed);
+      if (verified.dropped > 0) {
+        ctx.note(
+          `${verified.dropped} AI suggestion${verified.dropped === 1 ? "" : "s"} discarded after verification`
+        );
+      }
+      const findings = [];
+      for (const item of verified.findings) {
+        const finding = {
+          ruleId: "AIR-001",
+          legacyId: "ai/review",
+          category: "agent-safety",
+          severity: item.severity,
+          confidence: "medium",
+          file: item.file,
+          line: item.line,
+          title: item.title,
+          why: item.explanation,
+          fixHint: "Confirm the risk, then apply the suggested replacement on that line.",
+          lineText: item.lineText
+        };
+        if (item.replacement !== void 0) {
+          finding.fix = {
+            safety: "review",
+            edits: [{ file: item.file, line: item.line, replacement: item.replacement }]
+          };
+        }
+        findings.push(finding);
+      }
+      return findings;
+    }
+  }
+];
+
+// ../rules/src/registry.ts
+var RULES = [...SEC_RULES, ...SBA_RULES, ...DEP_RULES, ...AIR_RULES];
+
+// ../rules/src/fixtures.ts
+var fixtureSchema = external_exports.object({
+  name: external_exports.string().min(3),
+  /** Which pass the fixture runs in; secrets are checked in `commit`, AI review only in `pr`. */
+  pass: external_exports.enum(["commit", "pr", "scheduled", "manual", "local"]).default("pr"),
+  files: external_exports.array(
+    external_exports.object({
+      path: external_exports.string(),
+      status: external_exports.string().optional(),
+      patch: external_exports.string().optional(),
+      content: external_exports.string().optional()
+    })
+  ),
+  expect: external_exports.array(
+    external_exports.object({
+      file: external_exports.string(),
+      /** Omitted when only the file matters (a dependency finding can sit anywhere in the file). */
+      line: external_exports.number().int().positive().optional(),
+      severity: external_exports.string().optional(),
+      confidence: external_exports.string().optional()
+    })
+  ),
+  /** A clean fixture lists nothing and proves the rule stays quiet. */
+  osv: external_exports.record(external_exports.string(), external_exports.array(external_exports.object({ id: external_exports.string(), severity: external_exports.string(), summary: external_exports.string().optional() }))).optional(),
+  llm: external_exports.object({ response: external_exports.string() }).optional()
+});
 
 // ../../node_modules/.pnpm/universal-user-agent@7.0.3/node_modules/universal-user-agent/index.js
 function getUserAgent() {
@@ -36313,9 +36681,9 @@ function getCache() {
     1e3 * 60 * 59
   );
 }
-async function get(cache, options) {
+async function get(cache3, options) {
   const cacheKey = optionsToCacheKey(options);
-  const result = await cache.get(cacheKey);
+  const result = await cache3.get(cacheKey);
   if (!result) {
     return;
   }
@@ -36346,7 +36714,7 @@ async function get(cache, options) {
     repositorySelection
   };
 }
-async function set(cache, options, data) {
+async function set(cache3, options, data) {
   const key = optionsToCacheKey(options);
   const permissionsString = options.permissions ? "" : Object.keys(data.permissions).map(
     (name) => `${name}${data.permissions[name] === "write" ? "!" : ""}`
@@ -36359,7 +36727,7 @@ async function set(cache, options, data) {
     permissionsString,
     data.singleFileName
   ].join("|");
-  await cache.set(key, value);
+  await cache3.set(key, value);
 }
 function optionsToCacheKey({
   installationId,
@@ -39528,9 +39896,9 @@ var handler = {
   set(target, methodName, value) {
     return target.cache[methodName] = value;
   },
-  get({ octokit, scope, cache }, methodName) {
-    if (cache[methodName]) {
-      return cache[methodName];
+  get({ octokit, scope, cache: cache3 }, methodName) {
+    if (cache3[methodName]) {
+      return cache3[methodName];
     }
     const method = endpointMethodsMap.get(scope).get(methodName);
     if (!method) {
@@ -39538,7 +39906,7 @@ var handler = {
     }
     const { endpointDefaults, decorations } = method;
     if (decorations) {
-      cache[methodName] = decorate(
+      cache3[methodName] = decorate(
         octokit,
         scope,
         methodName,
@@ -39546,9 +39914,9 @@ var handler = {
         decorations
       );
     } else {
-      cache[methodName] = octokit.request.defaults(endpointDefaults);
+      cache3[methodName] = octokit.request.defaults(endpointDefaults);
     }
-    return cache[methodName];
+    return cache3[methodName];
   }
 };
 function endpointsToMethods(octokit) {
@@ -41241,14 +41609,14 @@ var OAuthApp2 = OAuthApp.defaults({ Octokit: Octokit2 });
 // ../github/src/auth.ts
 var TOKEN_SAFETY_WINDOW_MS = 5 * 60 * 1e3;
 var GITHUB_REQUEST_TIMEOUT_MS = 15e3;
-function withTimeout(fetchImpl, timeoutMs) {
+function withTimeout2(fetchImpl, timeoutMs) {
   return (input, init) => {
     if (init?.signal) return fetchImpl(input, init);
     return fetchImpl(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   };
 }
 function createOctokitClientFrom(auth7, options = {}) {
-  const fetchImpl = options.fetch ?? withTimeout(fetch, options.timeoutMs ?? GITHUB_REQUEST_TIMEOUT_MS);
+  const fetchImpl = options.fetch ?? withTimeout2(fetch, options.timeoutMs ?? GITHUB_REQUEST_TIMEOUT_MS);
   return new Octokit2({ auth: auth7, request: { fetch: fetchImpl } });
 }
 function createOctokitClient(octokit) {
@@ -41608,18 +41976,18 @@ async function main() {
     model: core.getInput("llm-model") || "gpt-4o-mini",
     baseUrl: core.getInput("llm-base-url") || void 0
   }) : void 0;
-  const context = {
-    files,
-    config,
+  const ruleIds = new Set(RULES.map((rule) => rule.id));
+  const clients = {
     ...llm ? { llm } : {},
-    ...isRuleOff(config, "DEP-001") ? {} : { osv: createOsvClient({ timeoutMs: 8e3 }) }
+    ...ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8e3 }) } : {}
   };
-  const { findings, notes: runNotes } = await runAnalyzers(context, [
-    secretsAnalyzer,
-    supabaseAnalyzer,
-    dependenciesAnalyzer,
-    aiAnalyzer
-  ]);
+  const { findings, notes: runNotes } = await runRules({
+    pass: "pr",
+    view: viewFromDiffFiles(files),
+    config,
+    rules: RULES,
+    clients
+  });
   const value = score(findings);
   const gate = failOnFor(config, "pr");
   const verdict = conclusion(findings, gate);
@@ -41663,7 +42031,7 @@ async function main() {
     summary,
     annotations: toAnnotations(findings)
   });
-  const sarifPath = resolveSarifPath(core.getInput("sarif-file") || "pr-doctor.sarif");
+  const sarifPath = resolveSarifPath(core.getInput("sarif-file") || "repo-doctor.sarif");
   if (sarifPath !== void 0) {
     (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(sarifPath), { recursive: true });
     (0, import_node_fs.writeFileSync)(sarifPath, `${JSON.stringify(toSarif(findings), null, 2)}

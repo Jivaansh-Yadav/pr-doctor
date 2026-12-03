@@ -1,0 +1,20 @@
+{
+  "name": "missing auth on delete",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/app/api/delete-user/route.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+import { db } from \"@/db\";\n+export async function POST(request: Request) {\n+  const { id } = await request.json();\n+  await db.from(\"users\").delete().eq(\"id\", id);\n+}"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/app/api/delete-user/route.ts",
+      "line": 2
+    }
+  ],
+  "llm": {
+    "response": "{\"findings\": [{\"file\": \"src/app/api/delete-user/route.ts\", \"line\": 2, \"severity\": \"high\", \"rule\": \"missing-auth\", \"title\": \"Unauthenticated delete endpoint\", \"explanation\": \"Anyone can delete any user by posting an id.\"}]}"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "axios ssrf",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "package.json",
+      "status": "modified",
+      "patch": "@@ -4,3 +4,4 @@\n   \"dependencies\": {\n+    \"axios\": \"1.6.0\",\n     \"react\": \"18.3.1\""
+    }
+  ],
+  "expect": [
+    {
+      "file": "package.json"
+    }
+  ],
+  "osv": {
+    "axios@1.6.0": [
+      {
+        "id": "GHSA-8hc4-vh64-cxmj",
+        "severity": "high",
+        "summary": "SSRF in axios",
+        "fixed": "1.7.4"
+      }
+    ]
+  }
+}

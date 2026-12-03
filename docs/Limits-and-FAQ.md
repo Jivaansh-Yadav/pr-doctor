@@ -121,15 +121,15 @@ Only for repositories whose `is_public` flag was flipped in the database. Unknow
 repositories both return `404`, so the endpoint cannot be used to discover private repositories.
 
 **How do I add a rule?**
-See [Development § Working on a rule](Development.md#working-on-a-rule): case first, then the analyzer,
-then the docs. The benchmark is the specification.
+See [Development § Working on a rule](Development.md#working-on-a-rule): fixture first, then the rule,
+then `pnpm rules:docs`. The fixture is the specification.
 
 **How do I turn a single rule off?**
-`ignoreRules` in `.repo-doctor.yml`, with the rule id: `ignoreRules: ["secrets/high-entropy"]`. Globs work
-too (`supabase/*`, `ai/*`), and the number of suppressed findings appears in the check summary. The
-group switches — `rules.secrets.enabled`, `rules.supabaseRls.enabled`, `rules.dependencies.enabled`,
-`rules.aiReview.enabled` — still exist for turning off a whole analyzer. If a rule is wrong for every
-repository, that is a bug report rather than a configuration problem.
+`ignore.rules` in `.repo-doctor.yml`, with the permanent id: `ignore.rules: ["SEC-011"]`. Globs work
+too (`SBA-*`, `SEC-*`), the pre-v2 slugs (`secrets/high-entropy`, `supabase/*`) still match, and the
+rules that were disabled are listed by id in the check summary. `rules: { "SEC-011": off }` is the
+same switch written the other way. If a rule is wrong for every repository, that is a bug report
+rather than a configuration problem.
 
 **Why `node24` in `action.yml`?**
 Node 20 actions are deprecated on GitHub runners and get forced onto Node 24 at runtime with a warning

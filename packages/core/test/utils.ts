@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import type { AnalyzerContext, DiffFile } from "../src/types.js";
-import { defaultConfig } from "../src/config.js";
+import type { DiffFile } from "../src/types.js";
 import { parsePatch } from "../src/diff.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -16,13 +15,6 @@ export function fileWithLines(path: string, lines: string[], startLine = 1): Dif
   const header = `@@ -1,${lines.length} +${startLine},${lines.length} @@`;
   const patch = [header, ...lines.map((line) => `+${line}`)].join("\n");
   return parsePatch(path, "modified", patch);
-}
-
-export function contextWith(
-  files: DiffFile[],
-  overrides: Partial<AnalyzerContext> = {},
-): AnalyzerContext {
-  return { files, config: defaultConfig(), ...overrides };
 }
 
 /** Minimal unsigned JWT with the given payload — enough for role detection in tests. */

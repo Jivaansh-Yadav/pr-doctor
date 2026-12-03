@@ -1,6 +1,6 @@
 /**
  * A deliberately small glob matcher. We only need the subset people actually write in
- * `.prdoctor.yml`: `**`, `*`, `?` and a leading/trailing slash.
+ * `.repo-doctor.yml`: `**`, `*`, `?` and a leading/trailing slash.
  */
 
 function escapeRegex(text: string): string {

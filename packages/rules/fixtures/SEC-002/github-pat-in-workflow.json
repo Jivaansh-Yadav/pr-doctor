@@ -1,0 +1,17 @@
+{
+  "name": "github pat in workflow",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified",
+      "patch": "@@ -5,3 +5,4 @@\n   steps:\n+    - run: curl -H \"Authorization: token ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8\" https://api.github.com/user\n     - uses: actions/checkout@v4\n     - run: pnpm build"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/release.yml",
+      "line": 6
+    }
+  ]
+}
