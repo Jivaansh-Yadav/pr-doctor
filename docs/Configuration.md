@@ -7,6 +7,7 @@ request, never from the head, so a contribution cannot loosen the rules that jud
 version: 1
 failOn: critical # critical | high | never
 ignorePaths: [] # globs, relative to the repository root
+ignoreRules: [] # rule ids or globs to drop altogether: secrets/high-entropy, ai/*, deps/*
 
 rules:
   secrets:
@@ -62,6 +63,34 @@ ignorePaths:
   - "packages/**/fixtures/**" # fixtures are fake by definition
   - "bench/cases/**" # this repository's own benchmark data
 ```
+
+## `ignoreRules`
+
+The per-rule switch. `ignorePaths` decides *where* a rule looks; `ignoreRules` decides *which* rules
+are allowed to speak, and it applies to every analyzer at once:
+
+```yaml
+ignoreRules:
+  - "secrets/high-entropy" # one rule
+  - "ai/*" # the whole model pass
+  - "deps/*" # every dependency finding
+```
+
+Matching is the same glob dialect as `ignorePaths`, applied to the rule id instead of a path, so
+`supabase/*` and `*` both work. Suppressed findings are dropped before scoring and before rendering —
+they cannot fail the check — and the count is reported as a note in the check summary, never silently:
+
+```
+1 finding suppressed by `ignoreRules` in `.prdoctor.yml`.
+```
+
+| Prefer | When |
+| ------ | ---- |
+| `ignoreRules` | A rule is wrong for this repository, for every pull request. |
+| `/prdoctor ignore <id>` | One finding is wrong for this pull request, this once. |
+
+A rule id that does not exist is not an error — a typo simply matches nothing. `describeConfig` prints
+the list in the job log, so a surprising result can be traced back to the line that caused it.
 
 ## `rules.secrets.enabled`
 

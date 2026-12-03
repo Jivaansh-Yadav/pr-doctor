@@ -45,6 +45,7 @@ export async function runAnalyzers(
   const notes: string[] = [];
   const seen = new Set<string>();
   const findings: Finding[] = [];
+  let suppressed = 0;
 
   settled.forEach((result, index) => {
     const analyzer = analyzers[index];
@@ -62,11 +63,21 @@ export async function runAnalyzers(
     for (const finding of produced) {
       if (seen.has(finding.id)) continue;
       if (isIgnored(finding.file, ctx.config.ignorePaths)) continue;
+      if (isIgnored(finding.rule, ctx.config.ignoreRules ?? [])) {
+        suppressed += 1;
+        continue;
+      }
       if (ctx.ignores?.has(finding.id)) continue;
       seen.add(finding.id);
       findings.push(finding);
     }
   });
+
+  if (suppressed > 0) {
+    notes.push(
+      `${suppressed} finding${suppressed === 1 ? "" : "s"} suppressed by \`ignoreRules\` in \`.prdoctor.yml\`.`,
+    );
+  }
 
   return { findings: sortFindings(findings), notes };
 }

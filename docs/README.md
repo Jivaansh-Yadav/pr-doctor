@@ -51,7 +51,7 @@ Everything below is produced by the workflows in `.github/workflows`, not by han
 
 | Signal                                                | Where it comes from                                 |
 | ----------------------------------------------------- | --------------------------------------------------- |
-| `232` unit and integration tests                      | `pnpm test` — `CI` workflow                         |
+| `248` unit and integration tests                      | `pnpm test` — `CI` workflow                         |
 | `23` benchmark diffs, precision `100%`, recall `100%` | `pnpm bench` — fails below 90% / 85%                |
 | Action bundle reproducible                            | `git diff --exit-code -- packages/action/dist`      |
 | Workflows linted                                      | `actionlint` job                                    |

@@ -125,9 +125,11 @@ See [Development § Working on a rule](Development.md#working-on-a-rule): case f
 then the docs. The benchmark is the specification.
 
 **How do I turn a single rule off?**
-`rules.secrets.enabled`, `rules.supabaseRls.enabled`, `rules.dependencies.enabled`,
-`rules.aiReview.enabled`. There is no per-rule-id switch; if one rule inside a group is wrong, that is
-a bug report, not a configuration problem.
+`ignoreRules` in `.prdoctor.yml`, with the rule id: `ignoreRules: ["secrets/high-entropy"]`. Globs work
+too (`supabase/*`, `ai/*`), and the number of suppressed findings appears in the check summary. The
+group switches — `rules.secrets.enabled`, `rules.supabaseRls.enabled`, `rules.dependencies.enabled`,
+`rules.aiReview.enabled` — still exist for turning off a whole analyzer. If a rule is wrong for every
+repository, that is a bug report rather than a configuration problem.
 
 **Why `node24` in `action.yml`?**
 Node 20 actions are deprecated on GitHub runners and get forced onto Node 24 at runtime with a warning

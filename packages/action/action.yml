@@ -34,6 +34,10 @@ inputs:
     description: "Query OSV for dependency vulnerabilities."
     required: false
     default: "true"
+  sarif-file:
+    description: "Write a SARIF 2.1.0 file here for `github/codeql-action/upload-sarif`. Empty disables it."
+    required: false
+    default: "pr-doctor.sarif"
 
 outputs:
   score:
@@ -42,6 +46,8 @@ outputs:
     description: "`success`, `neutral` or `failure`."
   findings:
     description: "Number of findings."
+  sarif:
+    description: "Path to the SARIF file that was written, or empty when `sarif-file` was disabled."
 
 runs:
   using: "node24"
