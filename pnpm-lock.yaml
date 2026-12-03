@@ -121,6 +121,9 @@ importers:
       '@repo-doctor/github':
         specifier: workspace:*
         version: link:../github
+      '@repo-doctor/node':
+        specifier: workspace:*
+        version: link:../node
       '@repo-doctor/rules':
         specifier: workspace:*
         version: link:../rules
@@ -130,6 +133,28 @@ importers:
       zod:
         specifier: ^3.24.1
         version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.7
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  packages/cli:
+    dependencies:
+      '@repo-doctor/core':
+        specifier: workspace:*
+        version: link:../core
+      '@repo-doctor/node':
+        specifier: workspace:*
+        version: link:../node
+      '@repo-doctor/rules':
+        specifier: workspace:*
+        version: link:../rules
     devDependencies:
       '@types/node':
         specifier: ^22.10.2
@@ -164,6 +189,19 @@ importers:
       zod:
         specifier: ^3.24.1
         version: 3.25.76
+
+  packages/node:
+    dependencies:
+      '@repo-doctor/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
 
   packages/rules:
     dependencies:

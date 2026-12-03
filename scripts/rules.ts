@@ -10,7 +10,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CATEGORIES, type Rule } from "../packages/core/src/index.js";
+import { CATEGORIES, PASSES, type Rule } from "../packages/core/src/index.js";
 import { RULES, countByCategory } from "../packages/rules/src/index.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -40,8 +40,14 @@ function normalize(text: string): string {
   return text.trim().replace(/\.$/, "").toLowerCase();
 }
 
+/**
+ * Canonical order, so a rule that lists `scheduled` before `pr` does not reorder a column and turn
+ * a one-line change into a whole-table diff.
+ */
 function passes(rule: Rule): string {
-  return rule.passes.join(", ");
+  const known = PASSES.filter((pass) => rule.passes.includes(pass));
+  const extra = rule.passes.filter((pass) => !PASSES.includes(pass));
+  return [...known, ...extra].join(", ");
 }
 
 function table(rules: readonly Rule[]): string[] {

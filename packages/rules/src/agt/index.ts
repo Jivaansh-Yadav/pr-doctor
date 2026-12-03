@@ -66,7 +66,7 @@ export const AGT_RULES: readonly Rule[] = [
     category: "agent-safety",
     severity: "medium",
     confidence: "high",
-    passes: ["commit", "pr", "manual"],
+    passes: ["commit", "pr", "manual", "scheduled"],
     scope: "added-lines",
     cost: "fast",
     needs: [],

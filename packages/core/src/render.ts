@@ -79,6 +79,11 @@ export interface SummaryInput {
   commands?: boolean;
   /** Commit passes name the commit that introduced each finding; a PR pass has nothing to name. */
   showCommits?: boolean;
+  /**
+   * What was analyzed. A diff pass only sees added lines; a scan reads the repository, so the same
+   * wording would be a lie there.
+   */
+  scope?: "diff" | "repo";
 }
 
 function blankLine(lines: string[]): void {
@@ -118,12 +123,15 @@ export function renderSummary(input: SummaryInput): string {
     "",
   ];
 
+  const scope = input.scope ?? "diff";
   const meta: string[] = [];
-  if (input.stats) meta.push(`Reviewed **${input.stats.filesReviewed} of ${input.stats.filesTotal}** changed files`);
+  if (input.stats && scope === "repo") meta.push(`Scanned **${input.stats.filesTotal}** files`);
+  else if (input.stats) meta.push(`Reviewed **${input.stats.filesReviewed} of ${input.stats.filesTotal}** changed files`);
+  const where = scope === "repo" ? "in the repository" : "on the added lines";
   meta.push(
     findings.length === 0
-      ? "No findings on the added lines."
-      : `**${findings.length}** finding${findings.length === 1 ? "" : "s"} on the added lines.`,
+      ? `No findings ${where}.`
+      : `**${findings.length}** finding${findings.length === 1 ? "" : "s"} ${where}.`,
   );
   lines.push(meta.join(" · "), "");
 
@@ -143,11 +151,12 @@ export function renderSummary(input: SummaryInput): string {
   }
 
   blankLine(lines);
+  const analyzed = scope === "repo" ? "Analyzed the whole repository" : "Analyzed added lines only";
   lines.push(
     "---",
     input.commands === false
-      ? `<sub>Analyzed added lines only · \`failOn: ${input.failOn}\`</sub>`
-      : `<sub>Analyzed added lines only · \`failOn: ${input.failOn}\` · ` +
+      ? `<sub>${analyzed} · \`failOn: ${input.failOn}\`</sub>`
+      : `<sub>${analyzed} · \`failOn: ${input.failOn}\` · ` +
         "ignore a finding with `/repodoctor ignore <id>` · rerun with `/repodoctor rerun`</sub>",
   );
 
@@ -272,6 +281,11 @@ export interface ReviewBodyInput {
   commands?: boolean;
   /** Commit passes name the commit that introduced each finding; a PR pass has nothing to name. */
   showCommits?: boolean;
+  /**
+   * What was analyzed. A diff pass only sees added lines; a scan reads the repository, so the same
+   * wording would be a lie there.
+   */
+  scope?: "diff" | "repo";
 }
 
 /**

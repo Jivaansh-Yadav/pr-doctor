@@ -25,23 +25,24 @@ package.json:14                        high      DEP-001  axios@1.6.0 has 1 advi
 
 ## Two ways to run it
 
-| | GitHub App | GitHub Action |
-|---|---|---|
-| Install | Hosted worker + webhook | One workflow file |
-| Needs | GitHub App credentials, a queue, optional database | Nothing but a token |
-| Slash commands | Yes | No |
-| Commit pass on push | Yes | Not yet (planned) |
-| Dashboard | Yes | No |
-| Retries and dedupe | Yes | Workflow-level |
+| | GitHub App | GitHub Action | CLI |
+|---|---|---|---|
+| Install | Hosted worker + webhook | One workflow file | `pnpm build`, then `pnpm cli` |
+| Needs | GitHub App credentials, a queue, optional database | Nothing but a token | Node 20, a checkout |
+| Slash commands | Yes | No | No |
+| Commit pass on push | Yes | Yes (`pass: auto`) | `check --staged` |
+| Dashboard | Yes | No | No |
+| Retries and dedupe | Yes | Workflow-level | — |
 
-Use the App for a whole organisation, the Action for a single repository or a quick trial. Both run
-exactly the same engine from `@repo-doctor/core`.
+Use the App for a whole organisation, the Action for a single repository, and the [CLI](docs/CLI.md)
+when the check has to run before the push — in a pre-commit hook, or in the loop of a coding agent.
+All three run exactly the same engine from `@repo-doctor/core`.
 
 ### Action
 
 ```yaml
 name: repo-doctor
-on: pull_request
+on: [push, pull_request]
 permissions:
   contents: read
   pull-requests: write
@@ -50,7 +51,7 @@ jobs:
   review:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
         with:
           ai-review: "false"
@@ -58,6 +59,7 @@ jobs:
 
 | Input | Default | Meaning |
 |---|---|---|
+| `pass` | `auto` | `auto` maps the event: push runs the commit pass, pull_request the pr pass, schedule and workflow_dispatch a full scan. Force one with `commit`, `pr`, `scheduled` or `manual`. |
 | `github-token` | `${{ github.token }}` | Needs `checks: write` and `pull-requests: write`. |
 | `fail-on` | from `.repo-doctor.yml` | `critical`, `high` or `never`. Overrides the config file. |
 | `ai-review` | `true` | Adds the model pass. Ignored without `llm-api-key`. |
@@ -67,8 +69,8 @@ jobs:
 | `osv` | `true` | Query OSV for dependency advisories. |
 | `sarif-file` | `pr-doctor.sarif` | Write SARIF 2.1.0 for code scanning; empty disables it. |
 
-Outputs: `score` (0–100), `conclusion` (`success` / `neutral` / `failure`), `findings` (count) and
-`sarif` (the file's path). Feed the SARIF to `github/codeql-action/upload-sarif` to see the same
+Outputs: `score` (0–100), `conclusion` (`success` / `neutral` / `failure`), `findings` (count),
+`pass` (which pass ran) and `sarif` (the file's path). Feed the SARIF to `github/codeql-action/upload-sarif` to see the same
 findings in the Security tab; [GitHub Action](docs/GitHub-Action.md#code-scanning-optional) has the
 workflow.
 

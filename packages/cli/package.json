@@ -1,0 +1,42 @@
+{
+  "name": "repo-doctor",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Safety net for AI-assisted repositories: check a diff before you commit, scan a repository, and scaffold the config an agent needs.",
+  "keywords": [
+    "security",
+    "secrets",
+    "ai-agents",
+    "lint",
+    "sarif",
+    "code-review"
+  ],
+  "bin": {
+    "repo-doctor": "./bin/repo-doctor.mjs"
+  },
+  "main": "./dist/index.cjs",
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node ./scripts/bundle.mjs"
+  },
+  "dependencies": {
+    "@repo-doctor/core": "workspace:*",
+    "@repo-doctor/node": "workspace:*",
+    "@repo-doctor/rules": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.7.2"
+  }
+}

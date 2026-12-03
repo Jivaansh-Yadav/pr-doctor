@@ -6,6 +6,12 @@ branding:
   color: "purple"
 
 inputs:
+  pass:
+    description: >-
+      Which pass to run: `auto` picks it from the event (push → commit, pull_request → pr,
+      schedule/workflow_dispatch → scheduled). `commit`, `pr`, `scheduled` and `manual` force one.
+    required: false
+    default: "auto"
   github-token:
     description: "Token with `checks: write` and `pull-requests: write`."
     required: true
@@ -46,6 +52,8 @@ outputs:
     description: "`success`, `neutral` or `failure`."
   findings:
     description: "Number of findings."
+  pass:
+    description: "The pass that ran: `commit`, `pr`, `scheduled` or `manual`."
   sarif:
     description: "Path to the SARIF file that was written, or empty when `sarif-file` was disabled."
 

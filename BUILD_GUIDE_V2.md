@@ -11,7 +11,7 @@ Continuation of `BUILD_GUIDE.md` (M0-M15 are done). Rules of engagement are in `
 - [x] M18 Pass system, profiles, baseline, inline ignores
 - [x] M19 Commit pass (push webhook)
 - [ ] M20 Scheduled / full-scan pass
-- [ ] M21 CLI, agent output format, hooks, `init`
+- [x] M21 CLI, agent output format, hooks, `init`
 - [ ] M22 Rule pack: agent safety (AGT)
 - [ ] M23 Rule pack: test integrity and verify (TST, VER)
 - [ ] M24 Rule pack: web, Next.js, Workers, LLM, env (WEB, NXT, WRK, LLM, ENV)
