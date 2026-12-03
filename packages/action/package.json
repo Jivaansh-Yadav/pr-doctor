@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "GitHub Action wrapper around the PR Doctor engine.",
+  "description": "GitHub Action wrapper around the repo-doctor engine.",
   "main": "./dist/index.cjs",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

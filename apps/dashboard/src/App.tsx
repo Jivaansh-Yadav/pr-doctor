@@ -94,7 +94,7 @@ export default function App() {
             <rect x="2" y="2" width="20" height="20" rx="6" />
             <path d="M12 7v10M7 12h10" />
           </svg>
-          <span>PR Doctor</span>
+          <span>repo-doctor</span>
         </div>
 
         {repositories.length > 0 ? (
@@ -131,7 +131,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        PR Doctor stores finding metadata only — never your source code. Reviews cover added lines.
+        repo-doctor stores finding metadata only — never your source code. Reviews cover added lines.
       </footer>
     </div>
   );
@@ -144,7 +144,7 @@ function Dashboard({ summary }: { summary: RepositorySummary }) {
     return (
       <EmptyState
         title={`No reviews yet for ${summary.repository.fullName}`}
-        hint="Open or update a pull request and PR Doctor will review it automatically."
+        hint="Open or update a pull request and repo-doctor will review it automatically."
       />
     );
   }

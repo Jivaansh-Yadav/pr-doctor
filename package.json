@@ -1,5 +1,5 @@
 {
-  "name": "pr-doctor",
+  "name": "repo-doctor",
   "version": "0.3.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
     "test:coverage": "vitest run --coverage",
     "bench": "tsx bench/run.ts",
     "smoke": "node scripts/smoke.mjs",
-    "build": "pnpm --filter @repo-doctor/dashboard build && pnpm --filter @repo-doctor/worker build && pnpm --filter @repo-doctor/action build && pnpm --filter repo-doctor build",
+    "build": "pnpm --filter @repo-doctor/dashboard build && pnpm --filter @repo-doctor/worker build && pnpm --filter @repo-doctor/action build && pnpm --filter @repo-doctor/cli build",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm rules:check && pnpm bench && pnpm build",
     "dev": "pnpm --filter @repo-doctor/dashboard dev",
     "dev:worker": "pnpm --filter @repo-doctor/worker dev",
