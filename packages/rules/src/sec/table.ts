@@ -6,7 +6,7 @@
  * behind it becomes.
  */
 
-import type { Severity } from "@repo-doctor/core";
+import { looksLikePlaceholder, type Severity } from "@repo-doctor/core";
 import { jwtRole, JWT_SOURCE } from "@repo-doctor/core";
 
 export interface SecretPattern {
@@ -114,6 +114,10 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     title: "Database URL with an inline password",
     severity: "high",
     re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/gd,
+    // `postgres://user:password@host` is how the rule is written down in documentation. The
+    // placeholder markers judge the password, not the host, so `user:password@host` is skipped
+    // while a real password in front of `db.example.com` still fires.
+    accept: (value) => !looksLikePlaceholder(value),
     why: "A password inside a database URL is a credential in the diff and in the history, and it is easy to copy into a log.",
     fixHint: "Move the password into a secret and assemble the connection string at runtime.",
   },

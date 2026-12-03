@@ -27,7 +27,8 @@
     "wiki": "node scripts/wiki.mjs",
     "tag:major": "node scripts/tag-major.mjs",
     "rules:docs": "tsx scripts/rules.ts",
-    "rules:check": "tsx scripts/rules.ts --check"
+    "rules:check": "tsx scripts/rules.ts --check",
+    "self:review": "tsx scripts/self-review.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

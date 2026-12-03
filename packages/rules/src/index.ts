@@ -5,5 +5,6 @@ export * from "./sba/scan.js";
 export * from "./dep/index.js";
 export * from "./air/index.js";
 export * from "./redact.js";
+export * from "./fake-credentials.js";
 export * from "./registry.js";
 export * from "./fixtures.js";

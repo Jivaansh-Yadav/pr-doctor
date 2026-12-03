@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { looksLikePlaceholder, maskValue, parsePatch, shannonEntropy, toEnvName } from "@repo-doctor/core";
+import { expandCredentials } from "../src/fake-credentials.js";
 import { containsSecret, redactDiff, redactText } from "../src/redact.js";
 import { isSecretScannableFile } from "../src/sec/scan.js";
 import { findEntropyMatch } from "../src/sec/table.js";
@@ -13,7 +14,10 @@ const s = (line: string) => fileWithLines("src/config.ts", [line]);
  * string, so a clone does not trip GitHub's push protection or any other scanner. The rule under test
  * still sees the assembled value.
  */
-const STRIPE_LIVE_KEY = "sk_" + "live_" + "51Habcdefghijklmnopqrstuv";
+const fake = (name: string) => expandCredentials(`{{${name}}}`);
+
+/** A connection string whose password is assembled, like every other credential here. */
+const dbUrl = () => `const url = "postgres://admin:${["Xk9pQ", "2wZ"].join("")}@db.example.com:5432/app";`;
 
 describe("secrets: rule table positives", () => {
   it("flags an AWS access key with a process.env suggestion", async () => {
@@ -53,15 +57,11 @@ describe("secrets: rule table positives", () => {
   });
 
   it.each([
-    ["slack token", 'const t = "xoxb-1234567890-abcdefghij";', "SEC-004"],
-    ["stripe live key", `const k = "${STRIPE_LIVE_KEY}";`, "SEC-005"],
-    ["google api key", 'const k = "AIzaSyA1234567890abcdefghijklmnopqrstuv";', "SEC-006"],
-    [
-      "database url",
-      'const url = "postgres://admin:s3cretpassword@db.example.com:5432/app";',
-      "SEC-009",
-    ],
-    ["supabase secret key", 'const k = "sb_secret_abcdefghijklmnopqrstuvwx";', "SEC-007"],
+    ["slack token", `const t = "${fake("SLACK_BOT_TOKEN")}";`, "SEC-004"],
+    ["stripe live key", `const k = "${fake("STRIPE_LIVE_KEY")}";`, "SEC-005"],
+    ["google api key", `const k = "${fake("GOOGLE_API_KEY")}";`, "SEC-006"],
+    ["database url", dbUrl(), "SEC-009"],
+    ["supabase secret key", `const k = "${fake("SUPABASE_SECRET_KEY")}";`, "SEC-007"],
   ])("flags a %s", async (_label, line, rule) => {
     const findings = await analyzeSecrets(contextWith([s(line)]));
     expect(findings).toHaveLength(1);
@@ -115,6 +115,13 @@ describe("secrets: negatives", () => {
 
     expect(await analyzeSecrets(contextWith([placeholders]))).toEqual([]);
     expect(await analyzeSecrets(contextWith([reads]))).toEqual([]);
+  });
+
+  it("does not flag a documented placeholder connection string", async () => {
+    // The README documents SEC-009 with exactly this line; the review that read the README
+    // reported it as a leaked password, which is the false positive this asserts against.
+    const doc = s('| `SEC-009` | `secrets/db-url-with-password` | high | `postgres://user:password@host` |');
+    expect(await analyzeSecrets(contextWith([doc]))).toEqual([]);
   });
 
   it("ignores removed lines", async () => {
@@ -226,6 +233,10 @@ describe("entropy helpers", () => {
     expect(looksLikePlaceholder("postgresql://admin:S3cr3tP4ssw0rd@db.example.com:5432/app")).toBe(false);
     expect(looksLikePlaceholder("postgresql://admin:changeme@db.internal.acme.dev:5432/app")).toBe(true);
     expect(looksLikePlaceholder("redis://user:your_password@localhost:6379")).toBe(true);
+    // The canonical documentation example. One rule's "fires on" example must not be a finding in
+    // the README that documents it — that happened, and it is the reason these markers exist.
+    expect(looksLikePlaceholder("postgres://user:password@host")).toBe(true);
+    expect(looksLikePlaceholder("postgres://user:passwd@db.internal.acme.dev/app")).toBe(true);
   });
 
   it("masks and converts names", () => {

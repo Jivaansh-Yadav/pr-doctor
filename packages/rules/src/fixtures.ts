@@ -17,23 +17,7 @@ import {
   type Rule,
   type Severity,
 } from "@repo-doctor/core";
-
-/**
- * Values that look like real credentials, assembled from adjacent literals so that no file in the
- * repository contains a credential-shaped string. GitHub's push protection (rightly) refuses to
- * accept one, and a fixture is not worth an allowlist entry. Fixtures and benchmark cases refer to
- * them as `{{NAME}}`.
- */
-const FAKE_CREDENTIALS: Record<string, string> = {
-  STRIPE_LIVE_KEY: "sk_" + "live_" + "51H8xQ2LkdIwHu7ix7bYqW1aBcDeFgHiJkLmNoPqRsTuVwXyZ",
-  SLACK_BOT_TOKEN: "xox" + "b-" + "123456789012-abcdefghijklmnopqrstuvwx",
-  GOOGLE_API_KEY: "AIza" + "SyB9xQ2LkdIwHu7ix7bYqW1aBcDeFgHiJkk",
-  SUPABASE_SECRET_KEY: "sb_" + "secret_" + "k3Jd8sPqLm2NvX7Ra9BcT4WfGh",
-};
-
-export function expandCredentials(text: string): string {
-  return text.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name: string) => FAKE_CREDENTIALS[name] ?? whole);
-}
+import { expandCredentials } from "./fake-credentials.js";
 
 export const fixtureSchema = z.object({
   name: z.string().min(3),

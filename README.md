@@ -124,7 +124,8 @@ Point the GitHub App's webhook at `https://<worker>/webhook` and subscribe to
 Ids are permanent; the alias is the v1 name, accepted in config and printed in output for one
 release. [Rules](docs/Rules.md) is generated from the registry and has the full metadata for each one.
 
-Placeholders (`your_key_here`, `xxxxxxxx`, `changeme`, `<token>`) and Markdown examples are skipped.
+Placeholders (`your_key_here`, `xxxxxxxx`, `changeme`, `<token>`, `user:password@host`) and Markdown
+examples are skipped.
 For a URL, only the password decides — `db.example.com` is an ordinary host.
 
 ## How it differs

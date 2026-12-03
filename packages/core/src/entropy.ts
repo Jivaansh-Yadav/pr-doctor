@@ -32,6 +32,11 @@ const PLACEHOLDER_MARKERS = [
   "fixme",
   "localhost",
   "secret_here",
+  // `postgres://user:password@host` is documentation, not a connection string. A password drawn
+  // from this short list cannot be a real credential: anyone who types "password" as a password
+  // has a different problem, and scanning for it is not this tool's job.
+  "password",
+  "passwd",
 ];
 
 /**

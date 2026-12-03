@@ -23,10 +23,20 @@ pnpm check        # the same five steps CI runs
 | `pnpm bench`                   | the 23-case benchmark, rewrites `bench/RESULTS.md`                              |
 | `pnpm rules:docs`              | regenerates `docs/Rules.md` from the registry                                   |
 | `pnpm rules:check`             | fails when `docs/Rules.md` is stale (part of `pnpm check`)                       |
+| `pnpm self:review`             | runs the `pr` pass over `main...HEAD` with the working-tree config, no push      |
 | `pnpm build`                   | dashboard, worker (dry run) and the Action bundle                               |
 | `pnpm dev`                     | dashboard on `http://localhost:3000` with the demo dataset                      |
 | `pnpm dev:worker`              | worker on `http://localhost:8787`, needs `apps/worker/.dev.vars`                |
 | `pnpm smoke`                   | check a deployed instance (`SMOKE_URL=…`)                                       |
+
+`pnpm self:review` is the reason a false positive shows up in your terminal instead of as a red
+check on your own pull request. It builds the same view the hosted review builds and runs the same
+rules, so a rule that starts firing on documentation, or on the placeholder in a fixture, fails here
+first. It exits 1 when a finding reaches `failOn` for the `pr` pass.
+
+Two differences from the hosted pass, both deliberate: the config comes from the working tree rather
+than the base ref (you are checking the config you are about to commit), and no OSV or LLM client is
+configured, so `DEP-001` and `AIR-001` note that they were skipped.
 
 The dashboard needs no backend: with no `VITE_API_BASE` it renders `src/mock.ts`, which is how the
 design can be reviewed without deploying anything.

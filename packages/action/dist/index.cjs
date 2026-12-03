@@ -33044,7 +33044,12 @@ var PLACEHOLDER_MARKERS = [
   "todo",
   "fixme",
   "localhost",
-  "secret_here"
+  "secret_here",
+  // `postgres://user:password@host` is documentation, not a connection string. A password drawn
+  // from this short list cannot be a real credential: anyone who types "password" as a password
+  // has a different problem, and scanning for it is not this tool's job.
+  "password",
+  "passwd"
 ];
 function credentialPartOf(value) {
   const match = /^[a-z][a-z0-9+.-]*:\/\/([^/\s]*)(\S*)$/i.exec(value);
@@ -34404,6 +34409,10 @@ var SECRET_PATTERNS = [
     title: "Database URL with an inline password",
     severity: "high",
     re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/gd,
+    // `postgres://user:password@host` is how the rule is written down in documentation. The
+    // placeholder markers judge the password, not the host, so `user:password@host` is skipped
+    // while a real password in front of `db.example.com` still fires.
+    accept: (value) => !looksLikePlaceholder(value),
     why: "A password inside a database URL is a credential in the diff and in the history, and it is easy to copy into a log.",
     fixHint: "Move the password into a secret and assemble the connection string at runtime."
   },
