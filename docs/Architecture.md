@@ -1,16 +1,17 @@
 # Architecture
 
 A pnpm monorepo with one rule: the engine has no I/O, and everything that talks to the network sits
-outside it. That single constraint is what makes 216 tests run in under a second and the benchmark
-reproducible offline.
+outside it. That single constraint is what makes the unit suite run in a couple of seconds and the
+benchmark reproducible offline.
 
 ```
-packages/core      rules, diff model, scoring, renderers          (no network, no fs, no clock)
-packages/github    Octokit wrappers: pulls, checks, reviews, auth  (network)
+packages/core      contracts, config, diff model, runner, scoring, renderers  (no network, no fs)
+packages/rules     every rule the product ships + its fixtures                 (no network itself)
+packages/github    Octokit wrappers: pulls, checks, reviews, DiffView, auth     (network)
 packages/action    the Action entry point + esbuild bundle
-apps/worker        Hono app: webhook, queue consumer, public API   (network, KV, queue)
-apps/dashboard     React + Vite dashboard                          (browser)
-bench/             benchmark cases + runner                        (stub network)
+apps/worker        Hono app: webhook, queue consumer, public API               (network, KV, queue)
+apps/dashboard     React + Vite dashboard                                      (browser)
+bench/             benchmark cases + runner                                    (stub network)
 supabase/          migrations
 ```
 
@@ -19,7 +20,7 @@ Dependency direction is one-way:
 ```
 apps/worker ─┐
 apps/dashboard│
-packages/action ──▶ packages/github ──▶ packages/core
+packages/action ──▶ packages/github ──▶ packages/rules ──▶ packages/core
 ```
 
 `core` never imports from `github`, and nothing in `core` imports `node:*` beyond types. It is
@@ -31,9 +32,12 @@ importable from a Worker, a Node action and a test file without a polyfill.
    and their real new-file line numbers. Deleting a line is not evidence of anything, so it is not
    represented. Binary files, renamed files without hunks, and patches beyond the 300-file cap are
    counted but not analysed.
-2. **Analyzers.** Each analyzer is `(ctx) => Promise<Finding[]>` and receives the same
-   `AnalyzerContext`: files, config, the set of ignored finding ids, and injected `osv` / `llm`
-   clients. Four analyzers run: `secrets`, `supabase`, `dependencies`, `ai`.
+2. **Rules.** A view (`RepoView`) answers questions about the change; every rule is
+   `(ctx) => Promise<DraftFinding[]>` and receives the same context: the view, the resolved config,
+   per-rule options, the clock, the injected `osv` / `llm` / `registry` clients, and a `note()` for
+   anything that degraded. `runRules` selects the rules the pass allows, runs them in parallel with a
+   per-rule timeout, and merges what they return. Eighteen rules ship today — `SEC-001..011`,
+   `SBA-001..005`, `DEP-001`, `AIR-001` — and [Rules](Rules.md) is generated from the registry.
 3. **Score and conclusion.** `score = max(0, 100 − Σ weight)` with weights 25/10/3/1.
    `conclusion` compares the highest severity against `failOn`.
 4. **Render.** The same `Finding[]` is turned into a check summary, a review body, annotations and
@@ -64,7 +68,10 @@ two clients.
 | Concern                                  | File                                               |
 | ---------------------------------------- | -------------------------------------------------- |
 | Which lines count as added               | `packages/core/src/diff.ts`                        |
-| Rule registry and regexes                | `packages/core/src/secret-rules.ts`, `analyzers/*` |
+| Rule registry, selection, validation     | `packages/rules/src/registry.ts`                    |
+| Every rule, and the fixtures that prove it | `packages/rules/src/<family>/`, `packages/rules/fixtures/<ID>/` |
+| Rule runner: timeouts, dedupe, floors     | `packages/core/src/run.ts`                          |
+| The change as a view                      | `packages/core/src/view.ts`, `packages/github/src/diff-view.ts` |
 | Tolerant SQL statement splitting         | `packages/core/src/sql.ts`                         |
 | Fingerprints / finding ids               | `packages/core/src/id.ts`                          |
 | Placeholder detection, masking, entropy  | `packages/core/src/entropy.ts`                     |

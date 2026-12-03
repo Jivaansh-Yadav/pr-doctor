@@ -6,23 +6,25 @@ import {
   parseConfigObject,
   ruleOverride,
 } from "../src/config.js";
-import { runAnalyzers } from "../src/runner.js";
+import { runRules } from "../src/run.js";
+import { memoryView } from "../src/view-memory.js";
 import { toSarif, toSarifUri } from "../src/sarif.js";
-import { findingId } from "../src/id.js";
-import { analyzeSecrets } from "../src/analyzers/secrets.js";
-import type { Analyzer, Finding } from "../src/types.js";
-import { contextWith, fileWithLines } from "./utils.js";
+import type { Finding, Rule } from "../src/types.js";
 
 function finding(overrides: Partial<Finding> = {}): Finding {
   return {
     id: "0123456789abcdef",
-    rule: "secrets/aws-access-key",
+    ruleId: "SEC-001",
+    legacyId: "secrets/aws-access-key",
+    category: "secrets",
+    confidence: "high",
     severity: "critical",
     file: "src/config.ts",
     line: 12,
     title: "AWS access key committed",
-    explanation: "Load it from a secret manager. Masked match: AKIA... (20 characters).",
-    source: "secrets",
+    why: "Load it from a secret manager. Masked match: AKIA... (20 characters).",
+    fixHint: "Load it from the environment.",
+    pass: "pr",
     ...overrides,
   };
 }
@@ -53,7 +55,8 @@ describe("toSarif", () => {
     expect(run.results).toHaveLength(1);
 
     const result = run.results[0]!;
-    expect(result.ruleId).toBe("secrets/aws-access-key");
+    expect(result.ruleId).toBe("SEC-001");
+    expect(result.properties.legacyId).toBe("secrets/aws-access-key");
     expect(result.level).toBe("error");
     expect(result.message.text).toContain("AWS access key committed");
     expect(result.locations[0]!.physicalLocation.artifactLocation.uri).toBe("src/config.ts");
@@ -65,16 +68,16 @@ describe("toSarif", () => {
   it("maps severity onto SARIF levels", () => {
     const log = toSarif([
       finding({ id: "a", severity: "critical" }),
-      finding({ id: "b", severity: "high", rule: "supabase/policy-open" }),
-      finding({ id: "c", severity: "medium", rule: "supabase/public-bucket" }),
-      finding({ id: "d", severity: "low", rule: "secrets/high-entropy" }),
+      finding({ id: "b", severity: "high", ruleId: "SBA-002" }),
+      finding({ id: "c", severity: "medium", ruleId: "SBA-004" }),
+      finding({ id: "d", severity: "low", ruleId: "SEC-011" }),
     ]);
     const levels = log.runs[0]!.results.map((result) => `${result.ruleId}:${result.level}`);
     expect(levels).toEqual([
-      "secrets/aws-access-key:error",
-      "supabase/policy-open:error",
-      "supabase/public-bucket:warning",
-      "secrets/high-entropy:note",
+      "SEC-001:error",
+      "SBA-002:error",
+      "SBA-004:warning",
+      "SEC-011:note",
     ]);
   });
 
@@ -82,10 +85,10 @@ describe("toSarif", () => {
     const log = toSarif([
       finding({ id: "a" }),
       finding({ id: "b", line: 20 }),
-      finding({ id: "c", rule: "deps/osv", severity: "high", source: "deps" }),
+      finding({ id: "c", ruleId: "DEP-001", severity: "high", category: "dependencies" }),
     ]);
     const run = log.runs[0]!;
-    expect(run.tool.driver.rules.map((rule) => rule.id)).toEqual(["deps/osv", "secrets/aws-access-key"]);
+    expect(run.tool.driver.rules.map((rule) => rule.id)).toEqual(["DEP-001", "SEC-001"]);
     expect(run.tool.driver.rules[1]!.shortDescription.text).toBe("AWS access key committed");
     expect(run.tool.driver.rules[1]!.helpUri).toBe(
       "https://github.com/Jivaansh-Yadav/pr-doctor/blob/main/docs/Rules.md",
@@ -98,10 +101,10 @@ describe("toSarif", () => {
 
   it("gives a rule that fires at several severities its worst level", () => {
     const log = toSarif([
-      finding({ id: "a", rule: "deps/osv", severity: "critical", source: "deps" }),
-      finding({ id: "b", rule: "deps/osv", severity: "low", source: "deps" }),
+      finding({ id: "a", ruleId: "DEP-001", severity: "critical", category: "dependencies" }),
+      finding({ id: "b", ruleId: "DEP-001", severity: "low", category: "dependencies" }),
     ]);
-    const rule = log.runs[0]!.tool.driver.rules.find((candidate) => candidate.id === "deps/osv");
+    const rule = log.runs[0]!.tool.driver.rules.find((candidate) => candidate.id === "DEP-001");
     expect(rule?.defaultConfiguration.level).toBe("error");
   });
 
@@ -111,18 +114,6 @@ describe("toSarif", () => {
     expect(log.runs[0]!.tool.driver.rules).toEqual([]);
   });
 
-  it("never carries the unmasked secret", async () => {
-    // Assembled so this file does not itself look like a leaked key to the rule under test.
-    const secret = ["AKIA", "3J7QK2M5XWZ8YV4T"].join("");
-    const ctx = contextWith([fileWithLines("src/config.ts", [`const awsKey = "${secret}";`])]);
-    const findings = await analyzeSecrets(ctx);
-    expect(findings).toHaveLength(1);
-
-    const log = toSarif(findings);
-    expect(JSON.stringify(log)).not.toContain(secret);
-    expect(log.runs[0]!.results[0]!.message.text).toContain("Masked match");
-  });
-
   it("is deterministic: same findings, same JSON", () => {
     const first = JSON.stringify(toSarif([finding({ id: "b", line: 20 }), finding({ id: "a" })]));
     const second = JSON.stringify(toSarif([finding({ id: "a" }), finding({ id: "b", line: 20 })]));
@@ -130,39 +121,75 @@ describe("toSarif", () => {
   });
 });
 
-describe("ignore.rules", () => {
-  const analyzer: Analyzer = {
-    name: "secrets",
-    run: async () => ({
-      findings: [
-        finding({ id: await findingId("secrets/aws-access-key", "f.sql", "c") }),
-        finding({ id: await findingId("supabase/policy-open", "f.sql", "a"), rule: "supabase/policy-open" }),
-        finding({ id: await findingId("supabase/rls-missing", "f.sql", "b"), rule: "supabase/rls-missing" }),
-      ],
-      notes: [],
-    }),
-  };
+const SLUGS: Record<string, string> = {
+  "SEC-001": "secrets/aws-access-key",
+  "SBA-002": "supabase/policy-open",
+  "SBA-001": "supabase/rls-missing",
+};
 
-  it("drops a whole family and says how many were suppressed", async () => {
+function stubRule(id: string, category: "secrets" | "supabase"): Rule {
+  return {
+    id,
+    slug: SLUGS[id] ?? `stub/${id.toLowerCase()}`,
+    title: `${id} title`,
+    category,
+    severity: "high",
+    confidence: "high",
+    passes: ["pr"],
+    scope: "added-lines",
+    cost: "fast",
+    needs: [],
+    tier: 1,
+    docs: { catches: "a fixture", fix: "fix it" },
+    detect: () => [
+      {
+        ruleId: id,
+        category,
+        severity: "high",
+        confidence: "high",
+        file: "f.sql",
+        line: 1,
+        title: `${id} title`,
+        why: "why",
+        fixHint: "fix it",
+      },
+    ],
+  };
+}
+
+describe("ignore.rules", () => {
+  const rules = [stubRule("SEC-001", "secrets"), stubRule("SBA-002", "supabase"), stubRule("SBA-001", "supabase")];
+  const view = memoryView([{ path: "f.sql", patch: "@@ -1,1 +1,1 @@\n+create table t (id int);" }]);
+  const run = (config: ReturnType<typeof defaultConfig>) => runRules({ pass: "pr", view, config, rules });
+
+  it("drops a whole family and names the rules it disabled", async () => {
     const config = defaultConfig();
     config.ignore.rules = ["supabase/*"];
-    const result = await runAnalyzers(contextWith([fileWithLines("f.sql", ["a"])], { config }), [analyzer]);
-    expect(result.findings.map((item) => item.rule)).toEqual(["secrets/aws-access-key"]);
-    expect(result.notes.join("\n")).toContain("2 findings suppressed by `ignore.rules`");
+    const result = await run(config);
+    expect(result.findings.map((item) => item.ruleId)).toEqual(["SEC-001"]);
+    expect(result.notes.join("\n")).toContain(
+      "2 rules disabled by `ignore.rules` in `.repo-doctor.yml`: SBA-002, SBA-001.",
+    );
+  });
+
+  it("drops by permanent id as well as by the pre-v2 slug", async () => {
+    const config = defaultConfig();
+    config.ignore.rules = ["SEC-001"];
+    const result = await run(config);
+    expect(result.findings.map((item) => item.ruleId)).toEqual(["SBA-001", "SBA-002"]);
+    expect(result.notes.join("\n")).toContain("1 rule disabled");
   });
 
   it("supports a catch-all", async () => {
     const config = defaultConfig();
     config.ignore.rules = ["*"];
-    const result = await runAnalyzers(contextWith([fileWithLines("f.sql", ["a"])], { config }), [analyzer]);
-    expect(result.findings).toEqual([]);
+    expect((await run(config)).findings).toEqual([]);
   });
 
   it("stays quiet when nothing was suppressed", async () => {
     const config = defaultConfig();
     config.ignore.rules = ["ai/*"];
-    const result = await runAnalyzers(contextWith([fileWithLines("f.sql", ["a"])], { config }), [analyzer]);
-    expect(result.notes).toEqual([]);
+    expect((await run(config)).notes).toEqual([]);
   });
 });
 

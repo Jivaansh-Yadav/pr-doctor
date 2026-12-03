@@ -84,6 +84,9 @@ importers:
       '@repo-doctor/github':
         specifier: workspace:*
         version: link:../../packages/github
+      '@repo-doctor/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       hono:
         specifier: ^4.6.14
         version: 4.13.23
@@ -118,6 +121,9 @@ importers:
       '@repo-doctor/github':
         specifier: workspace:*
         version: link:../github
+      '@repo-doctor/rules':
+        specifier: workspace:*
+        version: link:../rules
       octokit:
         specifier: ^4.1.2
         version: 4.1.4
@@ -158,6 +164,12 @@ importers:
       zod:
         specifier: ^3.24.1
         version: 3.25.76
+
+  packages/rules:
+    dependencies:
+      '@repo-doctor/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

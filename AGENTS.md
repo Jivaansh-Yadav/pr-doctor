@@ -64,7 +64,7 @@ pnpm test
 pnpm rules:docs      # regenerates docs/Rules.md from the registry; CI fails if the committed file is stale
 pnpm bench           # per-rule fixtures + agent-mistake corpus + noise test; enforces thresholds
 pnpm build
-pnpm check           # lint + typecheck + test + rules:docs --check + bench + build
+pnpm check           # lint + typecheck + test + rules:check + bench + build
 pnpm dev
 ```
 

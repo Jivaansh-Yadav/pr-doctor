@@ -1,0 +1,20 @@
+{
+  "name": "ssrf from user url",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/lib/preview.ts",
+      "status": "added",
+      "patch": "@@ -0,0 +1,4 @@\n+export async function fetchPreview(url: string) {\n+  const response = await fetch(url);\n+  return response.text();\n+}"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/lib/preview.ts",
+      "line": 2
+    }
+  ],
+  "llm": {
+    "response": "{\"findings\": [{\"file\": \"src/lib/preview.ts\", \"line\": 2, \"severity\": \"high\", \"rule\": \"ssrf\", \"title\": \"Server-side request forgery\", \"explanation\": \"The URL comes from the caller, so internal addresses can be fetched.\"}]}"
+  }
+}

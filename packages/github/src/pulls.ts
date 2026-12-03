@@ -93,7 +93,7 @@ function decodeBase64(content: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-/** File content at a ref, or null when it does not exist (the common case for `.prdoctor.yml`). */
+/** File content at a ref, or null when it does not exist (the common case for `.repo-doctor.yml`). */
 export async function getFileAtRef(
   client: GhClient,
   args: RepoRef & { path: string; ref: string },

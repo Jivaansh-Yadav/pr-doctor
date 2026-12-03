@@ -1,0 +1,17 @@
+{
+  "name": "service key in client component",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/components/Upload.tsx",
+      "status": "modified",
+      "patch": "@@ -1,3 +1,4 @@\n import { createClient } from \"@supabase/supabase-js\";\n+const supabase = createClient(url, \"sb_secret_abcdefghijklmnopqrstuvwxyz012345\");\n export default supabase;\n "
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/components/Upload.tsx",
+      "line": 2
+    }
+  ]
+}

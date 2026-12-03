@@ -30,10 +30,10 @@ export const MOCK_SUMMARY: RepositorySummary = {
     { createdAt: hoursAgo(0.4), score: 78, pullNumber: 148 },
   ],
   topRules: [
-    { rule: "secrets/aws-access-key", count: 2 },
-    { rule: "supabase/rls-missing", count: 2 },
-    { rule: "deps/osv", count: 1 },
-    { rule: "ai/missing-auth", count: 1 },
+    { rule: "SEC-001", count: 2 },
+    { rule: "SBA-001", count: 2 },
+    { rule: "DEP-001", count: 1 },
+    { rule: "AIR-001", count: 1 },
     { rule: "supabase/policy-open", count: 1 },
   ],
   recent: [

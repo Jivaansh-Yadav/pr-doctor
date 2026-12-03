@@ -16,9 +16,9 @@ exports[`renderSummary > matches the expected shape 1`] = `
 ### Findings
 
 1. **Critical** — AWS access key id committed
-   \`supabase/migrations/0001.sql:12\` · \`supabase/rls-missing\` · id \`0000000000000126\`
+   \`supabase/migrations/0001.sql:12\` · \`supabase/rls-missing\` · id \`000000000000011e\`
 2. **High** — Vulnerable dependency: lodash@4.17.20
-   \`package.json:3\` · \`deps/osv\` · id \`0000000000000127\`
+   \`package.json:3\` · \`DEP-001\` · id \`000000000000011f\`
 
 ### Notes
 

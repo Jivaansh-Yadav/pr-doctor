@@ -10,7 +10,7 @@ name: repo-doctor
 on: pull_request
 
 permissions:
-  contents: read # read the diff and .prdoctor.yml
+  contents: read # read the diff and .repo-doctor.yml
   pull-requests: write # post the review and inline comments
   checks: write # publish the check run
 
@@ -95,14 +95,17 @@ only want the check run.
 ## What the job log shows
 
 ```
-version: 1
-failOn: critical
-ignorePaths: [bench/cases/**, packages/**/test/fixtures/**, apps/dashboard/src/mock.ts]
-ignoreRules: []
-secrets: on
-supabaseRls: on (public: none)
-dependencies: on (min high)
-aiReview: off (max 15 files)
+version: 2
+preset: vibecoder
+passes.commit: secrets+agent-safety+test-integrity+verify · failOn critical · minConfidence high
+passes.pr: all · failOn critical · minConfidence medium
+passes.scheduled: all · failOn never · minConfidence low (cron 0 3 * * 1, history false)
+rules: SEC-011=off, DEP-001={"options":{"minSeverity":"high"}}
+verify: none (timeout 120s)
+agents.profile: balanced
+ignore.paths: [bench/cases/**]
+ignore.rules: []
+baseline: off
 repo-doctor: 75/100 (failure), 1 finding(s)
 ##[error]repo-doctor blocked this pull request: 1 finding(s) at or above critical
 ```

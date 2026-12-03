@@ -11,19 +11,16 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import {
-  aiAnalyzer,
   defaultConfig,
-  dependenciesAnalyzer,
   parsePatches,
-  runAnalyzers,
-  secretsAnalyzer,
-  supabaseAnalyzer,
-  type AnalyzerContext,
+  runRules,
+  viewFromDiffFiles,
   type Finding,
   type LlmClient,
   type OsvClient,
   type OsvVuln,
 } from "../packages/core/src/index.js";
+import { RULES, expandCredentials } from "../packages/rules/src/index.js";
 
 const caseSchema = z.object({
   name: z.string(),
@@ -37,6 +34,7 @@ const caseSchema = z.object({
   ),
   expect: z.array(
     z.object({
+      /** A permanent id (`SEC-001`) or the pre-v2 slug (`secrets/aws-access-key`). */
       rule: z.string(),
       path: z.string(),
       line: z.number().int().positive().optional(),
@@ -49,20 +47,6 @@ const caseSchema = z.object({
 type BenchCase = z.infer<typeof caseSchema>;
 
 const casesDir = fileURLToPath(new URL("./cases/", import.meta.url));
-
-/**
- * Values that look like real credentials, assembled from adjacent literals so that no file in the
- * repository contains a credential-shaped string. GitHub's push protection (rightly) refuses to
- * accept one, and a benchmark fixture is not worth an allowlist entry. Cases refer to them as
- * {{NAME}} in a patch.
- */
-const FAKE_CREDENTIALS: Record<string, string> = {
-  STRIPE_LIVE_KEY: "sk_" + "live_" + "51H8xQ2LkdIwHu7ix7bYqW1aBcDeFgHiJkLmNoPqRsTuVwXyZ",
-};
-
-function expandCredentials(text: string): string {
-  return text.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name: string) => FAKE_CREDENTIALS[name] ?? whole);
-}
 
 function loadCases(): BenchCase[] {
   return readdirSync(casesDir)
@@ -116,7 +100,9 @@ function emptyTally(): Tally {
 }
 
 function matches(finding: Finding, expected: BenchCase["expect"][number]): boolean {
-  if (finding.rule !== expected.rule) return false;
+  // Cases were written against the old slugs; both spellings must keep matching the same rule.
+  const same = finding.ruleId === expected.rule || finding.legacyId === expected.rule;
+  if (!same) return false;
   if (finding.file !== expected.path) return false;
   if (expected.line !== undefined && finding.line !== expected.line) return false;
   return true;
@@ -124,18 +110,20 @@ function matches(finding: Finding, expected: BenchCase["expect"][number]): boole
 
 async function runCase(benchCase: BenchCase): Promise<{ findings: Finding[]; notes: string[] }> {
   const config = defaultConfig();
-  const context: AnalyzerContext = {
-    files: parsePatches(benchCase.files),
+  const { findings, notes } = await runRules({
+    pass: "pr",
+    view: viewFromDiffFiles(parsePatches(benchCase.files)),
     config,
-    ...(benchCase.osv ? { osv: fakeOsv(benchCase.osv) } : {}),
-    ...(benchCase.llm ? { llm: fakeLlm(benchCase.llm.response) } : {}),
-  };
-  const { findings, notes } = await runAnalyzers(context, [
-    secretsAnalyzer,
-    supabaseAnalyzer,
-    dependenciesAnalyzer,
-    aiAnalyzer,
-  ]);
+    rules: RULES,
+    clients: {
+      // A case without a fake OSV table still gets a client: the rule must run and find nothing,
+      // so a missing client can never hide a false negative.
+      osv: fakeOsv(benchCase.osv),
+      ...(benchCase.llm ? { llm: fakeLlm(benchCase.llm.response) } : {}),
+    },
+    // Benchmarks are about the rules, not about the confidence floor.
+    keepLowConfidence: true,
+  });
   return { findings, notes };
 }
 
@@ -159,7 +147,9 @@ async function main(): Promise<void> {
       if (findings.length > 0) {
         tally.fp += findings.length;
         tally.cleanFindings += 1;
-        failures.push(`${benchCase.name}: expected a clean diff, got ${findings.map((f) => f.rule).join(", ")}`);
+        failures.push(
+          `${benchCase.name}: expected a clean diff, got ${findings.map((f) => f.ruleId).join(", ")}`,
+        );
       }
       continue;
     }

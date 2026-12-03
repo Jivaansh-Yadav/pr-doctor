@@ -1,0 +1,17 @@
+{
+  "name": "google api key",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "src/maps.ts",
+      "status": "modified",
+      "patch": "@@ -1,1 +1,2 @@\n const endpoint = \"https://maps.googleapis.com/maps/api/js\";\n+const key = \"{{GOOGLE_API_KEY}}\";"
+    }
+  ],
+  "expect": [
+    {
+      "file": "src/maps.ts",
+      "line": 2
+    }
+  ]
+}

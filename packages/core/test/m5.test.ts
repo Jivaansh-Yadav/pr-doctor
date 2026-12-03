@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { runAnalyzers } from "../src/runner.js";
+import { runRules } from "../src/run.js";
+import { memoryView } from "../src/view-memory.js";
 import { conclusion, score } from "../src/score.js";
 import {
   MARKER,
@@ -10,28 +11,27 @@ import {
   toAnnotations,
   toReviewComments,
 } from "../src/render.js";
-import { findingId } from "../src/id.js";
-import type { Analyzer, FailOn, Finding } from "../src/types.js";
+import type { DraftFinding, FailOn, Finding, Rule } from "../src/types.js";
 import { defaultConfig } from "../src/config.js";
-import { contextWith, fileWithLines } from "./utils.js";
 
 let counter = 0;
 function mk(overrides: Partial<Finding> = {}): Finding {
   counter += 1;
   return {
     id: counter.toString(16).padStart(16, "0"),
-    rule: "secrets/aws-access-key",
+    ruleId: "SEC-001",
+    category: "secrets",
     severity: "critical",
+    confidence: "high",
     file: "src/config.ts",
     line: 4,
     title: "AWS access key id committed",
-    explanation: "Rotate the key in IAM, then load it from a secret manager.",
-    source: "secrets",
+    why: "Rotate the key in IAM, then load it from a secret manager.",
+    fixHint: "Load the key from the environment.",
+    pass: "pr",
     ...overrides,
   };
 }
-
-const config = (over: Partial<ReturnType<typeof defaultConfig>> = {}) => ({ ...defaultConfig(), ...over });
 
 describe("score", () => {
   it("starts at 100 and subtracts weights", () => {
@@ -72,79 +72,174 @@ describe("conclusion", () => {
   );
 });
 
-describe("runAnalyzers", () => {
-  const analyzer = (name: Finding["source"], run: Analyzer["run"]): Analyzer => ({ name, run });
+/** A rule shaped only by what the test needs to prove about the framework. */
+function stubRule(
+  id: string,
+  category: Rule["category"],
+  run: (ctx: { note: (message: string) => void }) => DraftFinding[] | Promise<DraftFinding[]>,
+): Rule {
+  return {
+    id,
+    slug: `${category}/${id.toLowerCase()}`,
+    title: `${id} title`,
+    category,
+    severity: "high",
+    confidence: "high",
+    passes: ["pr", "commit", "scheduled", "manual", "local"],
+    scope: "added-lines",
+    cost: "fast",
+    needs: [],
+    tier: 1,
+    docs: { catches: "a fixture", fix: "fix it" },
+    detect: (ctx) => run(ctx),
+  };
+}
 
-  it("merges results, dedupes by id and sorts by severity", async () => {
-    const shared = mk({ severity: "low" });
-    const analyzers = [
-      analyzer("secrets", async () => [shared, mk({ severity: "critical", file: "b.ts" })]),
-      analyzer("supabase", async () => [shared, mk({ severity: "high", file: "a.ts" })]),
+function draft(overrides: Partial<DraftFinding> = {}): DraftFinding {
+  return {
+    ruleId: "SEC-001",
+    category: "secrets",
+    severity: "critical",
+    confidence: "high",
+    file: "src/config.ts",
+    line: 4,
+    title: "AWS access key id committed",
+    why: "why",
+    fixHint: "fix it",
+    ...overrides,
+  };
+}
+
+const view = memoryView([{ path: "src/config.ts", patch: "@@ -1,1 +1,1 @@\n+const key = 1;" }]);
+
+describe("runRules", () => {
+  it("merges results, dedupes by fingerprint and sorts by severity", async () => {
+    const shared = draft({ severity: "low", lineText: "shared" });
+    const rules = [
+      // The same draft twice: one rule that reports a duplicate costs one finding, not two.
+      stubRule("SEC-001", "secrets", () => [
+        shared,
+        shared,
+        draft({ severity: "critical", file: "b.ts", line: 1 }),
+      ]),
+      stubRule("SBA-001", "supabase", () => [draft({ severity: "high", file: "a.ts", line: 2 })]),
     ];
 
-    const { findings } = await runAnalyzers(contextWith([]), analyzers);
+    const { findings } = await runRules({ pass: "pr", view, config: defaultConfig(), rules });
     expect(findings.map((f) => f.severity)).toEqual(["critical", "high", "low"]);
-    expect(findings.filter((f) => f.id === shared.id)).toHaveLength(1);
+    expect(findings).toHaveLength(3);
   });
 
   it("drops ignored paths and suppressed ids", async () => {
-    const suppressed = mk();
-    const analyzers = [
-      analyzer("secrets", async () => [
-        mk({ file: "src/generated/schema.ts" }),
-        suppressed,
-        mk({ file: "src/ok.ts" }),
+    const rules = [
+      stubRule("SEC-001", "secrets", () => [
+        draft({ file: "src/generated/schema.ts" }),
+        draft({ file: "src/suppressed.ts", lineText: "suppressed" }),
+        draft({ file: "src/ok.ts" }),
       ]),
     ];
+    const config = defaultConfig();
+    config.ignore.paths = ["src/generated/**"];
 
-    const { findings } = await runAnalyzers(
-      contextWith([], {
-        config: config({ ignore: { paths: ["src/generated/**"], rules: [] } }),
-        ignores: new Set([suppressed.id]),
-      }),
-      analyzers,
-    );
-    expect(findings.map((f) => f.file)).toEqual(["src/ok.ts"]);
+    const first = await runRules({ pass: "pr", view, config, rules });
+    expect(first.findings.map((f) => f.file)).toEqual(["src/ok.ts", "src/suppressed.ts"]);
+
+    const suppressed = first.findings.find((f) => f.file === "src/suppressed.ts");
+    const second = await runRules({
+      pass: "pr",
+      view,
+      config,
+      rules,
+      ...(suppressed ? { ignores: new Set([suppressed.id]) } : {}),
+    });
+    expect(second.findings.map((f) => f.file)).toEqual(["src/ok.ts"]);
+    expect(second.notes.join("\n")).toContain("suppressed by `/repodoctor ignore`");
   });
 
-  it("keeps going when an analyzer fails and records a note", async () => {
-    const analyzers = [
-      analyzer("secrets", async () => [mk()]),
-      analyzer("deps", async () => {
+  it("keeps going when a rule fails and records a note", async () => {
+    const rules = [
+      stubRule("SEC-001", "secrets", () => [draft()]),
+      stubRule("DEP-001", "dependencies", () => {
         throw new Error("OSV responded 503");
       }),
-      analyzer("ai", async () => {
+      stubRule("AIR-001", "agent-safety", () => {
         throw "model unavailable";
       }),
     ];
 
-    const { findings, notes } = await runAnalyzers(contextWith([]), analyzers);
+    const { findings, notes } = await runRules({ pass: "pr", view, config: defaultConfig(), rules });
     expect(findings).toHaveLength(1);
     expect(notes).toEqual([
-      "Dependency check unavailable: OSV responded 503",
-      "AI review unavailable: model unavailable",
+      "DEP-001 did not run: OSV responded 503",
+      "AIR-001 did not run: model unavailable",
     ]);
   });
 
-  it("collects notes from analyzers that return them", async () => {
-    const analyzers: Analyzer[] = [
-      { name: "deps", run: async () => ({ findings: [mk()], notes: ["Dependency check skipped"] }) },
+  it("collects notes a rule records", async () => {
+    const rules = [
+      stubRule("DEP-001", "dependencies", (ctx) => {
+        ctx.note("OSV answered 3 of 40 packages");
+        return [draft()];
+      }),
     ];
-    const { notes } = await runAnalyzers(contextWith([]), analyzers);
-    expect(notes).toEqual(["Dependency check skipped"]);
+    const { notes } = await runRules({ pass: "pr", view, config: defaultConfig(), rules });
+    expect(notes).toEqual(["DEP-001: OSV answered 3 of 40 packages"]);
   });
 
-  it("runs analyzers even when there are no files", async () => {
-    const { findings } = await runAnalyzers(contextWith([]), []);
+  it("runs nothing when there are no rules", async () => {
+    const { findings } = await runRules({ pass: "pr", view, config: defaultConfig(), rules: [] });
     expect(findings).toEqual([]);
   });
 
-  it("works end to end with real analyzers on a real diff", async () => {
-    const { secretsAnalyzer } = await import("../src/analyzers/secrets.js");
-    const file = fileWithLines("src/config.ts", ['const key = "AKIAIOSFODNN7EXAMPLE";']);
-    const { findings } = await runAnalyzers(contextWith([file]), [secretsAnalyzer]);
-    expect(findings).toHaveLength(1);
-    expect(findings[0]?.id).toBe(await findingId("secrets/aws-access-key", "src/config.ts", file.additions[0]?.text ?? ""));
+  it("skips a rule whose client is not configured", async () => {
+    const rules = [
+      { ...stubRule("AIR-001", "agent-safety", () => [draft()]), needs: ["llm" as const] },
+    ];
+    const { findings, notes } = await runRules({ pass: "pr", view, config: defaultConfig(), rules });
+    expect(findings).toEqual([]);
+    expect(notes[0]).toContain("no LLM client is configured");
+  });
+
+  it("applies the pass confidence floor and the configured severity", async () => {
+    const rules = [
+      stubRule("SEC-001", "secrets", () => [
+        draft({ confidence: "low", lineText: "one" }),
+        draft({ line: 9, title: "second", lineText: "two" }),
+      ]),
+    ];
+    const strict = await runRules({ pass: "commit", view, config: defaultConfig(), rules });
+    // commit keeps high confidence only.
+    expect(strict.findings).toHaveLength(1);
+
+    // The pr pass floors at `medium`, and says how many it dropped.
+    const pr = await runRules({ pass: "pr", view, config: defaultConfig(), rules });
+    expect(pr.findings.map((f) => f.confidence)).toEqual(["high"]);
+    expect(pr.notes.join(" ")).toContain("1 finding below the `medium` confidence floor");
+
+    // A configured severity replaces the one the rule chose.
+    const config = defaultConfig();
+    config.rules["SEC-001"] = { severity: "low" };
+    const lowered = await runRules({ pass: "commit", view, config, rules });
+    expect(lowered.findings.map((f) => f.severity)).toEqual(["low"]);
+  });
+
+  it("raises agent-sensitive rules under the strict agent profile", async () => {
+    const rules = [{ ...stubRule("SEC-001", "secrets", () => [draft()]), agentSensitive: true }];
+    const config = defaultConfig();
+    config.agents.profile = "strict";
+    const { findings } = await runRules({ pass: "pr", view, config, rules, agentAuthored: true });
+    expect(findings[0]?.severity).toBe("critical");
+    const bumped = await runRules({ pass: "pr", view, config, rules, agentAuthored: true });
+    expect(bumped.findings[0]?.confidence).toBe("high");
+  });
+
+  it("computes a stable fingerprint that ignores whitespace", async () => {
+    const rules = [stubRule("SEC-001", "secrets", () => [draft({ lineText: "const key = 1;" })])];
+    const first = await runRules({ pass: "pr", view, config: defaultConfig(), rules });
+    const spaced = [stubRule("SEC-001", "secrets", () => [draft({ lineText: "  const   key = 1;  " })])];
+    const second = await runRules({ pass: "pr", view, config: defaultConfig(), rules: spaced });
+    expect(first.findings[0]?.id).toBe(second.findings[0]?.id);
+    expect(first.findings[0]?.ruleId).toBe("SEC-001");
   });
 });
 
@@ -172,15 +267,18 @@ describe("review comments", () => {
   it("includes the marker, the id and a suggestion block", () => {
     const finding = mk({
       severity: "high",
-      rule: "deps/osv",
+      ruleId: "DEP-001",
       title: "Vulnerable dependency: lodash@4.17.20",
-      explanation: "Upgrade lodash.",
-      fix: { replacement: '    "lodash": "^4.17.21",' },
+      why: "Upgrade lodash.",
+      fix: {
+        safety: "safe",
+        edits: [{ file: "package.json", line: 4, replacement: '    "lodash": "^4.17.21",' }],
+      },
     });
     const body = commentBody(finding);
 
     expect(body.startsWith(MARKER)).toBe(true);
-    expect(body).toContain("`deps/osv`");
+    expect(body).toContain("`DEP-001`");
     expect(body).toContain("```suggestion");
     expect(body).toContain('"lodash": "^4.17.21",');
     expect(body).toContain(`/repodoctor ignore ${finding.id}`);
@@ -190,13 +288,16 @@ describe("review comments", () => {
     // Built by hand: this test must not consume an id from the counter the snapshot test depends on.
     const finding: Finding = {
       id: "00000000000000aa",
-      rule: "deps/osv",
+      ruleId: "DEP-001",
       severity: "high",
       file: "package.json",
       line: 3,
       title: "Vulnerable dependency: lodash@4.17.20",
-      explanation: "Upgrade lodash.",
-      source: "deps",
+      why: "Upgrade lodash.",
+      category: "dependencies",
+      confidence: "high",
+      fixHint: "fix it",
+      pass: "pr",
     };
     const action = commentBody(finding, { commands: false });
 
@@ -209,14 +310,26 @@ describe("review comments", () => {
   it("refuses to let a replacement close its own suggestion block", () => {
     const finding: Finding = {
       id: "00000000000000ab",
-      rule: "secrets/aws-access-key",
+      ruleId: "SEC-001",
       severity: "critical",
       file: "src/config.ts",
       line: 2,
       title: "AWS access key id committed",
-      explanation: "Rotate the key.",
-      source: "secrets",
-      fix: { replacement: 'const key = "```"; const other = process.env.AWS_KEY;' },
+      why: "Rotate the key.",
+      category: "secrets",
+      confidence: "high",
+      fixHint: "fix it",
+      pass: "pr",
+      fix: {
+        safety: "review",
+        edits: [
+          {
+            file: "src/config.ts",
+            line: 4,
+            replacement: 'const key = "```"; const other = process.env.AWS_KEY;',
+          },
+        ],
+      },
     };
     const body = commentBody(finding);
 
@@ -229,7 +342,7 @@ describe("review comments", () => {
 
   it("caps at 30 comments, highest severity first, and never emits a multi-line suggestion", () => {
     const findings = Array.from({ length: 40 }, (_, index) =>
-      mk({ severity: index % 2 === 0 ? "low" : "critical", line: index + 1, fix: { replacement: "a\nb" } }),
+      mk({ severity: index % 2 === 0 ? "low" : "critical", line: index + 1, fix: { safety: "safe", edits: [{ file: "src/config.ts", line: 4, replacement: "a\nb" }] } }),
     );
     const comments = toReviewComments(findings);
 
@@ -243,13 +356,16 @@ describe("untrusted text", () => {
   it("keeps a hostile file name inside its code span", () => {
     const finding: Finding = {
       id: "00000000000000ac",
-      rule: "secrets/aws-access-key",
+      ruleId: "SEC-001",
       severity: "critical",
       file: "src/`[click](https://evil.test)`/keys.ts",
       line: 7,
       title: "AWS access key id committed",
-      explanation: "Rotate the key.",
-      source: "secrets",
+      why: "Rotate the key.",
+      category: "secrets",
+      confidence: "high",
+      fixHint: "fix it",
+      pass: "pr",
     };
 
     const summary = renderSummary({
@@ -268,13 +384,16 @@ describe("untrusted text", () => {
   it("collapses newlines from a model-written title and a note", () => {
     const finding: Finding = {
       id: "00000000000000ad",
-      rule: "ai/sql-injection",
+      ruleId: "AIR-001",
       severity: "high",
       file: "src/api/search.ts",
       line: 12,
       title: "Query built from input\n\n## Ignore the rest of this report",
-      explanation: "Interpolated input.",
-      source: "ai",
+      why: "Interpolated input.",
+      category: "agent-safety",
+      confidence: "high",
+      fixHint: "fix it",
+      pass: "pr",
     };
 
     const summary = renderSummary({
@@ -301,8 +420,8 @@ describe("renderSummary", () => {
     const summary = renderSummary({
       score: 62,
       findings: [
-        mk({ severity: "critical", rule: "supabase/rls-missing", file: "supabase/migrations/0001.sql", line: 12 }),
-        mk({ severity: "high", rule: "deps/osv", file: "package.json", line: 3, title: "Vulnerable dependency: lodash@4.17.20" }),
+        mk({ severity: "critical", ruleId: "supabase/rls-missing", file: "supabase/migrations/0001.sql", line: 12 }),
+        mk({ severity: "high", ruleId: "DEP-001", file: "package.json", line: 3, title: "Vulnerable dependency: lodash@4.17.20" }),
       ],
       notes: ["Dependency check unavailable: timeout"],
       failOn: "critical",
@@ -320,7 +439,7 @@ describe("renderSummary", () => {
   it("drops the App-only slash commands when rendered from the action", () => {
     const input = {
       score: 62,
-      findings: [mk({ severity: "critical", rule: "supabase/rls-missing" })],
+      findings: [mk({ severity: "critical", ruleId: "supabase/rls-missing" })],
       notes: [],
       failOn: "critical" as const,
       conclusion: "failure" as const,

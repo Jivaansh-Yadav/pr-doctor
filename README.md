@@ -17,9 +17,9 @@ pull request reaches a model before secrets have been redacted.
 [wiki](https://github.com/Jivaansh-Yadav/pr-doctor/wiki).
 
 ```
-src/config.ts:12                       critical  secrets/aws-access-key     AWS access key committed
-supabase/migrations/0003_orders.sql:1  critical  supabase/rls-missing       Table without RLS
-package.json:14                        high      deps/osv                    axios@1.6.0 has 1 advisory
+src/config.ts:12                       critical  SEC-001  AWS access key committed
+supabase/migrations/0003_orders.sql:1  critical  SBA-001  Table without row level security
+package.json:14                        high      DEP-001  axios@1.6.0 has 1 advisory
 ```
 
 ## Two ways to run it
@@ -100,28 +100,32 @@ Point the GitHub App's webhook at `https://<worker>/webhook` and subscribe to
 
 ## What it finds
 
-| Rule | Severity | Fires on |
-|---|---|---|
-| `secrets/aws-access-key` | critical | `AKIA…` access key IDs in an added line |
-| `secrets/github-token` | critical | `ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_` tokens |
-| `secrets/private-key` | critical | `-----BEGIN … PRIVATE KEY-----` blocks |
-| `secrets/slack-token` | critical | `xox[baprs]-…` tokens |
-| `secrets/stripe-live-key` | critical | `sk_live_…` keys |
-| `secrets/google-api-key` | critical | `AIza…` keys |
-| `secrets/supabase-secret-key` | critical | `sb_secret_…` keys |
-| `secrets/supabase-service-role` | critical | A JWT whose `role` claim is `service_role` |
-| `secrets/db-url-with-password` | high | `postgres://user:password@host` and friends |
-| `secrets/jwt-in-secret-variable` | high | A JWT assigned to a secret-named variable |
-| `secrets/high-entropy` | high | A random-looking string assigned to a secret-named variable |
-| `supabase/rls-missing` | critical | `create table public.…` with no `enable row level security` |
-| `supabase/policy-open` | high | A policy that `using (true)` can satisfy |
-| `supabase/anon-grant` | high | `grant insert/update/delete … to anon` |
-| `supabase/public-bucket` | medium | A storage bucket created with `public = true` |
-| `supabase/service-key-client` | critical | A service key inside browser code |
-| `deps/osv` | per advisory | An added dependency version with a known advisory |
-| `ai/*` | high | A risky pattern the model found **and** the diff confirms |
+| Rule | Alias (kept one release) | Severity | Fires on |
+|---|---|---|---|
+| `SEC-001` | `secrets/aws-access-key` | critical | `AKIA…` access key IDs in an added line |
+| `SEC-002` | `secrets/github-token` | critical | `ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_` tokens |
+| `SEC-003` | `secrets/private-key` | critical | `-----BEGIN … PRIVATE KEY-----` blocks |
+| `SEC-004` | `secrets/slack-token` | critical | `xox[baprs]-…` tokens |
+| `SEC-005` | `secrets/stripe-live-key` | critical | `sk_live_…` keys |
+| `SEC-006` | `secrets/google-api-key` | critical | `AIza…` keys |
+| `SEC-007` | `secrets/supabase-secret-key` | critical | `sb_secret_…` keys |
+| `SEC-008` | `secrets/supabase-service-role` | critical | A JWT whose `role` claim is `service_role` |
+| `SEC-009` | `secrets/db-url-with-password` | high | `postgres://user:password@host` and friends |
+| `SEC-010` | `secrets/jwt-in-secret-variable` | high | A JWT assigned to a secret-named variable |
+| `SEC-011` | `secrets/high-entropy` | high | A random-looking string assigned to a secret-named variable |
+| `SBA-001` | `supabase/rls-missing` | critical | `create table public.…` with no `enable row level security` |
+| `SBA-002` | `supabase/policy-open` | high | A policy that `using (true)` can satisfy |
+| `SBA-003` | `supabase/anon-grant` | high | `grant insert/update/delete … to anon` |
+| `SBA-004` | `supabase/public-bucket` | medium | A storage bucket created with `public = true` |
+| `SBA-005` | `supabase/service-key-client` | critical | A service key inside browser code |
+| `DEP-001` | `deps/osv` | per advisory | An added dependency version with a known advisory |
+| `AIR-001` | `ai/review` | per finding | A risky pattern the model found **and** the diff confirms |
 
-Placeholders (`your_key_here`, `xxxxxxxx`, `changeme`, `<token>`) and Markdown examples are skipped.
+Ids are permanent; the alias is the v1 name, accepted in config and printed in output for one
+release. [Rules](docs/Rules.md) is generated from the registry and has the full metadata for each one.
+
+Placeholders (`your_key_here`, `xxxxxxxx`, `changeme`, `<token>`, `user:password@host`) and Markdown
+examples are skipped.
 For a URL, only the password decides — `db.example.com` is an ordinary host.
 
 ## How it differs

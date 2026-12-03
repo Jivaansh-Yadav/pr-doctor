@@ -1,0 +1,12 @@
+{
+  "name": "ordinary code stays quiet",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "package.json",
+      "patch": "@@ -3,2 +3,3 @@\n   \"dependencies\": {\n+    \"lodash\": \"^4.17.21\",\n     \"zod\": \"^3.23.8\""
+    }
+  ],
+  "expect": [],
+  "osv": {}
+}

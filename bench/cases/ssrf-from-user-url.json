@@ -10,7 +10,7 @@
   ],
   "expect": [
     {
-      "rule": "ai/ssrf",
+      "rule": "AIR-001",
       "path": "src/lib/preview.ts",
       "line": 2
     }

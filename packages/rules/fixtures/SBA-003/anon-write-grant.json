@@ -1,0 +1,17 @@
+{
+  "name": "anon write grant",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "supabase/migrations/0005_grants.sql",
+      "status": "added",
+      "patch": "@@ -0,0 +1,2 @@\n+grant insert, update on public.orders to anon;\n+grant select on public.orders to anon;"
+    }
+  ],
+  "expect": [
+    {
+      "file": "supabase/migrations/0005_grants.sql",
+      "line": 1
+    }
+  ]
+}

@@ -376,36 +376,3 @@ export function describeConfig(config: Config): string {
 function passLine(settings: PassSettings): string {
   return `${Array.isArray(settings.categories) ? settings.categories.join("+") : "all"} · failOn ${settings.failOn} · minConfidence ${settings.minConfidence}`;
 }
-
-/** Temporary bridge for the version 1 analyzers until M17 moves them into rules. */
-export function legacyRuleSettings(config: Config): {
-  secrets: { enabled: boolean };
-  supabaseRls: { enabled: boolean; publicTables: string[] };
-  dependencies: { enabled: boolean; minSeverity: Severity };
-  aiReview: { enabled: boolean; maxFiles: number };
-} {
-  const override = (id: string): RuleOverride | undefined => {
-    const value = ruleOverride(config, id);
-    return value === undefined || value === "off" ? undefined : value;
-  };
-  const options = (id: string): Record<string, unknown> => override(id)?.options ?? {};
-  const tables = options("SBA-001").publicTables;
-  const maxFiles = options("AIR-001").maxFiles;
-  const depSeverity = override("DEP-001")?.severity;
-
-  return {
-    secrets: { enabled: !isRuleOff(config, "SEC-001") },
-    supabaseRls: {
-      enabled: !isRuleOff(config, "SBA-001"),
-      publicTables: Array.isArray(tables) ? tables.filter((item): item is string => typeof item === "string") : [],
-    },
-    dependencies: {
-      enabled: !isRuleOff(config, "DEP-001"),
-      minSeverity: depSeverity ?? "high",
-    },
-    aiReview: {
-      enabled: !isRuleOff(config, "AIR-001"),
-      maxFiles: typeof maxFiles === "number" && Number.isInteger(maxFiles) && maxFiles > 0 ? maxFiles : 15,
-    },
-  };
-}

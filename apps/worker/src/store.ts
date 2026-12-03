@@ -11,6 +11,7 @@ export type Conclusion = "success" | "failure" | "neutral";
 
 export interface StoredFinding {
   id: string;
+  /** Permanent rule id (`SEC-001`). Column name kept for the D1 schema. */
   rule: string;
   severity: Severity;
   path: string;

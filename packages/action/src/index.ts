@@ -7,27 +7,23 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as core from "@actions/core";
 import {
-  aiAnalyzer,
   conclusion as decideConclusion,
   createLlmClient,
   createOsvClient,
-  dependenciesAnalyzer,
   describeConfig,
   failOnFor,
-  isRuleOff,
   loadConfig,
   renderReviewBody,
   renderSummary,
-  runAnalyzers,
+  runRules,
   score as scoreFindings,
-  secretsAnalyzer,
-  supabaseAnalyzer,
   toAnnotations,
   toReviewComments,
   toSarif,
-  type AnalyzerContext,
+  viewFromDiffFiles,
   type Config,
 } from "@repo-doctor/core";
+import { RULES } from "@repo-doctor/rules";
 import {
   createOctokitClient,
   createOctokitClientFrom,
@@ -57,7 +53,7 @@ function readPullNumber(): number {
 }
 
 /**
- * Action inputs win over `.prdoctor.yml`, but a typo must not silently do nothing: an unknown
+ * Action inputs win over `.repo-doctor.yml`, but a typo must not silently do nothing: an unknown
  * `fail-on` or a boolean nobody can read becomes a note in the check summary.
  */
 function applyInputs(config: Config, warnings: string[]): Config {
@@ -128,19 +124,21 @@ async function main(): Promise<void> {
       })
     : undefined;
 
-  const context: AnalyzerContext = {
-    files,
-    config,
+  // OSV is created only when the dependency rule can actually run, so a scan the creator switched
+  // off costs nothing — and a rule without its client is skipped with a note, never failed.
+  const ruleIds = new Set(RULES.map((rule) => rule.id));
+  const clients = {
     ...(llm ? { llm } : {}),
-    ...(isRuleOff(config, "DEP-001") ? {} : { osv: createOsvClient({ timeoutMs: 8_000 }) }),
+    ...(ruleIds.has("DEP-001") ? { osv: createOsvClient({ timeoutMs: 8_000 }) } : {}),
   };
 
-  const { findings, notes: runNotes } = await runAnalyzers(context, [
-    secretsAnalyzer,
-    supabaseAnalyzer,
-    dependenciesAnalyzer,
-    aiAnalyzer,
-  ]);
+  const { findings, notes: runNotes } = await runRules({
+    pass: "pr",
+    view: viewFromDiffFiles(files),
+    config,
+    rules: RULES,
+    clients,
+  });
 
   const value = scoreFindings(findings);
   const gate = failOnFor(config, "pr");
@@ -194,7 +192,7 @@ async function main(): Promise<void> {
     annotations: toAnnotations(findings),
   });
 
-  const sarifPath = resolveSarifPath(core.getInput("sarif-file") || "pr-doctor.sarif");
+  const sarifPath = resolveSarifPath(core.getInput("sarif-file") || "repo-doctor.sarif");
   if (sarifPath !== undefined) {
     // Written before the outputs so a failing workflow still leaves the file for the next step.
     mkdirSync(dirname(sarifPath), { recursive: true });

@@ -5,22 +5,17 @@
  */
 
 import {
-  aiAnalyzer,
   conclusion as decideConclusion,
-  dependenciesAnalyzer,
   failOnFor,
+  fixReplacement,
   loadConfig,
   renderErrorSummary,
   renderReviewBody,
   renderSummary,
-  runAnalyzers,
+  runRules,
   score as scoreFindings,
-  secretsAnalyzer,
-  supabaseAnalyzer,
   toAnnotations,
   toReviewComments,
-  type Analyzer,
-  type AnalyzerContext,
   type Config,
   type DiffFile,
   type Finding,
@@ -28,11 +23,12 @@ import {
   type OsvClient,
   type ReviewStats,
 } from "@repo-doctor/core";
+import { RULES } from "@repo-doctor/rules";
 import {
   completeCheck,
+  createDiffView,
   getFileAtRef,
   getPullRequest,
-  listPullFiles,
   publishCheck,
   publishReview,
   startCheck,
@@ -62,8 +58,6 @@ export interface Collection {
   stats: ReviewStats;
 }
 
-const ANALYZERS: Analyzer[] = [secretsAnalyzer, supabaseAnalyzer, dependenciesAnalyzer, aiAnalyzer];
-
 /** Analyze the current head. Shared by the review and by `/prdoctor explain`. */
 export async function collectFindings(
   deps: ReviewDeps,
@@ -76,7 +70,17 @@ export async function collectFindings(
     throw new Error(`pull request ${job.owner}/${job.repo}#${job.pullNumber} could not be read`);
   }
 
-  const { files, notes: fileNotes } = await listPullFiles(deps.client, ref);
+  // One view answers every rule. Whole-file reads are enabled so a rule that needs surrounding
+  // context can ask for it, and the view caches what it fetched.
+  const diffView = await createDiffView(deps.client, {
+    owner: job.owner,
+    repo: job.repo,
+    ref: pull.headSha,
+    pullNumber: job.pullNumber,
+    readFiles: true,
+  });
+  const files = diffView.files;
+  const fileNotes = diffView.notes;
 
   // Configuration always comes from the base ref, never from the pull request's own branch.
   const parsed = await loadConfig((path) =>
@@ -85,15 +89,17 @@ export async function collectFindings(
 
   const ignores = await deps.store.listIgnores(job.repositoryId).catch(() => [] as string[]);
 
-  const context: AnalyzerContext = {
-    files,
+  const run = await runRules({
+    pass: "pr",
+    view: diffView.view,
     config: parsed.config,
+    rules: RULES,
     ignores: new Set(ignores),
-    ...(deps.llm ? { llm: deps.llm } : {}),
-    ...(deps.osv ? { osv: deps.osv } : {}),
-  };
+    ...(deps.llm ? { clients: { llm: deps.llm } } : {}),
+    ...(deps.osv ? { clients: { osv: deps.osv } } : {}),
+  });
 
-  const { findings, notes: runNotes } = await runAnalyzers(context, ANALYZERS);
+  const { findings, notes: runNotes } = run;
   const notes = [...parsed.warnings, ...fileNotes, ...runNotes];
   const stats: ReviewStats = { filesReviewed: files.length, filesTotal: files.length, notes };
 
@@ -121,7 +127,7 @@ function metadata(findings: readonly Finding[]): StoredFinding[] {
   // Metadata only: never the line text, never a diff.
   return findings.map((finding) => ({
     id: finding.id,
-    rule: finding.rule,
+    rule: finding.ruleId,
     severity: finding.severity,
     path: finding.file,
     line: finding.line,
@@ -317,20 +323,21 @@ export async function explainFinding(
     return [
       `No finding with id \`${findingId}\` on the current head of this pull request.`,
       "",
-      "It may already be fixed, suppressed with `/repo-doctor ignore`, or dropped by `ignoreRules` in `.prdoctor.yml`.",
+      "It may already be fixed, suppressed with `/repo-doctor ignore`, or dropped by `ignore.rules` in `.repo-doctor.yml`.",
     ].join("\n");
   }
 
   const parts = [
-    `**${finding.severity.toUpperCase()}** · \`${finding.rule}\` at \`${finding.file}:${finding.line}\``,
+    `**${finding.severity.toUpperCase()}** · \`${finding.ruleId}\` at \`${finding.file}:${finding.line}\``,
     "",
     `### ${finding.title}`,
     "",
-    finding.explanation,
+    finding.why,
   ];
 
-  if (finding.fix) {
-    parts.push("", "Suggested replacement for that line:", "", "```suggestion", finding.fix.replacement.replace(/\n/g, " "), "```");
+  const replacement = fixReplacement(finding);
+  if (replacement !== undefined) {
+    parts.push("", "Suggested replacement for that line:", "", "```suggestion", replacement.replace(/\n/g, " "), "```");
   }
 
   parts.push("", `<sub>Finding \`${finding.id}\` · ignored ids are not reported again</sub>`);

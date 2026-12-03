@@ -10,7 +10,7 @@
   ],
   "expect": [
     {
-      "rule": "ai/missing-auth",
+      "rule": "AIR-001",
       "path": "src/app/api/delete-user/route.ts",
       "line": 2
     }
