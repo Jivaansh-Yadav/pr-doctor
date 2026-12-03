@@ -45,7 +45,7 @@ export const DEP_RULES: readonly Rule[] = [
     category: "dependencies",
     severity: "high",
     confidence: "high",
-    passes: ["commit", "pr", "manual", "local"],
+    passes: ["commit", "pr", "manual", "local", "scheduled"],
     scope: "changed-files",
     cost: "medium",
     needs: ["osv"],

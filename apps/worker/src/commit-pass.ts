@@ -22,6 +22,7 @@ import {
   detectAgent,
   failOnFor,
   loadConfig,
+  mergeFileDiffs,
   parseBaselineOrNull,
   renderCommitComment,
   renderCriticalIssue,
@@ -122,33 +123,6 @@ async function readConfigFor(
   };
 }
 
-/** Union of per-commit diffs, newest entry per path. Used when there is no `before` to compare to. */
-function mergeCommitFiles(diffs: readonly CommitDiff[]): DiffFile[] {
-  const byPath = new Map<string, DiffFile>();
-
-  for (const diff of diffs) {
-    for (const file of diff.files) {
-      const previous = byPath.get(file.path);
-      if (previous === undefined) {
-        byPath.set(file.path, { ...file, additions: [...file.additions] });
-        continue;
-      }
-      // Later commits win: their patch is the current shape of the file, and their additions are
-      // the lines a rule should see on top of what came before.
-      const additions = new Map(previous.additions.map((line) => [line.line, line]));
-      for (const line of file.additions) additions.set(line.line, line);
-      byPath.set(file.path, {
-        path: file.path,
-        status: previous.status === "added" ? "added" : file.status,
-        additions: [...additions.values()].sort((a, b) => a.line - b.line),
-        ...(file.patch === undefined ? {} : { patch: file.patch }),
-      });
-    }
-  }
-
-  return [...byPath.values()];
-}
-
 async function collect(deps: ReviewDeps, job: PushJob): Promise<Collected> {
   const notes: string[] = [];
   const { parsed, ref: configRef, notes: configNotes } = await readConfigFor(deps, job);
@@ -193,7 +167,7 @@ async function collect(deps: ReviewDeps, job: PushJob): Promise<Collected> {
 
   let files: DiffFile[];
   if (compareBase === null) {
-    files = mergeCommitFiles(commitDiffs);
+    files = mergeFileDiffs(commitDiffs.map((diff) => diff.files));
     if (files.length === 0) notes.push("The new branch had no readable file changes.");
     else notes.push("The branch starts at a root commit: the diff is built from the pushed commits themselves.");
   } else {
@@ -213,7 +187,7 @@ async function collect(deps: ReviewDeps, job: PushJob): Promise<Collected> {
     if (files.length === 0 && commitDiffs.length > 0) {
       // The compare can come back empty after a rewrite, or when GitHub refuses the range. The
       // commits are still readable, so the pass scores those rather than reporting a clean push.
-      files = mergeCommitFiles(commitDiffs);
+      files = mergeFileDiffs(commitDiffs.map((diff) => diff.files));
       notes.push("The compared range could not be read; the analyzed commits were used as the diff.");
     }
   }

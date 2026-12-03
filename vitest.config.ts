@@ -9,6 +9,7 @@ export default defineConfig({
       "@repo-doctor/core": resolve("./packages/core/src/index.ts"),
       "@repo-doctor/rules": resolve("./packages/rules/src/index.ts"),
       "@repo-doctor/github": resolve("./packages/github/src/index.ts"),
+      "@repo-doctor/node": resolve("./packages/node/src/index.ts"),
     },
   },
   test: {

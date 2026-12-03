@@ -5,12 +5,19 @@ run and a review, exit non-zero when `failOn` is met. No server, no database, no
 
 ## Workflow
 
+One workflow covers all three passes; `pass: auto` reads the event and runs the right one.
+
 ```yaml
 name: repo-doctor
-on: pull_request
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1" # weekly full scan
+  workflow_dispatch:
 
 permissions:
-  contents: read # read the diff and .repo-doctor.yml
+  contents: read # read the diff, .repo-doctor.yml and (for a scan) the checkout
   pull-requests: write # post the review and inline comments
   checks: write # publish the check run
 
@@ -24,13 +31,30 @@ jobs:
           ai-review: "false"
 ```
 
-The checkout step is optional (the Action talks to the API, not the working tree), but it keeps the
-job usable as a normal CI step and costs a few seconds.
+The checkout step is optional for the push and pull request passes (they talk to the API), but it
+keeps the job usable as a normal CI step and costs a few seconds. **A scan needs it**: a scheduled or
+manually dispatched run reads the files on disk.
+
+## Passes
+
+| Event | Pass that runs | Check run | Diff |
+|---|---|---|---|
+| `push` | commit | `repo-doctor / commit` on the pushed commit | `before...after`; for a new branch, its oldest commit's parent; for a branch that starts at a root commit, the pushed commits |
+| `pull_request` | pr | `repo-doctor / pr` on the head commit | The pull request's files, plus a review with inline comments |
+| `schedule`, `workflow_dispatch` | scheduled / manual | `repo-doctor / scan` on `GITHUB_SHA` | The whole checkout |
+
+A push that deletes a branch or moves a tag is skipped with a line in the job log: there is no code
+in it to review.
+
+Set `pass` to force one — useful for a second opinion on a merged commit, or to run the full scan on
+a pull request. An explicit `pass` that the event cannot satisfy (for example `pass: pr` on a push)
+is skipped rather than failed.
 
 ## Inputs
 
 | Input          | Default                     | Meaning                                                                   |
 | -------------- | --------------------------- | ------------------------------------------------------------------------- |
+| `pass`         | `auto`                      | `auto` maps the event (see above). Force `commit`, `pr`, `scheduled` or `manual`. |
 | `github-token` | `${{ github.token }}`       | Needs `contents: read`, `pull-requests: write`, `checks: write`.          |
 | `fail-on`      | from `.repo-doctor.yml`        | `critical`, `high` or `never`. Overrides the config file.                 |
 | `ai-review`    | `true`                      | Run the model pass. Ignored when `llm-api-key` is empty.                  |
@@ -50,6 +74,7 @@ workflow gets a warning annotation and the check summary says which value was us
 | `score`      | `75`      | Gate a later step, or publish it as a badge.          |
 | `conclusion` | `failure` | `success` / `neutral` / `failure`, same as the check. |
 | `findings`   | `1`       | Count of findings.                                    |
+| `pass`       | `commit`  | Which pass ran: `commit`, `pr`, `scheduled` or `manual`. |
 | `sarif`      | `pr-doctor.sarif` | Absolute path of the SARIF file, empty when disabled. |
 
 ```yaml

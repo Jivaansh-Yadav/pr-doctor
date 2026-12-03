@@ -24,7 +24,8 @@
     "paths": {
       "@repo-doctor/core": ["./packages/core/src/index.ts"],
       "@repo-doctor/rules": ["./packages/rules/src/index.ts"],
-      "@repo-doctor/github": ["./packages/github/src/index.ts"]
+      "@repo-doctor/github": ["./packages/github/src/index.ts"],
+      "@repo-doctor/node": ["./packages/node/src/index.ts"]
     }
   }
 }

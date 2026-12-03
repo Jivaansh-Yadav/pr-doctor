@@ -45,7 +45,7 @@ export const AIR_RULES: readonly Rule[] = [
     severity: "medium",
     confidence: "medium",
     // The slowest rule by far, and the one most likely to be unavailable: pull requests only.
-    passes: ["pr", "manual"],
+    passes: ["pr", "manual", "scheduled"],
     scope: "changed-files",
     cost: "slow",
     needs: ["llm"],

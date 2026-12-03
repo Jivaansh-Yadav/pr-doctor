@@ -7,8 +7,10 @@ benchmark reproducible offline.
 ```
 packages/core      contracts, config, diff model, runner, scoring, renderers  (no network, no fs)
 packages/rules     every rule the product ships + its fixtures                 (no network itself)
+packages/node      git, commands and the filesystem as a RepoView             (process, fs)
 packages/github    Octokit wrappers: pulls, checks, reviews, DiffView, auth     (network)
-packages/action    the Action entry point + esbuild bundle
+packages/action    the Action entry point: event → pass → check run            (network + fs)
+packages/cli       `repo-doctor`: check, scan, fix, baseline, explain, rules, init
 apps/worker        Hono app: webhook, queue consumer, public API               (network, KV, queue)
 apps/dashboard     React + Vite dashboard                                      (browser)
 bench/             benchmark cases + runner                                    (stub network)
@@ -18,10 +20,15 @@ supabase/          migrations
 Dependency direction is one-way:
 
 ```
-apps/worker ─┐
-apps/dashboard│
-packages/action ──▶ packages/github ──▶ packages/rules ──▶ packages/core
+apps/worker ────┐
+apps/dashboard  │
+packages/action ┴─▶ packages/github ──▶ packages/rules ──▶ packages/core
+packages/cli ─────▶ packages/node ────▶ packages/core ──▶ (rules)
 ```
+
+`core` also owns the renderers, so the App writes its review and the CLI writes its terminal report
+from the same functions. `node` is the only package that runs `git` or a child process; the Action
+uses it for the scan pass, the CLI for everything.
 
 `core` never imports from `github`, and nothing in `core` imports `node:*` beyond types. It is
 importable from a Worker, a Node action and a test file without a polyfill.

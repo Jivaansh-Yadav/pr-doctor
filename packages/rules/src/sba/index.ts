@@ -33,7 +33,7 @@ function sbaRule(id: string, kind: SbaKind, slug: string, meta: Meta): Rule {
     category: "supabase",
     severity: meta.severity,
     confidence: "high",
-    passes: ["commit", "pr", "manual", "local"],
+    passes: ["commit", "pr", "manual", "local", "scheduled"],
     scope: "changed-files",
     cost: "fast",
     needs: [],

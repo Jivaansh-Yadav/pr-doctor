@@ -17,7 +17,7 @@ function secretRule(pattern: SecretPattern): Rule {
     severity: pattern.severity,
     confidence: "high",
     // A secret is worth catching before it is pushed, not only when a pull request opens.
-    passes: ["commit", "pr", "manual", "local"],
+    passes: ["commit", "pr", "manual", "local", "scheduled"],
     scope: "added-lines",
     cost: "fast",
     needs: [],

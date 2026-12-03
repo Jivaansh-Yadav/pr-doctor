@@ -98,3 +98,33 @@ export function parsePatches(
 export function allAddedLines(files: readonly DiffFile[]): Array<AddedLine & { path: string }> {
   return files.flatMap((file) => file.additions.map((addition) => ({ ...addition, path: file.path })));
 }
+
+/**
+ * Several diffs of the same paths, folded into one. A push has up to twenty commits and the pass
+ * scores the push, so a file touched by three of them is one file whose visible lines are the union.
+ * Later diffs win: their patch is the current shape, and their additions are what a rule should see
+ * on top of what came before.
+ */
+export function mergeFileDiffs(groups: readonly (readonly DiffFile[])[]): DiffFile[] {
+  const byPath = new Map<string, DiffFile>();
+
+  for (const group of groups) {
+    for (const file of group) {
+      const previous = byPath.get(file.path);
+      if (previous === undefined) {
+        byPath.set(file.path, { ...file, additions: [...file.additions] });
+        continue;
+      }
+      const additions = new Map(previous.additions.map((line) => [line.line, line]));
+      for (const line of file.additions) additions.set(line.line, line);
+      byPath.set(file.path, {
+        path: file.path,
+        status: previous.status === "added" ? "added" : file.status,
+        additions: [...additions.values()].sort((a, b) => a.line - b.line),
+        ...(file.patch === undefined ? {} : { patch: file.patch }),
+      });
+    }
+  }
+
+  return [...byPath.values()];
+}
