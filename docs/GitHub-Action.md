@@ -6,7 +6,7 @@ run and a review, exit non-zero when `failOn` is met. No server, no database, no
 ## Workflow
 
 ```yaml
-name: PR Doctor
+name: repo-doctor
 on: pull_request
 
 permissions:
@@ -32,7 +32,7 @@ job usable as a normal CI step and costs a few seconds.
 | Input          | Default                     | Meaning                                                                   |
 | -------------- | --------------------------- | ------------------------------------------------------------------------- |
 | `github-token` | `${{ github.token }}`       | Needs `contents: read`, `pull-requests: write`, `checks: write`.          |
-| `fail-on`      | from `.prdoctor.yml`        | `critical`, `high` or `never`. Overrides the config file.                 |
+| `fail-on`      | from `.repo-doctor.yml`        | `critical`, `high` or `never`. Overrides the config file.                 |
 | `ai-review`    | `true`                      | Run the model pass. Ignored when `llm-api-key` is empty.                  |
 | `llm-api-key`  | empty                       | Any OpenAI-compatible chat completions endpoint.                          |
 | `llm-model`    | `gpt-4o-mini`               | Model name.                                                               |
@@ -56,7 +56,7 @@ workflow gets a warning annotation and the check summary says which value was us
 - id: doctor
   uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
 - if: steps.doctor.outputs.conclusion == 'failure'
-  run: echo "PR Doctor found ${{ steps.doctor.outputs.findings }} issue(s)"
+  run: echo "repo-doctor found ${{ steps.doctor.outputs.findings }} issue(s)"
 ```
 
 ## Code scanning (optional)
@@ -103,8 +103,8 @@ secrets: on
 supabaseRls: on (public: none)
 dependencies: on (min high)
 aiReview: off (max 15 files)
-PR Doctor: 75/100 (failure), 1 finding(s)
-##[error]PR Doctor blocked this pull request: 1 finding(s) at or above critical
+repo-doctor: 75/100 (failure), 1 finding(s)
+##[error]repo-doctor blocked this pull request: 1 finding(s) at or above critical
 ```
 
 The first four lines are the resolved configuration — the file as it was actually read, after defaults

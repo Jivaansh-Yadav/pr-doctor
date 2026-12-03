@@ -1,46 +1,123 @@
 # Configuration
 
-One file at the root of the repository: `.prdoctor.yml`. It is read from the **base ref** of the pull
-request, never from the head, so a contribution cannot loosen the rules that judge it.
+One file at the root of the repository: `.repo-doctor.yml`. It is read from the **base ref** of the
+pull request (and from the **previous commit** for a push), never from the change itself, so a
+contribution cannot loosen the rules that judge it.
+
+The version 1 file (`.prdoctor.yml`) is still read when the new one is absent, and every setting is
+mapped: `failOn` to both gates, `ignorePaths` to `ignore.paths`, `ignoreRules` to `ignore.rules`, and
+each `rules.*` block to the rule ids it used to control. A warning in the check summary says the file
+is deprecated; `repo-doctor init --migrate` rewrites it.
 
 ```yaml
-version: 1
-failOn: critical # critical | high | never
-ignorePaths: [] # globs, relative to the repository root
-ignoreRules: [] # rule ids or globs to drop altogether: secrets/high-entropy, ai/*, deps/*
+version: 2
+preset: vibecoder # vibecoder | strict | minimal
+
+passes:
+  commit:
+    categories: [secrets, agent-safety, test-integrity, verify]
+    failOn: critical
+    minConfidence: high
+  pr:
+    categories: all
+    failOn: critical
+    minConfidence: medium
+  scheduled:
+    cron: "0 3 * * 1"
+    categories: all
+    history: false
+    openIssue: true
+    failOn: never
 
 rules:
-  secrets:
-    enabled: true
-  supabaseRls:
-    enabled: true
-    publicTables: [] # ["public.events", "events"]
-  dependencies:
-    enabled: true
-    minSeverity: high # critical | high | medium | low
-  aiReview:
-    enabled: true
-    maxFiles: 15
+  AGT-016: { severity: medium, options: { maxFiles: 40, maxLines: 1500 } }
+  WEB-024: off
+  AIR-001: off
+
+verify:
+  commands:
+    lint: pnpm lint
+    typecheck: pnpm typecheck
+    test: pnpm test
+    build: pnpm build
+  timeoutSec: 600
+
+agents:
+  detect:
+    branchPrefixes: ["claude/", "copilot/", "cursor/", "codex/", "agent/"]
+    trailers: ["Co-authored-by: Claude", "Co-authored-by: Copilot", "Generated with"]
+    bots: ["copilot", "claude", "codex", "cursor", "devin", "dependabot[bot]"]
+  profile: strict # extra rules and a severity bump when the change was agent-authored
+
+ignore:
+  paths: ["bench/cases/**", "**/fixtures/**"]
+  rules: []
+
+baseline: .repo-doctor/baseline.json
 ```
 
-Anything you leave out takes the default above. `version: 1` is the only accepted version today.
+Anything you leave out takes the default above.
 
-## `failOn`
+## Passes
 
-Controls the conclusion of the check run **and** the exit code of the Action:
+The same file configures five passes. Each one decides which rules run, how confident a rule must be
+before it speaks, and what to do when it is unhappy.
 
-| `failOn`             | `failure` when                    | Otherwise                                                    |
-| -------------------- | --------------------------------- | ------------------------------------------------------------ |
-| `critical` (default) | a critical finding exists         | `neutral` if there are findings, `success` if there are none |
-| `high`               | a critical or high finding exists | same                                                         |
-| `never`              | never                             | always `success`                                             |
+| Pass        | Triggered by                       | Rules allowed | Gate default |
+| ----------- | ---------------------------------- | ------------- | ------------ |
+| `commit`    | `push` (App) or `pass: auto` (Action) | `fast` only   | `critical`   |
+| `pr`        | `pull_request`                     | `fast`, `medium` | `critical` |
+| `scheduled` | cron or `workflow_dispatch`        | everything    | `never`      |
+| `manual`    | `/repodoctor scan`, CLI `scan`     | everything    | `never`      |
+| `local`     | CLI `check`, pre-commit hook, MCP  | `fast`        | `critical`   |
 
-`failOn: never` still reports every finding — it only refuses to block. The Action input `fail-on`
-overrides this key for that workflow.
+`failOn` values are `critical`, `high`, `medium` and `never`:
 
-## `ignorePaths`
+| `failOn`   | `failure` when                                  | Otherwise                                                    |
+| ---------- | ----------------------------------------------- | ------------------------------------------------------------ |
+| `critical` | a critical finding exists                       | `neutral` if there are findings, `success` if there are none |
+| `high`     | a critical or high finding exists               | same                                                         |
+| `medium`   | a critical, high or medium finding exists       | same                                                         |
+| `never`    | never                                           | always `success`                                             |
 
-A small, deliberately predictable glob dialect — the subset people actually write:
+`info` findings never block, whatever the gate. `failOn: never` still reports everything — it only
+refuses to block.
+
+`minConfidence` is the floor for the whole pass: `high` keeps only findings the engine is sure about,
+`low` shows everything a rule can produce. The default is `high` for commits (fewer interruptions) and
+`medium` for pull requests.
+
+## Presets
+
+A preset picks a starting point; explicit keys always win over it.
+
+| Preset          | What it means                                                                       |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `minimal`       | `secrets`, `supabase` and `cicd` only, on the commit and PR passes.                 |
+| `vibecoder`     | Every Tier 1 and Tier 2 rule, agent-safety and test-integrity everywhere, verify on. |
+| `strict`        | Every rule, and `failOn: high` on the commit and PR passes.                          |
+
+## `rules`
+
+Per-rule overrides, keyed by the permanent rule id from [Rules](Rules):
+
+```yaml
+rules:
+  WEB-024: off # turn one rule off, repo-wide
+  SEC-*: off # a whole family, by glob
+  *: off # everything (then re-enable what you want below)
+  AGT-016: { severity: medium, options: { maxFiles: 40 } }
+```
+
+Resolution is most-specific-first: `SEC-001` beats `SEC-*`, which beats `*`. `severity` changes the
+reported level without changing what the rule detects. `options` is per rule; unknown options are
+ignored with a warning rather than failing the run.
+
+An id that does not exist is not an error — a typo matches nothing.
+
+## `ignore`
+
+`ignore.paths` is the glob dialect people actually write, applied before any work happens:
 
 | Pattern                      | Matches                                                                     |
 | ---------------------------- | --------------------------------------------------------------------------- |
@@ -51,83 +128,74 @@ A small, deliberately predictable glob dialect — the subset people actually wr
 | `?`                          | one character, never `/`                                                    |
 | leading `./` or `/`          | ignored                                                                     |
 
-Ignored paths are skipped by every analyzer, not filtered afterwards — an ignored file is never
-parsed, never sent to OSV and never sent to the model.
+An ignored file is never parsed, never sent to OSV and never sent to the model.
 
-Typical uses:
+`ignore.rules` drops findings by rule slug before scoring and rendering. The count is reported, never
+silently dropped:
+
+```
+1 finding suppressed by `ignore.rules` in `.repo-doctor.yml`.
+```
+
+| Prefer              | When                                                              |
+| ------------------- | ----------------------------------------------------------------- |
+| `ignore.rules`      | A rule is wrong for this repository, for every change.            |
+| `repo-doctor-ignore` | One line is wrong, and the reason is worth writing down.          |
+| `/repodoctor ignore <id>` | One finding is wrong for this pull request, this once.      |
+
+## Inline ignores
+
+```
+// repo-doctor-ignore SEC-011: generated fixture, not a real credential
+```
+
+The comment goes on the same line or the line above, in any of `//`, `#`, `--` or `<!-- -->`. The
+reason is required: `AGT-024` reports an ignore without one, and more than three ignores in a single
+change is reported as a mass suppression.
+
+## `verify`
+
+Only the Action, the CLI and MCP run these — never the Worker, never a fork with secrets.
 
 ```yaml
-ignorePaths:
-  - "**/*.test.ts" # tests contain fake credentials
-  - "docs/**" # documentation shows key formats
-  - "packages/**/fixtures/**" # fixtures are fake by definition
-  - "bench/cases/**" # this repository's own benchmark data
+verify:
+  commands:
+    lint: pnpm lint
+    typecheck: pnpm typecheck
+    test: pnpm test
+    build: pnpm build
+  timeoutSec: 600
 ```
 
-## `ignoreRules`
+Commands run in this order and stop at the first failure that makes the next one meaningless: a
+missing lockfile stops before `build`. `timeoutSec` is per command. The last lines of a failing
+command are captured, secrets are redacted, and the first error line becomes the `fixHint`.
 
-The per-rule switch. `ignorePaths` decides *where* a rule looks; `ignoreRules` decides *which* rules
-are allowed to speak, and it applies to every analyzer at once:
+## `agents`
 
-```yaml
-ignoreRules:
-  - "secrets/high-entropy" # one rule
-  - "ai/*" # the whole model pass
-  - "deps/*" # every dependency finding
+`detect` decides whether a change was authored by a coding agent: branch prefix, commit trailer or a
+known bot author. `profile: strict` then bumps agent-sensitive rules by one severity level and lets
+`low` confidence findings appear in the report (they still do not block).
+
+Detection is a hint, never an accusation: the report says "agent-authored commit" and nothing else.
+
+## `baseline`
+
+A fingerprint list of findings that already existed when the team adopted the tool. Commit and PR
+passes suppress baselined findings; the scheduled pass reports totals plus "new since baseline".
+
+```bash
+repo-doctor baseline update   # rewrite the file from a full scan
+repo-doctor baseline show     # what is in it
 ```
-
-Matching is the same glob dialect as `ignorePaths`, applied to the rule id instead of a path, so
-`supabase/*` and `*` both work. Suppressed findings are dropped before scoring and before rendering —
-they cannot fail the check — and the count is reported as a note in the check summary, never silently:
-
-```
-1 finding suppressed by `ignoreRules` in `.prdoctor.yml`.
-```
-
-| Prefer | When |
-| ------ | ---- |
-| `ignoreRules` | A rule is wrong for this repository, for every pull request. |
-| `/prdoctor ignore <id>` | One finding is wrong for this pull request, this once. |
-
-A rule id that does not exist is not an error — a typo simply matches nothing. `describeConfig` prints
-the list in the job log, so a surprising result can be traced back to the line that caused it.
-
-## `rules.secrets.enabled`
-
-Turns the whole secrets analyzer off. Useful when another scanner owns that job and you do not want
-two comments on the same line.
-
-## `rules.supabaseRls`
-
-`enabled: false` disables all five Supabase rules.
-
-`publicTables` lists tables that are _supposed_ to be readable without RLS. Both `public.events` and
-`events` are accepted; quotes are stripped. A listed table produces no `rls-missing` finding, and if
-the same table also has an open policy the policy still fires — the allowlist is about intent, not
-about silencing everything.
-
-## `rules.dependencies`
-
-`minSeverity` is the floor for `deps/osv`: with the default `high`, a medium advisory on a bumped
-package is not reported. `enabled: false` skips OSV entirely, which also makes the whole review
-offline.
-
-## `rules.aiReview`
-
-`enabled: false` is the right setting for a deterministic pipeline — the model pass adds variance to
-the score. `maxFiles` caps how many files are sent (default 15, accepted range 1–50), which is also
-the main cost control. Each file is clipped to 12k characters and the whole prompt to 60k.
-
-The pass additionally requires an API key: `llm-api-key` on the Action, `LLM_API_KEY` on the Worker.
-Without one, `aiReview.enabled: true` is simply ignored — no key, no cost, no findings.
 
 ## Precedence
 
-| Setting   | Wins                                                                         |
-| --------- | ---------------------------------------------------------------------------- |
-| `failOn`  | Action input `fail-on` > `.prdoctor.yml` > default `critical`                |
-| AI review | Action input `ai-review: "false"` > `.prdoctor.yml` `rules.aiReview.enabled` |
-| OSV       | Action input `osv: "false"` > `.prdoctor.yml` `rules.dependencies.enabled`   |
+| Setting   | Wins                                                                          |
+| --------- | ----------------------------------------------------------------------------- |
+| `failOn`  | Action input `fail-on` > `.repo-doctor.yml` `passes.<pass>.failOn` > preset   |
+| AI review | Action input `ai-review: "false"` > `rules.AIR-001` > default on              |
+| OSV       | Action input `osv: "false"` > `rules.DEP-*` > default on                      |
 
 ## Broken configuration is not fatal
 
@@ -136,57 +204,53 @@ warning and shown under **Review notes** in the check summary, next to the findi
 
 | Problem                                   | Behaviour                                             |
 | ----------------------------------------- | ----------------------------------------------------- |
-| File is not valid YAML                    | defaults used, `configuration could not be parsed: …` |
-| `version` missing or not `1`              | defaults used, warning                                |
+| File is not valid YAML                    | defaults used, `config: could not be parsed …`        |
 | Unknown top-level key                     | key ignored, warning names it                         |
-| Unknown key inside a rule block           | key ignored, warning names it                         |
-| `failOn: sometimes`                       | default `critical`, warning                           |
-| `ignorePaths: "docs/"` (string, not list) | default `[]`, warning                                 |
-| `.prdoctor.yml` cannot be fetched         | defaults used, warning names the reason               |
-| `rules.aiReview.maxFiles: 100`            | default 15, warning                                   |
+| `passes.pr.failOn: sometimes`             | default `critical`, warning                           |
+| `ignore.paths: "docs/"` (string, not list) | default `[]`, warning                                 |
+| `verify.timeoutSec: 0`                    | default 600, warning                                  |
+| `rules.SEC-001: sometimes`                | override dropped, warning                             |
+| `.repo-doctor.yml` cannot be fetched      | defaults used, warning names the reason               |
+| version 1 file found                      | mapped to version 2, one deprecation warning          |
 
 That is the whole contract: **the review always runs**, and anything surprising is visible in the
 summary instead of silently changing the result.
 
 ## Complete example
 
-A strict monorepo configuration:
+A strict monorepo:
 
 ```yaml
-version: 1
-failOn: high
+version: 2
+preset: strict
 
-ignorePaths:
-  - "**/*.test.ts"
-  - "**/*.stories.tsx"
-  - "docs/**"
-  - "fixtures/**"
+ignore:
+  paths:
+    - "**/*.test.ts"
+    - "**/*.stories.tsx"
+    - "docs/**"
+    - "fixtures/**"
 
 rules:
-  secrets:
-    enabled: true
-  supabaseRls:
-    enabled: true
-    publicTables:
-      - "public.events"
-      - "public.pricing_plans"
-  dependencies:
-    enabled: true
-    minSeverity: medium
-  aiReview:
-    enabled: false
+  AIR-001: off
+  SBA-001: { options: { publicTables: ["events", "pricing_plans"] } }
+
+verify:
+  commands:
+    lint: pnpm lint
+    typecheck: pnpm typecheck
+    test: pnpm test -- --reporter=json
 ```
 
-A permissive one for a repository that is still adopting the tool:
+A repository that is still adopting the tool:
 
 ```yaml
-version: 1
-failOn: never
-ignorePaths:
-  - "legacy/**"
-rules:
-  dependencies:
-    enabled: false
+version: 2
+preset: minimal
+passes:
+  pr: { failOn: never }
+ignore:
+  paths: ["legacy/**"]
 ```
 
 ## Where the file is read from
@@ -194,10 +258,10 @@ rules:
 Both hosts call the same helper:
 
 ```
-GET /repos/{owner}/{repo}/contents/.prdoctor.yml?ref={pull.base.sha}
+GET /repos/{owner}/{repo}/contents/.repo-doctor.yml?ref={pull.base.sha}
 ```
 
 with `contents: read`, which the default `GITHUB_TOKEN` already has. The checkout in the workflow is
 irrelevant — the file is read from the **base commit** through the API. A pull request that edits
-`.prdoctor.yml` gets judged by the old rules, and the new ones apply from the next pull request
+`.repo-doctor.yml` gets judged by the old rules, and the new ones apply from the next pull request
 onward. That is the point: configuration is not part of the diff being reviewed.

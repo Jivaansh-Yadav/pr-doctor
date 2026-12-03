@@ -1,4 +1,4 @@
-# PR Doctor
+# repo-doctor
 
 Security review for pull request diffs. It reads the added lines of a pull request and reports
 leaked secrets, unsafe Supabase/SQL, vulnerable dependencies and risky code, as a check run, a
@@ -33,12 +33,12 @@ package.json:14                        high      deps/osv                    axi
 | Retries and dedupe | Yes | Workflow-level |
 
 Use the App for a whole organisation, the Action for a single repository or a quick trial. Both run
-exactly the same engine from `@prdoctor/core`.
+exactly the same engine from `@repo-doctor/core`.
 
 ### Action
 
 ```yaml
-name: PR Doctor
+name: repo-doctor
 on: pull_request
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
 | Input | Default | Meaning |
 |---|---|---|
 | `github-token` | `${{ github.token }}` | Needs `checks: write` and `pull-requests: write`. |
-| `fail-on` | from `.prdoctor.yml` | `critical`, `high` or `never`. Overrides the config file. |
+| `fail-on` | from `.repo-doctor.yml` | `critical`, `high` or `never`. Overrides the config file. |
 | `ai-review` | `true` | Adds the model pass. Ignored without `llm-api-key`. |
 | `llm-api-key` | empty | Any OpenAI-compatible chat completions endpoint. |
 | `llm-model` | `gpt-4o-mini` | Model name. |
@@ -144,7 +144,7 @@ the anchor, the severity (highest first), the rule id, a 16-hex finding id that 
 instruction written as one, and a `suggestion` block when the fix is a single line — the env-var
 swap, the version bump, the model's replacement after it was checked against the real diff. The
 check conclusion `failure` is the gate; the Action also exposes `score`, `conclusion` and `findings`
-as outputs, and `/prdoctor explain <id>` answers in a comment when an agent has no checkout.
+as outputs, and `/repodoctor explain <id>` answers in a comment when an agent has no checkout.
 
 It was built for one stack: AI-generated Next.js apps with Supabase behind them, where the recurring
 mistake is a migration with RLS off or a service-role key in a client component — SQL that every
@@ -154,7 +154,7 @@ scan, no upgrade automation, and a secret that is already in the repository is n
 
 ## Configuration
 
-`.prdoctor.yml` in the repository root, read from the **base** ref of the pull request, so a pull
+`.repo-doctor.yml` in the repository root, read from the **base** ref of the pull request, so a pull
 request cannot relax its own rules. Every problem degrades to a default and is reported as a note in
 the check summary.
 
@@ -182,10 +182,10 @@ rules:
 Comment on a pull request (author must have write access):
 
 ```
-/prdoctor rerun            re-review the current head commit
-/prdoctor explain <id>     explain one finding, with the fix
-/prdoctor ignore <id>      dismiss a finding for this pull request
-/prdoctor help             list the commands
+/repodoctor rerun            re-review the current head commit
+/repodoctor explain <id>     explain one finding, with the fix
+/repodoctor ignore <id>      dismiss a finding for this pull request
+/repodoctor help             list the commands
 ```
 
 ## Score and conclusion
@@ -253,7 +253,7 @@ cheapest way to prove a new rule works.
   GitHub's per-run ceiling is folded into the summary.
 - **Not a scanner.** No data-flow analysis, no cross-file reasoning, no taint tracking. It finds
   patterns that are wrong on their own line, plus a model pass that is verified line by line.
-- **No baseline suppression** beyond `/prdoctor ignore`, which is per pull request.
+- **No baseline suppression** beyond `/repodoctor ignore`, which is per pull request.
 
 ## Security model
 

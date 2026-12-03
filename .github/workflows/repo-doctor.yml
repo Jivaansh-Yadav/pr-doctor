@@ -1,6 +1,6 @@
-# Dogfooding: PR Doctor reviews its own pull requests with the action in this repository.
+# Dogfooding: repo-doctor reviews its own pull requests with the action in this repository.
 # The bundle in packages/action/dist is committed, so no build step is needed here.
-name: PR Doctor
+name: repo-doctor
 
 on:
   pull_request:
@@ -13,7 +13,7 @@ permissions:
   security-events: write # for the SARIF upload below
 
 concurrency:
-  group: prdoctor-${{ github.event.pull_request.number }}
+  group: repo-doctor-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -41,4 +41,4 @@ jobs:
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: ${{ steps.doctor.outputs.sarif }}
-          category: pr-doctor
+          category: repo-doctor

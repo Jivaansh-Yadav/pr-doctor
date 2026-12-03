@@ -125,7 +125,7 @@ function decideIssueComment(payload: unknown, deliveryId: string): WebhookDecisi
   if (isBot(data.sender)) return { kind: "ignored", reason: "sender is a bot" };
 
   const command = parseCommand(data.comment.body);
-  if (command === null) return { kind: "ignored", reason: "comment is not a PR Doctor command" };
+  if (command === null) return { kind: "ignored", reason: "comment is not a repo-doctor command" };
 
   const job = baseJob(data.repository, data.installation.id, data.issue.number, deliveryId);
 

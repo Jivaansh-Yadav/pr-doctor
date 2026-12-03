@@ -5,8 +5,8 @@ import { postIssueComment, publishReview } from "../src/reviews.js";
 import { getPermission, hasWriteAccess } from "../src/permissions.js";
 import { retryDelayMs, withRetry } from "../src/retry.js";
 import { GITHUB_REQUEST_TIMEOUT_MS, withTimeout } from "../src/auth.js";
-import { parsePatch } from "@prdoctor/core";
-import type { ReviewComment } from "@prdoctor/core";
+import { parsePatch } from "@repo-doctor/core";
+import type { ReviewComment } from "@repo-doctor/core";
 import { callsTo, fakeGh } from "./fake.js";
 
 const ref = { owner: "acme", repo: "api", pullNumber: 7 };
@@ -128,7 +128,7 @@ describe("checks", () => {
     expect(client.calls[0]?.params).toMatchObject({
       status: "in_progress",
       head_sha: "sha",
-      name: "PR Doctor",
+      name: "repo-doctor / pr",
       output: { title: "Reviewing this pull request" },
     });
     expect(client.calls[0]?.params).not.toHaveProperty("conclusion");
@@ -144,7 +144,7 @@ describe("checks", () => {
       ...ref,
       headSha: "sha",
       conclusion: "failure",
-      title: "PR Doctor found 51 issues",
+      title: "repo-doctor found 51 issues",
       summary: "summary",
       annotations,
     });
@@ -292,7 +292,7 @@ describe("publishReview", () => {
     const client = fakeGh((route) => {
       if (route === "GET /repos/{owner}/{repo}/pulls/{pull_number}/comments") return { data: [] };
       if (route === "GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews") {
-        return { data: [{ id: 20, body: "<!-- pr-doctor -->\n## PR Doctor — 100/100 · passed", state: "COMMENTED" }] };
+        return { data: [{ id: 20, body: "<!-- pr-doctor -->\n## repo-doctor — 100/100 · passed", state: "COMMENTED" }] };
       }
       return { data: {} };
     });

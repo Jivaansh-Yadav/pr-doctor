@@ -3,8 +3,8 @@
  * by the time we get here the actor is known to be a maintainer.
  */
 
-import { isFindingId } from "@prdoctor/core";
-import { postIssueComment, type GhClient } from "@prdoctor/github";
+import { isFindingId } from "@repo-doctor/core";
+import { postIssueComment, type GhClient } from "@repo-doctor/github";
 import type { CommandName, ReviewJob } from "./jobs.js";
 import type { Store } from "./store.js";
 
@@ -13,18 +13,19 @@ export interface CommandInvocation {
   argument?: string;
 }
 
-export const HELP_TEXT = `**PR Doctor commands**
+export const HELP_TEXT = `**repo-doctor commands**
 
-- \`/prdoctor rerun\` — review the latest commit again
-- \`/prdoctor explain <finding-id>\` — what a finding means and how to fix it
-- \`/prdoctor ignore <finding-id>\` — stop reporting that finding in this repository
+- \`/repodoctor rerun\` — review the latest commit again
+- \`/repodoctor explain <finding-id>\` — what a finding means and how to fix it
+- \`/repodoctor ignore <finding-id>\` — stop reporting that finding in this repository
 
-Finding ids are in the check summary and in each inline comment.`;
+\`/prdoctor\` still works as an alias. Finding ids are in the check summary and in each inline comment.`;
 
-/** Only the first non-empty line counts, and it must start with `/prdoctor`. */
+/** Only the first non-empty line counts, and it must start with `/repodoctor`; `/prdoctor` is the
+ *  alias kept for existing comments. */
 export function parseCommand(body: string): CommandInvocation | null {
   const firstLine = body.split(/\r?\n/).find((line) => line.trim().length > 0) ?? "";
-  const match = /^\s*\/prdoctor\b(.*)$/i.exec(firstLine);
+  const match = /^\s*\/repo-?doctor\b(.*)$/i.exec(firstLine) ?? /^\s*\/prdoctor\b(.*)$/i.exec(firstLine);
   if (match === null) return null;
 
   const rest = (match[1] ?? "").trim();

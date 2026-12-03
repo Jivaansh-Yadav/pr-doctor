@@ -28568,13 +28568,33 @@ var import_node_path = require("node:path");
 var core = __toESM(require_core(), 1);
 
 // ../core/src/types.ts
-var SEVERITIES = ["critical", "high", "medium", "low"];
+var SEVERITIES = ["critical", "high", "medium", "low", "info"];
 var SEVERITY_RANK = {
   critical: 0,
   high: 1,
   medium: 2,
-  low: 3
+  low: 3,
+  info: 4
 };
+var CATEGORIES = [
+  "secrets",
+  "agent-safety",
+  "test-integrity",
+  "verify",
+  "web",
+  "nextjs",
+  "workers",
+  "supabase",
+  "android",
+  "python",
+  "dependencies",
+  "cicd",
+  "containers",
+  "bugs",
+  "llm",
+  "env",
+  "hygiene"
+];
 
 // ../core/src/diff.ts
 var HUNK_HEADER = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
@@ -28627,980 +28647,6 @@ function parsePatch(path, status, patch) {
 
 // ../core/src/config.ts
 var import_yaml = __toESM(require_dist(), 1);
-var CONFIG_PATH = ".prdoctor.yml";
-var SEVERITIES2 = ["critical", "high", "medium", "low"];
-var FAIL_ON = ["critical", "high", "never"];
-var ROOT_KEYS = /* @__PURE__ */ new Set(["version", "failOn", "ignorePaths", "ignoreRules", "rules"]);
-var RULE_KEYS = {
-  secrets: ["enabled"],
-  supabaseRls: ["enabled", "publicTables"],
-  dependencies: ["enabled", "minSeverity"],
-  aiReview: ["enabled", "maxFiles"]
-};
-function defaultConfig() {
-  return {
-    version: 1,
-    failOn: "critical",
-    ignorePaths: [],
-    ignoreRules: [],
-    rules: {
-      secrets: { enabled: true },
-      supabaseRls: { enabled: true, publicTables: [] },
-      dependencies: { enabled: true, minSeverity: "high" },
-      aiReview: { enabled: true, maxFiles: 15 }
-    }
-  };
-}
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function readBoolean(source, key, fallback, path, warnings) {
-  const value = source[key];
-  if (value === void 0) return fallback;
-  if (typeof value === "boolean") return value;
-  warnings.push(`${path}: expected true or false, using ${String(fallback)}`);
-  return fallback;
-}
-function readStringArray(source, key, path, warnings) {
-  const value = source[key];
-  if (value === void 0) return [];
-  if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
-    return value;
-  }
-  warnings.push(`${path}: expected a list of strings, ignoring it`);
-  return [];
-}
-function readSection(rules, key, warnings) {
-  const value = rules[key];
-  if (value === void 0) return {};
-  if (!isRecord(value)) {
-    warnings.push(`rules.${key}: expected a mapping, using defaults`);
-    return {};
-  }
-  for (const unknownKey of Object.keys(value)) {
-    if (!(RULE_KEYS[key] ?? []).includes(unknownKey)) {
-      warnings.push(`rules.${key}.${unknownKey}: unknown option, ignored`);
-    }
-  }
-  return value;
-}
-function readFailOn(value, warnings) {
-  if (value === void 0) return "critical";
-  if (typeof value === "string" && FAIL_ON.includes(value)) {
-    return value;
-  }
-  warnings.push(`failOn: expected one of ${FAIL_ON.join(", ")}, using critical`);
-  return "critical";
-}
-function readSeverity(value, fallback, path, warnings) {
-  if (value === void 0) return fallback;
-  if (typeof value === "string" && SEVERITIES2.includes(value)) {
-    return value;
-  }
-  warnings.push(`${path}: expected one of ${SEVERITIES2.join(", ")}, using ${fallback}`);
-  return fallback;
-}
-function readMaxFiles(value, warnings) {
-  if (value === void 0) return 15;
-  if (typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 50) {
-    return value;
-  }
-  warnings.push("rules.aiReview.maxFiles: expected an integer between 1 and 50, using 15");
-  return 15;
-}
-function readVersion(value, warnings) {
-  if (value === void 0) return 1;
-  if (value === 1) return 1;
-  warnings.push(`version: unsupported value ${JSON.stringify(value)}, treating it as version 1`);
-  return 1;
-}
-function parseConfigObject(input) {
-  const warnings = [];
-  const config = defaultConfig();
-  if (input === void 0 || input === null) return { config, warnings };
-  if (!isRecord(input)) {
-    warnings.push("config: expected a YAML mapping, using defaults");
-    return { config, warnings };
-  }
-  for (const key of Object.keys(input)) {
-    if (!ROOT_KEYS.has(key)) warnings.push(`${key}: unknown option, ignored`);
-  }
-  config.version = readVersion(input.version, warnings);
-  config.failOn = readFailOn(input.failOn, warnings);
-  config.ignorePaths = readStringArray(input, "ignorePaths", "ignorePaths", warnings);
-  config.ignoreRules = readStringArray(input, "ignoreRules", "ignoreRules", warnings);
-  const rules = isRecord(input.rules) ? input.rules : {};
-  if (input.rules !== void 0 && !isRecord(input.rules)) {
-    warnings.push("rules: expected a mapping, using defaults");
-  } else {
-    for (const key of Object.keys(rules)) {
-      if (!(key in RULE_KEYS)) warnings.push(`rules.${key}: unknown rule, ignored`);
-    }
-  }
-  const secrets = readSection(rules, "secrets", warnings);
-  config.rules.secrets.enabled = readBoolean(secrets, "enabled", true, "rules.secrets.enabled", warnings);
-  const supabase = readSection(rules, "supabaseRls", warnings);
-  config.rules.supabaseRls.enabled = readBoolean(
-    supabase,
-    "enabled",
-    true,
-    "rules.supabaseRls.enabled",
-    warnings
-  );
-  config.rules.supabaseRls.publicTables = readStringArray(
-    supabase,
-    "publicTables",
-    "rules.supabaseRls.publicTables",
-    warnings
-  );
-  const deps = readSection(rules, "dependencies", warnings);
-  config.rules.dependencies.enabled = readBoolean(
-    deps,
-    "enabled",
-    true,
-    "rules.dependencies.enabled",
-    warnings
-  );
-  config.rules.dependencies.minSeverity = readSeverity(
-    deps.minSeverity,
-    "high",
-    "rules.dependencies.minSeverity",
-    warnings
-  );
-  const ai = readSection(rules, "aiReview", warnings);
-  config.rules.aiReview.enabled = readBoolean(ai, "enabled", true, "rules.aiReview.enabled", warnings);
-  config.rules.aiReview.maxFiles = readMaxFiles(ai.maxFiles, warnings);
-  return { config, warnings };
-}
-function parseConfig(yamlText) {
-  if (yamlText === null || yamlText === void 0 || yamlText.trim() === "") {
-    return { config: defaultConfig(), warnings: [] };
-  }
-  let parsed;
-  try {
-    parsed = (0, import_yaml.parse)(yamlText);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message.split("\n")[0] : "invalid YAML";
-    return { config: defaultConfig(), warnings: [`config: could not be parsed (${detail}), using defaults`] };
-  }
-  return parseConfigObject(parsed);
-}
-function describeConfig(config) {
-  return [
-    `version: ${config.version}`,
-    `failOn: ${config.failOn}`,
-    `ignorePaths: [${config.ignorePaths.join(", ")}]`,
-    `ignoreRules: [${config.ignoreRules.join(", ")}]`,
-    `secrets: ${config.rules.secrets.enabled ? "on" : "off"}`,
-    `supabaseRls: ${config.rules.supabaseRls.enabled ? "on" : "off"} (public: ${config.rules.supabaseRls.publicTables.join(", ") || "none"})`,
-    `dependencies: ${config.rules.dependencies.enabled ? "on" : "off"} (min ${config.rules.dependencies.minSeverity})`,
-    `aiReview: ${config.rules.aiReview.enabled ? "on" : "off"} (max ${config.rules.aiReview.maxFiles} files)`
-  ].join("\n");
-}
-
-// ../core/src/globs.ts
-function escapeRegex(text) {
-  return text.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-}
-function globToRegExp(glob) {
-  let pattern = glob.trim();
-  if (!pattern) return /$^/;
-  pattern = pattern.replace(/^\.\//, "").replace(/^\//, "");
-  if (pattern.endsWith("/")) pattern += "**";
-  const hasSlash = pattern.includes("/");
-  let out = "";
-  for (let i = 0; i < pattern.length; i += 1) {
-    const char = pattern[i];
-    if (char === "*") {
-      if (pattern[i + 1] === "*") {
-        if (pattern[i + 2] === "/") {
-          out += "(?:.*/)?";
-          i += 2;
-        } else {
-          out += ".*";
-          i += 1;
-        }
-      } else {
-        out += "[^/]*";
-      }
-    } else if (char === "?") {
-      out += "[^/]";
-    } else if (char !== void 0) {
-      out += escapeRegex(char);
-    }
-  }
-  const prefix = hasSlash ? "" : "(?:.*/)?";
-  return new RegExp(`^${prefix}${out}$`);
-}
-function isIgnored(path, patterns) {
-  const normalized = path.replace(/^\.\//, "").replace(/^\/+/, "");
-  return patterns.some((pattern) => {
-    if (!pattern.trim()) return false;
-    return globToRegExp(pattern).test(normalized);
-  });
-}
-
-// ../core/src/id.ts
-var encoder = new TextEncoder();
-function normalizeLineText(text) {
-  return text.trim().replace(/\s+/g, " ");
-}
-async function sha256Hex(input) {
-  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(input));
-  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-async function findingId(rule, file, lineText) {
-  const hash = await sha256Hex(`${rule}|${file}|${normalizeLineText(lineText)}`);
-  return hash.slice(0, 16);
-}
-
-// ../core/src/entropy.ts
-function shannonEntropy(value) {
-  if (value.length === 0) return 0;
-  const counts = /* @__PURE__ */ new Map();
-  for (const char of value) {
-    counts.set(char, (counts.get(char) ?? 0) + 1);
-  }
-  let entropy = 0;
-  for (const count of counts.values()) {
-    const probability = count / value.length;
-    entropy -= probability * Math.log2(probability);
-  }
-  return entropy;
-}
-var PLACEHOLDER_MARKERS = [
-  "your",
-  "xxx",
-  "example",
-  "changeme",
-  "change_me",
-  "change-me",
-  "placeholder",
-  "replace",
-  "dummy",
-  "redacted",
-  "sample",
-  "fake",
-  "todo",
-  "fixme",
-  "localhost",
-  "secret_here"
-];
-function credentialPartOf(value) {
-  const match = /^[a-z][a-z0-9+.-]*:\/\/([^/\s]*)(\S*)$/i.exec(value);
-  if (!match) return null;
-  const authority = match[1] ?? "";
-  const rest = match[2] ?? "";
-  const at = authority.lastIndexOf("@");
-  if (at === -1) return "";
-  const userinfo = authority.slice(0, at);
-  const colon = userinfo.indexOf(":");
-  const password = colon === -1 ? "" : userinfo.slice(colon + 1);
-  return `${password}${rest}`;
-}
-function looksLikePlaceholder(value) {
-  const trimmed = value.trim();
-  if (trimmed.length < 8) return true;
-  if (/^(.)\1+$/.test(trimmed)) return true;
-  if (/^[<{$]/.test(trimmed)) return true;
-  if (trimmed.includes(" ")) return true;
-  const credentialPart = credentialPartOf(trimmed);
-  const haystack = (credentialPart ?? trimmed).toLowerCase();
-  if (PLACEHOLDER_MARKERS.some((marker) => haystack.includes(marker))) return true;
-  const lower = trimmed.toLowerCase();
-  if (/^test[_-]/.test(lower)) return true;
-  if (/\*{4,}/.test(trimmed)) return true;
-  if (/^[./~]/.test(trimmed)) return true;
-  return false;
-}
-function maskValue(value) {
-  if (value.length <= 8) return "...";
-  return `${value.slice(0, 4)}...`;
-}
-function toEnvName(identifier) {
-  return identifier.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[^A-Za-z0-9]+/g, "_").toUpperCase();
-}
-
-// ../core/src/jwt.ts
-function base64UrlDecode(input) {
-  try {
-    const base64 = input.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
-    const binary = atob(padded);
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  } catch {
-    return null;
-  }
-}
-function decodeJwtPayload(token) {
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const payload = parts[1];
-  if (!payload) return null;
-  const json = base64UrlDecode(payload);
-  if (!json) return null;
-  try {
-    const parsed = JSON.parse(json);
-    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-      return parsed;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-function jwtRole(token) {
-  const payload = decodeJwtPayload(token);
-  const role = payload?.role;
-  return typeof role === "string" ? role : null;
-}
-var JWT_SOURCE = "eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}";
-
-// ../core/src/secret-rules.ts
-var JWT_ASSIGNMENT = new RegExp(
-  `(?:secret|token|api[_-]?key|password|passwd|pwd|credential|auth)[A-Za-z0-9_]*["']?\\s*[:=]\\s*["'\`](${JWT_SOURCE})["'\`]`,
-  "gdi"
-);
-var SECRET_RULES = [
-  {
-    id: "secrets/aws-access-key",
-    title: "AWS access key id committed",
-    severity: "critical",
-    re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/gd,
-    hint: "Deactivate the key in IAM, then load it from a secret manager or CI secret."
-  },
-  {
-    id: "secrets/github-token",
-    title: "GitHub token committed",
-    severity: "critical",
-    re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/gd,
-    hint: "Revoke the token in GitHub settings; tokens in git history stay valid until revoked."
-  },
-  {
-    id: "secrets/private-key",
-    title: "Private key committed",
-    severity: "critical",
-    re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/gd,
-    hint: "Rotate the key pair and keep the private half outside the repository."
-  },
-  {
-    id: "secrets/slack-token",
-    title: "Slack token committed",
-    severity: "critical",
-    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/gd,
-    hint: "Revoke the token in the Slack app configuration."
-  },
-  {
-    id: "secrets/stripe-live-key",
-    title: "Stripe live secret key committed",
-    severity: "critical",
-    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/gd,
-    hint: "Roll the key in the Stripe dashboard immediately; live keys can move money."
-  },
-  {
-    id: "secrets/google-api-key",
-    title: "Google API key committed",
-    severity: "critical",
-    re: /\bAIza[0-9A-Za-z_-]{35}\b/gd,
-    hint: "Restrict or rotate the key in the Google Cloud console."
-  },
-  {
-    id: "secrets/supabase-secret-key",
-    title: "Supabase secret key committed",
-    severity: "critical",
-    re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/gd,
-    hint: "Rotate the key in Supabase; secret keys bypass Row Level Security."
-  },
-  {
-    id: "secrets/supabase-service-role",
-    title: "Supabase service-role JWT committed",
-    severity: "critical",
-    re: new RegExp(`(${JWT_SOURCE})`, "gd"),
-    valueGroup: 1,
-    accept: (value) => jwtRole(value) === "service_role",
-    hint: "This key bypasses Row Level Security. Rotate the JWT secret in Supabase and keep the key server-side."
-  },
-  {
-    id: "secrets/db-url-with-password",
-    title: "Database URL with an inline password",
-    severity: "high",
-    re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/gd,
-    hint: "Move the password into a secret and use a connection string assembled at runtime."
-  },
-  {
-    id: "secrets/jwt-in-secret-variable",
-    title: "JWT assigned to a secret-named variable",
-    severity: "high",
-    re: JWT_ASSIGNMENT,
-    valueGroup: 1,
-    // Public anon keys are meant to be shipped to browsers; service-role keys have their own rule.
-    accept: (value) => jwtRole(value) !== "anon",
-    hint: "Treat tokens as secrets and read them from the environment."
-  }
-];
-var ASSIGNMENT = /([A-Za-z_$][\w$]*)\s*[:=]\s*["'`]([^"'`\n]{20,})["'`]/g;
-var SENSITIVE_NAME = /(secret|token|api[_-]?key|passw(or)?d|credential|private[_-]?key)/i;
-var ENTROPY_RULE = {
-  id: "secrets/high-entropy",
-  title: "High-entropy string assigned to a sensitive name",
-  severity: "high",
-  re: /a^/gd,
-  // never used directly; the scan below is contextual
-  hint: "This looks like a credential. Load it from the environment instead of committing it."
-};
-function findEntropyMatch(line) {
-  for (const match of line.matchAll(ASSIGNMENT)) {
-    const identifier = match[1];
-    const value = match[2];
-    if (!identifier || !value) continue;
-    if (!SENSITIVE_NAME.test(identifier)) continue;
-    if (looksLikePlaceholder(value)) continue;
-    const entropy = shannonEntropy(value);
-    if (entropy <= 4) continue;
-    const start = (match.index ?? 0) + match[0].lastIndexOf(value);
-    return { value, start, end: start + value.length, identifier, entropy, rule: ENTROPY_RULE };
-  }
-  return null;
-}
-
-// ../core/src/redact.ts
-function redactRule(text, rule) {
-  const group = rule.valueGroup ?? 0;
-  let output = "";
-  let cursor = 0;
-  const rules = [];
-  for (const match of text.matchAll(rule.re)) {
-    const range = match.indices?.[group];
-    if (!range) continue;
-    const value = text.slice(range[0], range[1]);
-    if (rule.accept && !rule.accept(value)) continue;
-    output += text.slice(cursor, range[0]);
-    output += `[REDACTED:${rule.id}]`;
-    cursor = range[1];
-    rules.push(rule.id);
-  }
-  if (rules.length === 0) return { text, rules };
-  return { text: output + text.slice(cursor), rules };
-}
-function redactText(text) {
-  let working = text;
-  const rules = [];
-  for (const rule of SECRET_RULES) {
-    const result = redactRule(working, rule);
-    working = result.text;
-    rules.push(...result.rules);
-  }
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const match = findEntropyMatch(working);
-    if (!match) break;
-    working = `${working.slice(0, match.start)}[REDACTED:${match.rule.id}]${working.slice(match.end)}`;
-    rules.push(match.rule.id);
-  }
-  return { text: working, rules };
-}
-function redactPatch(patch) {
-  return patch.split("\n").map((line) => redactText(line).text).join("\n");
-}
-function redactDiff(files) {
-  const redactions = [];
-  const redacted = files.map((file) => {
-    const additions = file.additions.map((addition) => {
-      const result = redactText(addition.text);
-      for (const rule of result.rules) {
-        redactions.push({ file: file.path, line: addition.line, rule });
-      }
-      return { line: addition.line, text: result.text };
-    });
-    const next = { path: file.path, status: file.status, additions };
-    if (file.patch !== void 0) next.patch = redactPatch(file.patch);
-    return next;
-  });
-  return { files: redacted, redactions };
-}
-
-// ../core/src/analyzers/secrets.ts
-var LOCKFILES = /* @__PURE__ */ new Set([
-  "pnpm-lock.yaml",
-  "package-lock.json",
-  "yarn.lock",
-  "bun.lockb",
-  "npm-shrinkwrap.json",
-  "composer.lock",
-  "poetry.lock",
-  "Cargo.lock",
-  "go.sum",
-  "Gemfile.lock"
-]);
-var CODE_EXTENSIONS = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
-function isSecretScannableFile(path, ignorePaths) {
-  const base = path.slice(path.lastIndexOf("/") + 1);
-  if (LOCKFILES.has(base)) return false;
-  if (/\.(min\.js|map|lock|png|jpe?g|gif|svg|ico|woff2?|ttf|pdf|zip|wasm)$/i.test(path)) return false;
-  if (isIgnored(path, ignorePaths)) return false;
-  return true;
-}
-var URL_IN_TEXT = /[a-z][a-z0-9+.-]*:\/\/\S+/gi;
-function mentionsExample(text) {
-  return /example|placeholder|sample|fake/i.test(text.replace(URL_IN_TEXT, " "));
-}
-function isMarkdownExample(path, line, history) {
-  if (!/\.(md|mdx)$/i.test(path)) return false;
-  return mentionsExample(line) || history.slice(-10).some(mentionsExample);
-}
-function inferIdentifier(line) {
-  const declaration = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
-  if (declaration?.[1]) return declaration[1];
-  const assignment = /^\s*([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
-  return assignment?.[1];
-}
-function suggestionFor(file, line, value, identifier) {
-  if (/(^|\/)\.env(\.|$)/.test(file)) return void 0;
-  const dot = file.lastIndexOf(".");
-  if (dot < 0 || !CODE_EXTENSIONS.has(file.slice(dot))) return void 0;
-  const name = identifier ?? inferIdentifier(line);
-  if (!name) return void 0;
-  const at = line.indexOf(value);
-  const quoteBefore = at > 0 ? line[at - 1] : void 0;
-  const quoteAfter = line[at + value.length];
-  if (quoteBefore !== '"' && quoteBefore !== "'") return void 0;
-  if (quoteAfter !== quoteBefore) return void 0;
-  const quoted = `${quoteBefore}${value}${quoteAfter}`;
-  const replacement = line.replace(quoted, `process.env.${toEnvName(name)}`);
-  if (replacement === line || replacement.includes("\n")) return void 0;
-  return { replacement };
-}
-function ruleExplanation(rule, value) {
-  return `${rule.hint} Masked match: ${maskValue(value)} (${value.length} characters).`;
-}
-async function findingFor(file, addition, rule, value, identifier) {
-  const finding = {
-    id: await findingId(rule.id, file.path, addition.text),
-    rule: rule.id,
-    severity: rule.severity,
-    file: file.path,
-    line: addition.line,
-    title: rule.title,
-    explanation: ruleExplanation(rule, value),
-    source: "secrets"
-  };
-  const fix = suggestionFor(file.path, addition.text, value, identifier);
-  if (fix) finding.fix = fix;
-  return finding;
-}
-async function analyzeSecrets(ctx) {
-  if (!ctx.config.rules.secrets.enabled) return [];
-  const findings = [];
-  for (const file of ctx.files) {
-    if (!isSecretScannableFile(file.path, ctx.config.ignorePaths)) continue;
-    const recent = [];
-    const remember = (text) => {
-      recent.push(text);
-      if (recent.length > 10) recent.shift();
-    };
-    for (const addition of file.additions) {
-      const line = addition.text;
-      const isExample = isMarkdownExample(file.path, line, recent);
-      remember(line);
-      if (isExample) continue;
-      let matched = false;
-      for (const rule of SECRET_RULES) {
-        if (matched) break;
-        for (const match of line.matchAll(rule.re)) {
-          const range = match.indices?.[rule.valueGroup ?? 0];
-          if (!range) continue;
-          const value = line.slice(range[0], range[1]);
-          if (rule.accept && !rule.accept(value)) continue;
-          findings.push(await findingFor(file, addition, rule, value));
-          matched = true;
-          break;
-        }
-      }
-      if (matched) continue;
-      const entropy = findEntropyMatch(line);
-      if (entropy) {
-        findings.push(await findingFor(file, addition, entropy.rule, entropy.value, entropy.identifier));
-      }
-    }
-  }
-  return findings;
-}
-var secretsAnalyzer = { name: "secrets", run: analyzeSecrets };
-
-// ../core/src/sql.ts
-var IDENT = `(?:"(?:[^"]|"")*"|[A-Za-z_][\\w$]*)`;
-var QUALIFIED = `(${IDENT}(?:\\s*\\.\\s*${IDENT})?)`;
-function skipString(text, start, quote) {
-  let i = start + 1;
-  while (i < text.length) {
-    if (text[i] === quote) {
-      if (text[i + 1] === quote) {
-        i += 2;
-        continue;
-      }
-      return i + 1;
-    }
-    i += 1;
-  }
-  return text.length;
-}
-function skipDollarQuote(text, start) {
-  const tagMatch = /^\$[A-Za-z_]*\$/.exec(text.slice(start));
-  if (!tagMatch) return start + 1;
-  const tag = tagMatch[0];
-  const end = text.indexOf(tag, start + tag.length);
-  return end === -1 ? text.length : end + tag.length;
-}
-function splitSql(additions) {
-  const text = additions.map((addition) => addition.text).join("\n");
-  const lineStarts = [];
-  let cursor = 0;
-  for (const addition of additions) {
-    lineStarts.push({ offset: cursor, line: addition.line });
-    cursor += addition.text.length + 1;
-  }
-  const statements = [];
-  let statementStart = 0;
-  const push = (end) => {
-    let start = statementStart;
-    while (start < end) {
-      const char = text[start];
-      if (char === " " || char === "	" || char === "\n" || char === "\r") {
-        start += 1;
-      } else if (char === "-" && text[start + 1] === "-") {
-        const newline = text.indexOf("\n", start);
-        start = newline === -1 || newline > end ? end : newline + 1;
-      } else if (char === "/" && text[start + 1] === "*") {
-        const close = text.indexOf("*/", start + 2);
-        start = close === -1 || close > end ? end : close + 2;
-      } else {
-        break;
-      }
-    }
-    const raw = text.slice(start, end);
-    if (raw.trim().length > 0) {
-      statements.push({ text: raw.trim(), offset: start });
-    }
-    statementStart = end + 1;
-  };
-  let i = 0;
-  while (i < text.length) {
-    const char = text[i];
-    if (char === "'") {
-      i = skipString(text, i, "'");
-    } else if (char === '"') {
-      i = skipString(text, i, '"');
-    } else if (char === "$") {
-      i = skipDollarQuote(text, i);
-    } else if (char === "-" && text[i + 1] === "-") {
-      const newline = text.indexOf("\n", i);
-      i = newline === -1 ? text.length : newline + 1;
-    } else if (char === "/" && text[i + 1] === "*") {
-      const end = text.indexOf("*/", i + 2);
-      i = end === -1 ? text.length : end + 2;
-    } else if (char === ";") {
-      push(i);
-      i += 1;
-    } else {
-      i += 1;
-    }
-  }
-  if (statementStart < text.length) push(text.length);
-  return {
-    statements,
-    length: text.length,
-    lineAt(offset) {
-      let line = lineStarts[0]?.line ?? 1;
-      for (const entry of lineStarts) {
-        if (entry.offset <= offset) line = entry.line;
-        else break;
-      }
-      return line;
-    }
-  };
-}
-function maskSql(text) {
-  const out = text.split("");
-  const blank = (from, to) => {
-    for (let i2 = from; i2 < to && i2 < out.length; i2 += 1) {
-      if (out[i2] !== "\n") out[i2] = " ";
-    }
-  };
-  let i = 0;
-  while (i < text.length) {
-    const char = text[i];
-    if (char === "-" && text[i + 1] === "-") {
-      const end = text.indexOf("\n", i);
-      const stop = end === -1 ? text.length : end;
-      blank(i, stop);
-      i = stop;
-    } else if (char === "/" && text[i + 1] === "*") {
-      const end = text.indexOf("*/", i + 2);
-      const stop = end === -1 ? text.length : end + 2;
-      blank(i, stop);
-      i = stop;
-    } else if (char === "'") {
-      const stop = skipString(text, i, "'");
-      blank(i, stop);
-      i = stop;
-    } else if (char === "$") {
-      const stop = skipDollarQuote(text, i);
-      if (stop === i + 1) {
-        i += 1;
-      } else {
-        blank(i, stop);
-        i = stop;
-      }
-    } else {
-      i += 1;
-    }
-  }
-  return out.join("");
-}
-function unquote(identifier) {
-  const trimmed = identifier.trim();
-  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
-    return trimmed.slice(1, -1).replace(/""/g, '"');
-  }
-  return trimmed.replace(/"/g, "");
-}
-function parseTableName(raw) {
-  const parts = [];
-  let current = "";
-  let inQuotes = false;
-  for (let i = 0; i < raw.length; i += 1) {
-    const char = raw[i];
-    if (char === '"') {
-      inQuotes = !inQuotes;
-      current += char;
-    } else if (char === "." && !inQuotes) {
-      parts.push(current);
-      current = "";
-    } else if (char !== void 0) {
-      current += char;
-    }
-  }
-  parts.push(current);
-  const cleaned = parts.map((part) => unquote(part).trim()).filter(Boolean);
-  const name = cleaned[cleaned.length - 1] ?? "";
-  const schema = cleaned.length > 1 ? cleaned[cleaned.length - 2] ?? "public" : "public";
-  return {
-    schema: schema.toLowerCase(),
-    name: name.toLowerCase(),
-    key: `${schema.toLowerCase()}.${name.toLowerCase()}`,
-    display: `${schema.toLowerCase()}.${name.toLowerCase()}`
-  };
-}
-var SQL_PATTERNS = {
-  createTable: new RegExp(
-    `create\\s+(?:or\\s+replace\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?${QUALIFIED}`,
-    "i"
-  ),
-  enableRls: new RegExp(
-    `alter\\s+table\\s+(?:only\\s+)?${QUALIFIED}\\s+enable\\s+row\\s+level\\s+security`,
-    "i"
-  ),
-  createPolicy: new RegExp(
-    `create\\s+policy\\s+(?:if\\s+not\\s+exists\\s+)?(?:"(?:[^"]|"")*"|[A-Za-z_][\\w$]*)\\s+on\\s+${QUALIFIED}`,
-    "i"
-  ),
-  grant: /grant\s+([\s\S]*?)\s+on\s+([\s\S]*?)\s+to\s+([\s\S]*)/i,
-  openPolicy: /(?:using|with\s+check)\s*\(\s*true\s*\)/i,
-  bucketInsert: /insert\s+into\s+storage\s*\.\s*buckets\b/i
-};
-
-// ../core/src/analyzers/supabase.ts
-var SERVER_PATH = /(^|\/)(server|api|actions|middleware|jobs|workers)\/|\.server\.[cm]?[jt]sx?$|\/(route|middleware)\.[cm]?[jt]sx?$/i;
-var CLIENT_PATH = /\.(tsx|jsx)$|(^|\/)(components|hooks|pages|public)\//i;
-var CLIENT_NAME = /(^|\/)(client|browser)\.[cm]?[jt]sx?$/i;
-var USE_CLIENT = /^\s*["']use client["']/;
-var SERVICE_KEY_PATTERNS = [/\bSUPABASE_SERVICE_ROLE_KEY\b/, /\bservice_role\b/, /\bsb_secret_/];
-function isClientFile(path, additions) {
-  if (SERVER_PATH.test(path)) return false;
-  if (additions.some((addition) => USE_CLIENT.test(addition.text))) return true;
-  return CLIENT_PATH.test(path) || CLIENT_NAME.test(path);
-}
-function isPublicTable(table, allowlist) {
-  return allowlist.some((entry) => {
-    const normalized = entry.toLowerCase().trim().replace(/^public\./, "").replace(/"/g, "");
-    return normalized === table.name || normalized === table.key;
-  });
-}
-function textAt(file, line) {
-  return file.additions.find((addition) => addition.line === line)?.text ?? "";
-}
-async function analyzeSupabase(ctx) {
-  if (!ctx.config.rules.supabaseRls.enabled) return [];
-  const findings = [];
-  const allowlist = ctx.config.rules.supabaseRls.publicTables;
-  const sqlFiles = ctx.files.filter(
-    (file) => file.path.toLowerCase().endsWith(".sql") && !isIgnored(file.path, ctx.config.ignorePaths)
-  );
-  const rlsEnabled = /* @__PURE__ */ new Set();
-  const createdTables = [];
-  const openPolicies = [];
-  const anonGrants = [];
-  const publicBuckets = [];
-  for (const file of sqlFiles) {
-    const chunk = splitSql(file.additions);
-    for (const statement of chunk.statements) {
-      const text = statement.text;
-      const sql = maskSql(text);
-      const rls = SQL_PATTERNS.enableRls.exec(sql);
-      if (rls?.[1]) rlsEnabled.add(parseTableName(rls[1]).key);
-      const created = SQL_PATTERNS.createTable.exec(sql);
-      if (created?.[1]) {
-        createdTables.push({
-          file,
-          line: chunk.lineAt(statement.offset + created.index),
-          table: parseTableName(created[1]),
-          text
-        });
-      }
-      const policy = SQL_PATTERNS.createPolicy.exec(sql);
-      if (policy?.[1] && SQL_PATTERNS.openPolicy.test(sql)) {
-        openPolicies.push({
-          file,
-          line: chunk.lineAt(statement.offset + policy.index),
-          table: parseTableName(policy[1]),
-          text
-        });
-      }
-      const grant = SQL_PATTERNS.grant.exec(sql);
-      if (grant) {
-        const privileges = grant[1] ?? "";
-        const grantees = grant[3] ?? "";
-        const writes = /\b(all|insert|update|delete|truncate)\b/i.test(privileges);
-        const grantsAnon = /\banon\b/i.test(grantees);
-        if (writes && grantsAnon) {
-          anonGrants.push({ file, line: chunk.lineAt(statement.offset), text });
-        }
-      }
-      if (SQL_PATTERNS.bucketInsert.test(sql) && /\bpublic\b/i.test(sql) && /\btrue\b/i.test(sql)) {
-        publicBuckets.push({ file, line: chunk.lineAt(statement.offset), text });
-      }
-    }
-  }
-  const seenTables = /* @__PURE__ */ new Set();
-  for (const hit of createdTables) {
-    const table = hit.table;
-    if (!table || isPublicTable(table, allowlist)) continue;
-    if (seenTables.has(table.key)) continue;
-    seenTables.add(table.key);
-    if (rlsEnabled.has(table.key)) continue;
-    findings.push({
-      id: await findingId("supabase/rls-missing", hit.file.path, textAt(hit.file, hit.line)),
-      rule: "supabase/rls-missing",
-      severity: "critical",
-      file: hit.file.path,
-      line: hit.line,
-      title: "Row Level Security is not enabled for a new table",
-      explanation: `\`${table.display}\` is created in this pull request without \`alter table ... enable row level security\`. With Supabase's anon key, any client can read and write every row. A migration outside this PR might already enable RLS for this table \u2014 if it does, ignore this finding. Otherwise add:
-
-\`\`\`sql
-alter table ${table.display} enable row level security;
-\`\`\``,
-      source: "supabase"
-    });
-  }
-  for (const hit of openPolicies) {
-    if (hit.table && isPublicTable(hit.table, allowlist)) continue;
-    const label = hit.table?.display ?? "this table";
-    findings.push({
-      id: await findingId("supabase/policy-open", hit.file.path, textAt(hit.file, hit.line)),
-      rule: "supabase/policy-open",
-      severity: "high",
-      file: hit.file.path,
-      line: hit.line,
-      title: "Permissive RLS policy allows every row",
-      explanation: `The policy on \`${label}\` uses \`using (true)\` or \`with check (true)\`, which removes the row filter for the role it applies to. Scope it to the owner instead, for example \`using (auth.uid() = user_id)\`.`,
-      source: "supabase"
-    });
-  }
-  for (const hit of anonGrants) {
-    findings.push({
-      id: await findingId("supabase/anon-grant", hit.file.path, textAt(hit.file, hit.line)),
-      rule: "supabase/anon-grant",
-      severity: "high",
-      file: hit.file.path,
-      line: hit.line,
-      title: "Anonymous role can write to a table",
-      explanation: "`grant ... to anon` with INSERT/UPDATE/DELETE lets unauthenticated requests modify rows, regardless of RLS policies. Grant only SELECT to anon and send writes through an authenticated role.",
-      source: "supabase"
-    });
-  }
-  for (const hit of publicBuckets) {
-    findings.push({
-      id: await findingId("supabase/public-bucket", hit.file.path, textAt(hit.file, hit.line)),
-      rule: "supabase/public-bucket",
-      severity: "medium",
-      file: hit.file.path,
-      line: hit.line,
-      title: "Storage bucket created as public",
-      explanation: "A public bucket serves every object to anyone who has the URL. Confirm that this is intended; otherwise create the bucket as private and hand out signed URLs.",
-      source: "supabase"
-    });
-  }
-  for (const file of ctx.files) {
-    if (isIgnored(file.path, ctx.config.ignorePaths)) continue;
-    if (!isClientFile(file.path, file.additions)) continue;
-    for (const addition of file.additions) {
-      if (!SERVICE_KEY_PATTERNS.some((pattern) => pattern.test(addition.text))) continue;
-      findings.push({
-        id: await findingId("supabase/service-key-client", file.path, addition.text),
-        rule: "supabase/service-key-client",
-        severity: "critical",
-        file: file.path,
-        line: addition.line,
-        title: "Service-role key referenced in client code",
-        explanation: "This file runs in the browser, so the service-role key would be shipped to every user and would bypass Row Level Security. Move the query into a server route or server action and read the key from the server environment.",
-        source: "supabase"
-      });
-    }
-  }
-  return findings;
-}
-var supabaseAnalyzer = { name: "supabase", run: analyzeSupabase };
-
-// ../core/src/cvss.ts
-function parseVector(vector) {
-  if (!/^CVSS:3\.[01]\//.test(vector)) return null;
-  const metrics = {};
-  for (const part of vector.trim().split("/").slice(1)) {
-    const [key, value] = part.split(":");
-    if (key && value) metrics[key] = value;
-  }
-  return metrics;
-}
-var AV = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 };
-var AC = { L: 0.77, H: 0.44 };
-var UI = { N: 0.85, R: 0.62 };
-var CIA = { H: 0.56, L: 0.22, N: 0 };
-function roundUp(value) {
-  const shifted = value * 10;
-  const rounded = Math.ceil(Number(shifted.toFixed(4)));
-  return rounded / 10;
-}
-function cvssBaseScore(vector) {
-  const metrics = parseVector(vector);
-  if (!metrics) return null;
-  const scopeChanged = metrics.S === "C";
-  const av = AV[metrics.AV ?? ""];
-  const ac = AC[metrics.AC ?? ""];
-  const ui = UI[metrics.UI ?? ""];
-  const c = CIA[metrics.C ?? ""];
-  const i = CIA[metrics.I ?? ""];
-  const a = CIA[metrics.A ?? ""];
-  const prTable = scopeChanged ? { N: 0.85, L: 0.68, H: 0.5 } : { N: 0.85, L: 0.62, H: 0.27 };
-  const pr = prTable[metrics.PR ?? ""];
-  if ([av, ac, ui, c, i, a, pr].some((value) => value === void 0)) return null;
-  const impactBase = 1 - (1 - c) * (1 - i) * (1 - a);
-  const impact = scopeChanged ? 7.52 * (impactBase - 0.029) - 3.25 * Math.pow(impactBase - 0.02, 15) : 6.42 * impactBase;
-  const exploitability = 8.22 * av * ac * pr * ui;
-  if (impact <= 0) return 0;
-  const base = scopeChanged ? roundUp(Math.min(1.08 * (impact + exploitability), 10)) : roundUp(Math.min(impact + exploitability, 10));
-  return base;
-}
 
 // ../../node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/external.js
 var external_exports = {};
@@ -33643,6 +32689,1111 @@ var coerce = {
 };
 var NEVER = INVALID;
 
+// ../core/src/config.ts
+var CONFIG_PATH = ".repo-doctor.yml";
+var LEGACY_CONFIG_PATH = ".prdoctor.yml";
+var FAIL_ON = ["critical", "high", "medium", "never"];
+var CONFIDENCE = ["high", "medium", "low"];
+var passSchema = external_exports.object({
+  categories: external_exports.union([external_exports.literal("all"), external_exports.array(external_exports.enum(CATEGORIES))]).optional(),
+  failOn: external_exports.enum(FAIL_ON).optional(),
+  minConfidence: external_exports.enum(CONFIDENCE).optional()
+});
+var ruleOverrideSchema = external_exports.union([
+  external_exports.literal("off"),
+  external_exports.object({
+    severity: external_exports.enum(SEVERITIES).optional(),
+    options: external_exports.record(external_exports.unknown()).optional()
+  })
+]);
+var configSchema = external_exports.object({
+  version: external_exports.literal(2).optional(),
+  preset: external_exports.enum(["vibecoder", "strict", "minimal"]).optional(),
+  passes: external_exports.object({
+    commit: passSchema.optional(),
+    pr: passSchema.optional(),
+    scheduled: passSchema.extend({
+      cron: external_exports.string().min(1).optional(),
+      history: external_exports.boolean().optional(),
+      openIssue: external_exports.boolean().optional()
+    }).optional()
+  }).optional(),
+  rules: external_exports.record(ruleOverrideSchema).optional(),
+  verify: external_exports.object({
+    commands: external_exports.record(external_exports.string()).optional(),
+    timeoutSec: external_exports.number().int().positive().max(3600).optional()
+  }).optional(),
+  agents: external_exports.object({
+    detect: external_exports.object({
+      branchPrefixes: external_exports.array(external_exports.string()).optional(),
+      trailers: external_exports.array(external_exports.string()).optional(),
+      bots: external_exports.array(external_exports.string()).optional()
+    }).optional(),
+    profile: external_exports.enum(["default", "strict"]).optional()
+  }).optional(),
+  ignore: external_exports.object({ paths: external_exports.array(external_exports.string()).optional(), rules: external_exports.array(external_exports.string()).optional() }).optional(),
+  baseline: external_exports.string().min(1).optional()
+});
+var V1_KEYS = /* @__PURE__ */ new Set(["version", "failOn", "ignorePaths", "ignoreRules", "rules"]);
+function defaultConfig() {
+  return {
+    version: 2,
+    preset: "vibecoder",
+    passes: {
+      commit: {
+        categories: ["secrets", "agent-safety", "test-integrity", "verify"],
+        failOn: "critical",
+        minConfidence: "high"
+      },
+      pr: { categories: "all", failOn: "critical", minConfidence: "medium" },
+      scheduled: {
+        categories: "all",
+        failOn: "never",
+        minConfidence: "low",
+        cron: "0 3 * * 1",
+        history: false,
+        openIssue: true
+      }
+    },
+    rules: {},
+    verify: {
+      commands: { lint: "pnpm lint", typecheck: "pnpm typecheck", test: "pnpm test", build: "pnpm build" },
+      timeoutSec: 600
+    },
+    agents: {
+      detect: {
+        branchPrefixes: ["claude/", "copilot/", "cursor/", "codex/", "agent/"],
+        trailers: ["Co-authored-by: Claude", "Co-authored-by: Copilot", "Generated with"],
+        bots: ["copilot", "copilot-swe-agent", "claude", "codex", "cursor", "devin", "dependabot[bot]"]
+      },
+      profile: "strict"
+    },
+    ignore: { paths: [], rules: [] },
+    baseline: ".repo-doctor/baseline.json"
+  };
+}
+function applyPreset(config, preset, explicit) {
+  config.preset = preset;
+  if (preset === "strict") {
+    for (const pass of ["commit", "pr"]) {
+      if (!explicit[pass]) config.passes[pass].failOn = "high";
+    }
+    return;
+  }
+  if (preset === "minimal") {
+    const minimal = ["secrets", "supabase", "cicd"];
+    for (const pass of ["commit", "pr"]) {
+      if (!explicit[pass]) config.passes[pass].categories = minimal;
+    }
+  }
+}
+function issueText(issue) {
+  const path = issue.path.join(".");
+  return path === "" ? issue.message : `${path}: ${issue.message}`;
+}
+function migrateV1(input, warnings) {
+  const config = defaultConfig();
+  warnings.push(
+    `\`${LEGACY_CONFIG_PATH}\` is deprecated: rename it to \`${CONFIG_PATH}\` and set \`version: 2\` (\`repo-doctor init --migrate\` does this for you).`
+  );
+  const failOn = input.failOn;
+  if (typeof failOn === "string" && FAIL_ON.includes(failOn)) {
+    const value = failOn;
+    config.passes.commit.failOn = value;
+    config.passes.pr.failOn = value;
+  } else if (failOn !== void 0) {
+    warnings.push(`failOn: expected one of ${FAIL_ON.join(", ")}, using critical`);
+  }
+  config.ignore.paths = stringList(input.ignorePaths, "ignorePaths", warnings);
+  config.ignore.rules = stringList(input.ignoreRules, "ignoreRules", warnings);
+  const rules = isRecord(input.rules) ? input.rules : {};
+  if (input.rules !== void 0 && !isRecord(input.rules)) {
+    warnings.push("rules: expected a mapping, using defaults");
+  }
+  const secrets = isRecord(rules.secrets) ? rules.secrets : {};
+  if (secrets.enabled === false) config.rules["SEC-*"] = "off";
+  const supabase = isRecord(rules.supabaseRls) ? rules.supabaseRls : {};
+  if (supabase.enabled === false) config.rules["SBA-*"] = "off";
+  const publicTables = stringList(supabase.publicTables, "rules.supabaseRls.publicTables", warnings);
+  if (publicTables.length > 0) config.rules["SBA-001"] = { options: { publicTables } };
+  const deps = isRecord(rules.dependencies) ? rules.dependencies : {};
+  if (deps.enabled === false) config.rules["DEP-*"] = "off";
+  if (typeof deps.minSeverity === "string" && SEVERITIES.includes(deps.minSeverity)) {
+    config.rules["DEP-001"] = { severity: deps.minSeverity };
+  }
+  const ai = isRecord(rules.aiReview) ? rules.aiReview : {};
+  if (ai.enabled === false) config.rules["AIR-001"] = "off";
+  if (typeof ai.maxFiles === "number" && Number.isInteger(ai.maxFiles) && ai.maxFiles > 0) {
+    config.rules["AIR-001"] = {
+      ...config.rules["AIR-001"] && config.rules["AIR-001"] !== "off" ? config.rules["AIR-001"] : {},
+      options: { maxFiles: ai.maxFiles }
+    };
+  }
+  return config;
+}
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function stringList(value, path, warnings) {
+  if (value === void 0) return [];
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value;
+  warnings.push(`${path}: expected a list of strings, ignoring it`);
+  return [];
+}
+function parseConfigObject(input) {
+  if (input === void 0 || input === null) return { config: defaultConfig(), warnings: [] };
+  if (!isRecord(input)) {
+    return { config: defaultConfig(), warnings: ["config: expected a YAML mapping, using defaults"] };
+  }
+  const isV1 = input.version === 1 || input.version === void 0 && Object.keys(input).some((key) => V1_KEYS.has(key) && key !== "version");
+  if (isV1) {
+    const warnings2 = [];
+    const config2 = migrateV1(input, warnings2);
+    return { config: config2, warnings: warnings2, deprecated: true };
+  }
+  const parsed = configSchema.safeParse(input);
+  if (!parsed.success) {
+    const warnings2 = parsed.error.issues.map(issueText);
+    return { config: defaultConfig(), warnings: warnings2.length > 0 ? warnings2 : ["config: invalid, using defaults"] };
+  }
+  const value = parsed.data;
+  const config = defaultConfig();
+  const warnings = [];
+  for (const key of Object.keys(input)) {
+    if (!(key in configSchema.shape)) warnings.push(`${key}: unknown option, ignored`);
+  }
+  const explicit = { commit: false, pr: false, scheduled: false, manual: false, local: false };
+  for (const pass of ["commit", "pr"]) {
+    const section = value.passes?.[pass];
+    if (!section) continue;
+    if (section.failOn !== void 0) {
+      config.passes[pass].failOn = section.failOn;
+      explicit[pass] = true;
+    }
+    if (section.categories !== void 0) config.passes[pass].categories = section.categories;
+    if (section.minConfidence !== void 0) config.passes[pass].minConfidence = section.minConfidence;
+  }
+  const scheduled = value.passes?.scheduled;
+  if (scheduled) {
+    if (scheduled.failOn !== void 0) config.passes.scheduled.failOn = scheduled.failOn;
+    if (scheduled.categories !== void 0) config.passes.scheduled.categories = scheduled.categories;
+    if (scheduled.minConfidence !== void 0) {
+      config.passes.scheduled.minConfidence = scheduled.minConfidence;
+    }
+    if (scheduled.cron !== void 0) config.passes.scheduled.cron = scheduled.cron;
+    if (scheduled.history !== void 0) config.passes.scheduled.history = scheduled.history;
+    if (scheduled.openIssue !== void 0) config.passes.scheduled.openIssue = scheduled.openIssue;
+  }
+  if (value.rules !== void 0) config.rules = value.rules;
+  if (value.verify?.commands !== void 0) config.verify.commands = value.verify.commands;
+  if (value.verify?.timeoutSec !== void 0) config.verify.timeoutSec = value.verify.timeoutSec;
+  if (value.agents?.detect?.branchPrefixes !== void 0) {
+    config.agents.detect.branchPrefixes = value.agents.detect.branchPrefixes;
+  }
+  if (value.agents?.detect?.trailers !== void 0) config.agents.detect.trailers = value.agents.detect.trailers;
+  if (value.agents?.detect?.bots !== void 0) config.agents.detect.bots = value.agents.detect.bots;
+  if (value.agents?.profile !== void 0) config.agents.profile = value.agents.profile;
+  if (value.ignore?.paths !== void 0) config.ignore.paths = value.ignore.paths;
+  if (value.ignore?.rules !== void 0) config.ignore.rules = value.ignore.rules;
+  if (value.baseline !== void 0) config.baseline = value.baseline;
+  applyPreset(config, value.preset ?? "vibecoder", explicit);
+  for (const key of Object.keys(config.rules)) {
+    if (!/^[A-Z]{2,4}-\d{3}$/.test(key) && !/^[A-Z]{2,4}-\*$/.test(key) && key !== "*") {
+      warnings.push(`rules.${key}: expected a rule id (SEC-001), a glob (SEC-*) or *, ignored`);
+      delete config.rules[key];
+    }
+  }
+  return { config, warnings };
+}
+function parseConfig(yamlText) {
+  if (yamlText === null || yamlText === void 0 || yamlText.trim() === "") {
+    return { config: defaultConfig(), warnings: [] };
+  }
+  let parsed;
+  try {
+    parsed = (0, import_yaml.parse)(yamlText);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message.split("\n")[0] : "invalid YAML";
+    return {
+      config: defaultConfig(),
+      warnings: [`config: could not be parsed (${detail}), using defaults`]
+    };
+  }
+  return parseConfigObject(parsed);
+}
+async function loadConfig(read) {
+  const current = await read(CONFIG_PATH);
+  if (current !== null && current.trim() !== "") return parseConfig(current);
+  const legacy = await read(LEGACY_CONFIG_PATH);
+  if (legacy !== null && legacy.trim() !== "") return parseConfig(legacy);
+  return { config: defaultConfig(), warnings: [] };
+}
+function failOnFor(config, pass) {
+  if (pass === "local") return config.passes.commit.failOn;
+  if (pass === "manual") return config.passes.scheduled.failOn;
+  return config.passes[pass].failOn;
+}
+function ruleOverride(config, ruleId) {
+  const exact = config.rules[ruleId];
+  if (exact !== void 0) return exact;
+  const family = config.rules[`${ruleId.split("-")[0]}-*`];
+  if (family !== void 0) return family;
+  return config.rules["*"];
+}
+function isRuleOff(config, ruleId) {
+  return ruleOverride(config, ruleId) === "off";
+}
+function describeConfig(config) {
+  const lines = [
+    `version: ${config.version}`,
+    `preset: ${config.preset}`,
+    `passes.commit: ${passLine(config.passes.commit)}`,
+    `passes.pr: ${passLine(config.passes.pr)}`,
+    `passes.scheduled: ${passLine(config.passes.scheduled)} (cron ${config.passes.scheduled.cron}, history ${config.passes.scheduled.history})`,
+    `rules: ${Object.keys(config.rules).length === 0 ? "none" : Object.entries(config.rules).map(([id, value]) => `${id}=${value === "off" ? "off" : JSON.stringify(value)}`).join(", ")}`,
+    `verify: ${Object.keys(config.verify.commands).join(", ") || "none"} (timeout ${config.verify.timeoutSec}s)`,
+    `agents.profile: ${config.agents.profile}`,
+    `ignore.paths: [${config.ignore.paths.join(", ")}]`,
+    `ignore.rules: [${config.ignore.rules.join(", ")}]`,
+    `baseline: ${config.baseline}`
+  ];
+  return lines.join("\n");
+}
+function passLine(settings) {
+  return `${Array.isArray(settings.categories) ? settings.categories.join("+") : "all"} \xB7 failOn ${settings.failOn} \xB7 minConfidence ${settings.minConfidence}`;
+}
+function legacyRuleSettings(config) {
+  const override = (id) => {
+    const value = ruleOverride(config, id);
+    return value === void 0 || value === "off" ? void 0 : value;
+  };
+  const options = (id) => override(id)?.options ?? {};
+  const tables = options("SBA-001").publicTables;
+  const maxFiles = options("AIR-001").maxFiles;
+  const depSeverity = override("DEP-001")?.severity;
+  return {
+    secrets: { enabled: !isRuleOff(config, "SEC-001") },
+    supabaseRls: {
+      enabled: !isRuleOff(config, "SBA-001"),
+      publicTables: Array.isArray(tables) ? tables.filter((item) => typeof item === "string") : []
+    },
+    dependencies: {
+      enabled: !isRuleOff(config, "DEP-001"),
+      minSeverity: depSeverity ?? "high"
+    },
+    aiReview: {
+      enabled: !isRuleOff(config, "AIR-001"),
+      maxFiles: typeof maxFiles === "number" && Number.isInteger(maxFiles) && maxFiles > 0 ? maxFiles : 15
+    }
+  };
+}
+
+// ../core/src/globs.ts
+function escapeRegex(text) {
+  return text.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+}
+function globToRegExp(glob) {
+  let pattern = glob.trim();
+  if (!pattern) return /$^/;
+  pattern = pattern.replace(/^\.\//, "").replace(/^\//, "");
+  if (pattern.endsWith("/")) pattern += "**";
+  const hasSlash = pattern.includes("/");
+  let out = "";
+  for (let i = 0; i < pattern.length; i += 1) {
+    const char = pattern[i];
+    if (char === "*") {
+      if (pattern[i + 1] === "*") {
+        if (pattern[i + 2] === "/") {
+          out += "(?:.*/)?";
+          i += 2;
+        } else {
+          out += ".*";
+          i += 1;
+        }
+      } else {
+        out += "[^/]*";
+      }
+    } else if (char === "?") {
+      out += "[^/]";
+    } else if (char !== void 0) {
+      out += escapeRegex(char);
+    }
+  }
+  const prefix = hasSlash ? "" : "(?:.*/)?";
+  return new RegExp(`^${prefix}${out}$`);
+}
+function isIgnored(path, patterns) {
+  const normalized = path.replace(/^\.\//, "").replace(/^\/+/, "");
+  return patterns.some((pattern) => {
+    if (!pattern.trim()) return false;
+    return globToRegExp(pattern).test(normalized);
+  });
+}
+
+// ../core/src/id.ts
+var encoder = new TextEncoder();
+function normalizeLineText(text) {
+  return text.trim().replace(/\s+/g, " ");
+}
+async function sha256Hex(input) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(input));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+async function findingId(rule, file, lineText) {
+  const hash = await sha256Hex(`${rule}|${file}|${normalizeLineText(lineText)}`);
+  return hash.slice(0, 16);
+}
+
+// ../core/src/entropy.ts
+function shannonEntropy(value) {
+  if (value.length === 0) return 0;
+  const counts = /* @__PURE__ */ new Map();
+  for (const char of value) {
+    counts.set(char, (counts.get(char) ?? 0) + 1);
+  }
+  let entropy = 0;
+  for (const count of counts.values()) {
+    const probability = count / value.length;
+    entropy -= probability * Math.log2(probability);
+  }
+  return entropy;
+}
+var PLACEHOLDER_MARKERS = [
+  "your",
+  "xxx",
+  "example",
+  "changeme",
+  "change_me",
+  "change-me",
+  "placeholder",
+  "replace",
+  "dummy",
+  "redacted",
+  "sample",
+  "fake",
+  "todo",
+  "fixme",
+  "localhost",
+  "secret_here"
+];
+function credentialPartOf(value) {
+  const match = /^[a-z][a-z0-9+.-]*:\/\/([^/\s]*)(\S*)$/i.exec(value);
+  if (!match) return null;
+  const authority = match[1] ?? "";
+  const rest = match[2] ?? "";
+  const at = authority.lastIndexOf("@");
+  if (at === -1) return "";
+  const userinfo = authority.slice(0, at);
+  const colon = userinfo.indexOf(":");
+  const password = colon === -1 ? "" : userinfo.slice(colon + 1);
+  return `${password}${rest}`;
+}
+function looksLikePlaceholder(value) {
+  const trimmed = value.trim();
+  if (trimmed.length < 8) return true;
+  if (/^(.)\1+$/.test(trimmed)) return true;
+  if (/^[<{$]/.test(trimmed)) return true;
+  if (trimmed.includes(" ")) return true;
+  const credentialPart = credentialPartOf(trimmed);
+  const haystack = (credentialPart ?? trimmed).toLowerCase();
+  if (PLACEHOLDER_MARKERS.some((marker) => haystack.includes(marker))) return true;
+  const lower = trimmed.toLowerCase();
+  if (/^test[_-]/.test(lower)) return true;
+  if (/\*{4,}/.test(trimmed)) return true;
+  if (/^[./~]/.test(trimmed)) return true;
+  return false;
+}
+function maskValue(value) {
+  if (value.length <= 8) return "...";
+  return `${value.slice(0, 4)}...`;
+}
+function toEnvName(identifier) {
+  return identifier.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[^A-Za-z0-9]+/g, "_").toUpperCase();
+}
+
+// ../core/src/jwt.ts
+function base64UrlDecode(input) {
+  try {
+    const base64 = input.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return null;
+  }
+}
+function decodeJwtPayload(token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const payload = parts[1];
+  if (!payload) return null;
+  const json = base64UrlDecode(payload);
+  if (!json) return null;
+  try {
+    const parsed = JSON.parse(json);
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+function jwtRole(token) {
+  const payload = decodeJwtPayload(token);
+  const role = payload?.role;
+  return typeof role === "string" ? role : null;
+}
+var JWT_SOURCE = "eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}";
+
+// ../core/src/secret-rules.ts
+var JWT_ASSIGNMENT = new RegExp(
+  `(?:secret|token|api[_-]?key|password|passwd|pwd|credential|auth)[A-Za-z0-9_]*["']?\\s*[:=]\\s*["'\`](${JWT_SOURCE})["'\`]`,
+  "gdi"
+);
+var SECRET_RULES = [
+  {
+    id: "secrets/aws-access-key",
+    title: "AWS access key id committed",
+    severity: "critical",
+    re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/gd,
+    hint: "Deactivate the key in IAM, then load it from a secret manager or CI secret."
+  },
+  {
+    id: "secrets/github-token",
+    title: "GitHub token committed",
+    severity: "critical",
+    re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/gd,
+    hint: "Revoke the token in GitHub settings; tokens in git history stay valid until revoked."
+  },
+  {
+    id: "secrets/private-key",
+    title: "Private key committed",
+    severity: "critical",
+    re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/gd,
+    hint: "Rotate the key pair and keep the private half outside the repository."
+  },
+  {
+    id: "secrets/slack-token",
+    title: "Slack token committed",
+    severity: "critical",
+    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/gd,
+    hint: "Revoke the token in the Slack app configuration."
+  },
+  {
+    id: "secrets/stripe-live-key",
+    title: "Stripe live secret key committed",
+    severity: "critical",
+    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/gd,
+    hint: "Roll the key in the Stripe dashboard immediately; live keys can move money."
+  },
+  {
+    id: "secrets/google-api-key",
+    title: "Google API key committed",
+    severity: "critical",
+    re: /\bAIza[0-9A-Za-z_-]{35}\b/gd,
+    hint: "Restrict or rotate the key in the Google Cloud console."
+  },
+  {
+    id: "secrets/supabase-secret-key",
+    title: "Supabase secret key committed",
+    severity: "critical",
+    re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/gd,
+    hint: "Rotate the key in Supabase; secret keys bypass Row Level Security."
+  },
+  {
+    id: "secrets/supabase-service-role",
+    title: "Supabase service-role JWT committed",
+    severity: "critical",
+    re: new RegExp(`(${JWT_SOURCE})`, "gd"),
+    valueGroup: 1,
+    accept: (value) => jwtRole(value) === "service_role",
+    hint: "This key bypasses Row Level Security. Rotate the JWT secret in Supabase and keep the key server-side."
+  },
+  {
+    id: "secrets/db-url-with-password",
+    title: "Database URL with an inline password",
+    severity: "high",
+    re: /\b(?:postgres|postgresql|mysql|mongodb|mongodb\+srv|redis|rediss):\/\/[^\s:@/"']+:[^\s@/"']+@[^\s/"'`]+/gd,
+    hint: "Move the password into a secret and use a connection string assembled at runtime."
+  },
+  {
+    id: "secrets/jwt-in-secret-variable",
+    title: "JWT assigned to a secret-named variable",
+    severity: "high",
+    re: JWT_ASSIGNMENT,
+    valueGroup: 1,
+    // Public anon keys are meant to be shipped to browsers; service-role keys have their own rule.
+    accept: (value) => jwtRole(value) !== "anon",
+    hint: "Treat tokens as secrets and read them from the environment."
+  }
+];
+var ASSIGNMENT = /([A-Za-z_$][\w$]*)\s*[:=]\s*["'`]([^"'`\n]{20,})["'`]/g;
+var SENSITIVE_NAME = /(secret|token|api[_-]?key|passw(or)?d|credential|private[_-]?key)/i;
+var ENTROPY_RULE = {
+  id: "secrets/high-entropy",
+  title: "High-entropy string assigned to a sensitive name",
+  severity: "high",
+  re: /a^/gd,
+  // never used directly; the scan below is contextual
+  hint: "This looks like a credential. Load it from the environment instead of committing it."
+};
+function findEntropyMatch(line) {
+  for (const match of line.matchAll(ASSIGNMENT)) {
+    const identifier = match[1];
+    const value = match[2];
+    if (!identifier || !value) continue;
+    if (!SENSITIVE_NAME.test(identifier)) continue;
+    if (looksLikePlaceholder(value)) continue;
+    const entropy = shannonEntropy(value);
+    if (entropy <= 4) continue;
+    const start = (match.index ?? 0) + match[0].lastIndexOf(value);
+    return { value, start, end: start + value.length, identifier, entropy, rule: ENTROPY_RULE };
+  }
+  return null;
+}
+
+// ../core/src/redact.ts
+function redactRule(text, rule) {
+  const group = rule.valueGroup ?? 0;
+  let output = "";
+  let cursor = 0;
+  const rules = [];
+  for (const match of text.matchAll(rule.re)) {
+    const range = match.indices?.[group];
+    if (!range) continue;
+    const value = text.slice(range[0], range[1]);
+    if (rule.accept && !rule.accept(value)) continue;
+    output += text.slice(cursor, range[0]);
+    output += `[REDACTED:${rule.id}]`;
+    cursor = range[1];
+    rules.push(rule.id);
+  }
+  if (rules.length === 0) return { text, rules };
+  return { text: output + text.slice(cursor), rules };
+}
+function redactText(text) {
+  let working = text;
+  const rules = [];
+  for (const rule of SECRET_RULES) {
+    const result = redactRule(working, rule);
+    working = result.text;
+    rules.push(...result.rules);
+  }
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const match = findEntropyMatch(working);
+    if (!match) break;
+    working = `${working.slice(0, match.start)}[REDACTED:${match.rule.id}]${working.slice(match.end)}`;
+    rules.push(match.rule.id);
+  }
+  return { text: working, rules };
+}
+function redactPatch(patch) {
+  return patch.split("\n").map((line) => redactText(line).text).join("\n");
+}
+function redactDiff(files) {
+  const redactions = [];
+  const redacted = files.map((file) => {
+    const additions = file.additions.map((addition) => {
+      const result = redactText(addition.text);
+      for (const rule of result.rules) {
+        redactions.push({ file: file.path, line: addition.line, rule });
+      }
+      return { line: addition.line, text: result.text };
+    });
+    const next = { path: file.path, status: file.status, additions };
+    if (file.patch !== void 0) next.patch = redactPatch(file.patch);
+    return next;
+  });
+  return { files: redacted, redactions };
+}
+
+// ../core/src/analyzers/secrets.ts
+var LOCKFILES = /* @__PURE__ */ new Set([
+  "pnpm-lock.yaml",
+  "package-lock.json",
+  "yarn.lock",
+  "bun.lockb",
+  "npm-shrinkwrap.json",
+  "composer.lock",
+  "poetry.lock",
+  "Cargo.lock",
+  "go.sum",
+  "Gemfile.lock"
+]);
+var CODE_EXTENSIONS = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
+function isSecretScannableFile(path, ignorePaths) {
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  if (LOCKFILES.has(base)) return false;
+  if (/\.(min\.js|map|lock|png|jpe?g|gif|svg|ico|woff2?|ttf|pdf|zip|wasm)$/i.test(path)) return false;
+  if (isIgnored(path, ignorePaths)) return false;
+  return true;
+}
+var URL_IN_TEXT = /[a-z][a-z0-9+.-]*:\/\/\S+/gi;
+function mentionsExample(text) {
+  return /example|placeholder|sample|fake/i.test(text.replace(URL_IN_TEXT, " "));
+}
+function isMarkdownExample(path, line, history) {
+  if (!/\.(md|mdx)$/i.test(path)) return false;
+  return mentionsExample(line) || history.slice(-10).some(mentionsExample);
+}
+function inferIdentifier(line) {
+  const declaration = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
+  if (declaration?.[1]) return declaration[1];
+  const assignment = /^\s*([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
+  return assignment?.[1];
+}
+function suggestionFor(file, line, value, identifier) {
+  if (/(^|\/)\.env(\.|$)/.test(file)) return void 0;
+  const dot = file.lastIndexOf(".");
+  if (dot < 0 || !CODE_EXTENSIONS.has(file.slice(dot))) return void 0;
+  const name = identifier ?? inferIdentifier(line);
+  if (!name) return void 0;
+  const at = line.indexOf(value);
+  const quoteBefore = at > 0 ? line[at - 1] : void 0;
+  const quoteAfter = line[at + value.length];
+  if (quoteBefore !== '"' && quoteBefore !== "'") return void 0;
+  if (quoteAfter !== quoteBefore) return void 0;
+  const quoted = `${quoteBefore}${value}${quoteAfter}`;
+  const replacement = line.replace(quoted, `process.env.${toEnvName(name)}`);
+  if (replacement === line || replacement.includes("\n")) return void 0;
+  return { replacement };
+}
+function ruleExplanation(rule, value) {
+  return `${rule.hint} Masked match: ${maskValue(value)} (${value.length} characters).`;
+}
+async function findingFor(file, addition, rule, value, identifier) {
+  const finding = {
+    id: await findingId(rule.id, file.path, addition.text),
+    rule: rule.id,
+    severity: rule.severity,
+    file: file.path,
+    line: addition.line,
+    title: rule.title,
+    explanation: ruleExplanation(rule, value),
+    source: "secrets"
+  };
+  const fix = suggestionFor(file.path, addition.text, value, identifier);
+  if (fix) finding.fix = fix;
+  return finding;
+}
+async function analyzeSecrets(ctx) {
+  const settings = legacyRuleSettings(ctx.config);
+  if (!settings.secrets.enabled) return [];
+  const findings = [];
+  for (const file of ctx.files) {
+    if (!isSecretScannableFile(file.path, ctx.config.ignore.paths)) continue;
+    const recent = [];
+    const remember = (text) => {
+      recent.push(text);
+      if (recent.length > 10) recent.shift();
+    };
+    for (const addition of file.additions) {
+      const line = addition.text;
+      const isExample = isMarkdownExample(file.path, line, recent);
+      remember(line);
+      if (isExample) continue;
+      let matched = false;
+      for (const rule of SECRET_RULES) {
+        if (matched) break;
+        for (const match of line.matchAll(rule.re)) {
+          const range = match.indices?.[rule.valueGroup ?? 0];
+          if (!range) continue;
+          const value = line.slice(range[0], range[1]);
+          if (rule.accept && !rule.accept(value)) continue;
+          findings.push(await findingFor(file, addition, rule, value));
+          matched = true;
+          break;
+        }
+      }
+      if (matched) continue;
+      const entropy = findEntropyMatch(line);
+      if (entropy) {
+        findings.push(await findingFor(file, addition, entropy.rule, entropy.value, entropy.identifier));
+      }
+    }
+  }
+  return findings;
+}
+var secretsAnalyzer = { name: "secrets", run: analyzeSecrets };
+
+// ../core/src/sql.ts
+var IDENT = `(?:"(?:[^"]|"")*"|[A-Za-z_][\\w$]*)`;
+var QUALIFIED = `(${IDENT}(?:\\s*\\.\\s*${IDENT})?)`;
+function skipString(text, start, quote) {
+  let i = start + 1;
+  while (i < text.length) {
+    if (text[i] === quote) {
+      if (text[i + 1] === quote) {
+        i += 2;
+        continue;
+      }
+      return i + 1;
+    }
+    i += 1;
+  }
+  return text.length;
+}
+function skipDollarQuote(text, start) {
+  const tagMatch = /^\$[A-Za-z_]*\$/.exec(text.slice(start));
+  if (!tagMatch) return start + 1;
+  const tag = tagMatch[0];
+  const end = text.indexOf(tag, start + tag.length);
+  return end === -1 ? text.length : end + tag.length;
+}
+function splitSql(additions) {
+  const text = additions.map((addition) => addition.text).join("\n");
+  const lineStarts = [];
+  let cursor = 0;
+  for (const addition of additions) {
+    lineStarts.push({ offset: cursor, line: addition.line });
+    cursor += addition.text.length + 1;
+  }
+  const statements = [];
+  let statementStart = 0;
+  const push = (end) => {
+    let start = statementStart;
+    while (start < end) {
+      const char = text[start];
+      if (char === " " || char === "	" || char === "\n" || char === "\r") {
+        start += 1;
+      } else if (char === "-" && text[start + 1] === "-") {
+        const newline = text.indexOf("\n", start);
+        start = newline === -1 || newline > end ? end : newline + 1;
+      } else if (char === "/" && text[start + 1] === "*") {
+        const close = text.indexOf("*/", start + 2);
+        start = close === -1 || close > end ? end : close + 2;
+      } else {
+        break;
+      }
+    }
+    const raw = text.slice(start, end);
+    if (raw.trim().length > 0) {
+      statements.push({ text: raw.trim(), offset: start });
+    }
+    statementStart = end + 1;
+  };
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+    if (char === "'") {
+      i = skipString(text, i, "'");
+    } else if (char === '"') {
+      i = skipString(text, i, '"');
+    } else if (char === "$") {
+      i = skipDollarQuote(text, i);
+    } else if (char === "-" && text[i + 1] === "-") {
+      const newline = text.indexOf("\n", i);
+      i = newline === -1 ? text.length : newline + 1;
+    } else if (char === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end === -1 ? text.length : end + 2;
+    } else if (char === ";") {
+      push(i);
+      i += 1;
+    } else {
+      i += 1;
+    }
+  }
+  if (statementStart < text.length) push(text.length);
+  return {
+    statements,
+    length: text.length,
+    lineAt(offset) {
+      let line = lineStarts[0]?.line ?? 1;
+      for (const entry of lineStarts) {
+        if (entry.offset <= offset) line = entry.line;
+        else break;
+      }
+      return line;
+    }
+  };
+}
+function maskSql(text) {
+  const out = text.split("");
+  const blank = (from, to) => {
+    for (let i2 = from; i2 < to && i2 < out.length; i2 += 1) {
+      if (out[i2] !== "\n") out[i2] = " ";
+    }
+  };
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+    if (char === "-" && text[i + 1] === "-") {
+      const end = text.indexOf("\n", i);
+      const stop = end === -1 ? text.length : end;
+      blank(i, stop);
+      i = stop;
+    } else if (char === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      const stop = end === -1 ? text.length : end + 2;
+      blank(i, stop);
+      i = stop;
+    } else if (char === "'") {
+      const stop = skipString(text, i, "'");
+      blank(i, stop);
+      i = stop;
+    } else if (char === "$") {
+      const stop = skipDollarQuote(text, i);
+      if (stop === i + 1) {
+        i += 1;
+      } else {
+        blank(i, stop);
+        i = stop;
+      }
+    } else {
+      i += 1;
+    }
+  }
+  return out.join("");
+}
+function unquote(identifier) {
+  const trimmed = identifier.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed.slice(1, -1).replace(/""/g, '"');
+  }
+  return trimmed.replace(/"/g, "");
+}
+function parseTableName(raw) {
+  const parts = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const char = raw[i];
+    if (char === '"') {
+      inQuotes = !inQuotes;
+      current += char;
+    } else if (char === "." && !inQuotes) {
+      parts.push(current);
+      current = "";
+    } else if (char !== void 0) {
+      current += char;
+    }
+  }
+  parts.push(current);
+  const cleaned = parts.map((part) => unquote(part).trim()).filter(Boolean);
+  const name = cleaned[cleaned.length - 1] ?? "";
+  const schema = cleaned.length > 1 ? cleaned[cleaned.length - 2] ?? "public" : "public";
+  return {
+    schema: schema.toLowerCase(),
+    name: name.toLowerCase(),
+    key: `${schema.toLowerCase()}.${name.toLowerCase()}`,
+    display: `${schema.toLowerCase()}.${name.toLowerCase()}`
+  };
+}
+var SQL_PATTERNS = {
+  createTable: new RegExp(
+    `create\\s+(?:or\\s+replace\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?${QUALIFIED}`,
+    "i"
+  ),
+  enableRls: new RegExp(
+    `alter\\s+table\\s+(?:only\\s+)?${QUALIFIED}\\s+enable\\s+row\\s+level\\s+security`,
+    "i"
+  ),
+  createPolicy: new RegExp(
+    `create\\s+policy\\s+(?:if\\s+not\\s+exists\\s+)?(?:"(?:[^"]|"")*"|[A-Za-z_][\\w$]*)\\s+on\\s+${QUALIFIED}`,
+    "i"
+  ),
+  grant: /grant\s+([\s\S]*?)\s+on\s+([\s\S]*?)\s+to\s+([\s\S]*)/i,
+  openPolicy: /(?:using|with\s+check)\s*\(\s*true\s*\)/i,
+  bucketInsert: /insert\s+into\s+storage\s*\.\s*buckets\b/i
+};
+
+// ../core/src/analyzers/supabase.ts
+var SERVER_PATH = /(^|\/)(server|api|actions|middleware|jobs|workers)\/|\.server\.[cm]?[jt]sx?$|\/(route|middleware)\.[cm]?[jt]sx?$/i;
+var CLIENT_PATH = /\.(tsx|jsx)$|(^|\/)(components|hooks|pages|public)\//i;
+var CLIENT_NAME = /(^|\/)(client|browser)\.[cm]?[jt]sx?$/i;
+var USE_CLIENT = /^\s*["']use client["']/;
+var SERVICE_KEY_PATTERNS = [/\bSUPABASE_SERVICE_ROLE_KEY\b/, /\bservice_role\b/, /\bsb_secret_/];
+function isClientFile(path, additions) {
+  if (SERVER_PATH.test(path)) return false;
+  if (additions.some((addition) => USE_CLIENT.test(addition.text))) return true;
+  return CLIENT_PATH.test(path) || CLIENT_NAME.test(path);
+}
+function isPublicTable(table, allowlist) {
+  return allowlist.some((entry) => {
+    const normalized = entry.toLowerCase().trim().replace(/^public\./, "").replace(/"/g, "");
+    return normalized === table.name || normalized === table.key;
+  });
+}
+function textAt(file, line) {
+  return file.additions.find((addition) => addition.line === line)?.text ?? "";
+}
+async function analyzeSupabase(ctx) {
+  const settings = legacyRuleSettings(ctx.config);
+  if (!settings.supabaseRls.enabled) return [];
+  const findings = [];
+  const allowlist = settings.supabaseRls.publicTables;
+  const sqlFiles = ctx.files.filter(
+    (file) => file.path.toLowerCase().endsWith(".sql") && !isIgnored(file.path, ctx.config.ignore.paths)
+  );
+  const rlsEnabled = /* @__PURE__ */ new Set();
+  const createdTables = [];
+  const openPolicies = [];
+  const anonGrants = [];
+  const publicBuckets = [];
+  for (const file of sqlFiles) {
+    const chunk = splitSql(file.additions);
+    for (const statement of chunk.statements) {
+      const text = statement.text;
+      const sql = maskSql(text);
+      const rls = SQL_PATTERNS.enableRls.exec(sql);
+      if (rls?.[1]) rlsEnabled.add(parseTableName(rls[1]).key);
+      const created = SQL_PATTERNS.createTable.exec(sql);
+      if (created?.[1]) {
+        createdTables.push({
+          file,
+          line: chunk.lineAt(statement.offset + created.index),
+          table: parseTableName(created[1]),
+          text
+        });
+      }
+      const policy = SQL_PATTERNS.createPolicy.exec(sql);
+      if (policy?.[1] && SQL_PATTERNS.openPolicy.test(sql)) {
+        openPolicies.push({
+          file,
+          line: chunk.lineAt(statement.offset + policy.index),
+          table: parseTableName(policy[1]),
+          text
+        });
+      }
+      const grant = SQL_PATTERNS.grant.exec(sql);
+      if (grant) {
+        const privileges = grant[1] ?? "";
+        const grantees = grant[3] ?? "";
+        const writes = /\b(all|insert|update|delete|truncate)\b/i.test(privileges);
+        const grantsAnon = /\banon\b/i.test(grantees);
+        if (writes && grantsAnon) {
+          anonGrants.push({ file, line: chunk.lineAt(statement.offset), text });
+        }
+      }
+      if (SQL_PATTERNS.bucketInsert.test(sql) && /\bpublic\b/i.test(sql) && /\btrue\b/i.test(sql)) {
+        publicBuckets.push({ file, line: chunk.lineAt(statement.offset), text });
+      }
+    }
+  }
+  const seenTables = /* @__PURE__ */ new Set();
+  for (const hit of createdTables) {
+    const table = hit.table;
+    if (!table || isPublicTable(table, allowlist)) continue;
+    if (seenTables.has(table.key)) continue;
+    seenTables.add(table.key);
+    if (rlsEnabled.has(table.key)) continue;
+    findings.push({
+      id: await findingId("supabase/rls-missing", hit.file.path, textAt(hit.file, hit.line)),
+      rule: "supabase/rls-missing",
+      severity: "critical",
+      file: hit.file.path,
+      line: hit.line,
+      title: "Row Level Security is not enabled for a new table",
+      explanation: `\`${table.display}\` is created in this pull request without \`alter table ... enable row level security\`. With Supabase's anon key, any client can read and write every row. A migration outside this PR might already enable RLS for this table \u2014 if it does, ignore this finding. Otherwise add:
+
+\`\`\`sql
+alter table ${table.display} enable row level security;
+\`\`\``,
+      source: "supabase"
+    });
+  }
+  for (const hit of openPolicies) {
+    if (hit.table && isPublicTable(hit.table, allowlist)) continue;
+    const label = hit.table?.display ?? "this table";
+    findings.push({
+      id: await findingId("supabase/policy-open", hit.file.path, textAt(hit.file, hit.line)),
+      rule: "supabase/policy-open",
+      severity: "high",
+      file: hit.file.path,
+      line: hit.line,
+      title: "Permissive RLS policy allows every row",
+      explanation: `The policy on \`${label}\` uses \`using (true)\` or \`with check (true)\`, which removes the row filter for the role it applies to. Scope it to the owner instead, for example \`using (auth.uid() = user_id)\`.`,
+      source: "supabase"
+    });
+  }
+  for (const hit of anonGrants) {
+    findings.push({
+      id: await findingId("supabase/anon-grant", hit.file.path, textAt(hit.file, hit.line)),
+      rule: "supabase/anon-grant",
+      severity: "high",
+      file: hit.file.path,
+      line: hit.line,
+      title: "Anonymous role can write to a table",
+      explanation: "`grant ... to anon` with INSERT/UPDATE/DELETE lets unauthenticated requests modify rows, regardless of RLS policies. Grant only SELECT to anon and send writes through an authenticated role.",
+      source: "supabase"
+    });
+  }
+  for (const hit of publicBuckets) {
+    findings.push({
+      id: await findingId("supabase/public-bucket", hit.file.path, textAt(hit.file, hit.line)),
+      rule: "supabase/public-bucket",
+      severity: "medium",
+      file: hit.file.path,
+      line: hit.line,
+      title: "Storage bucket created as public",
+      explanation: "A public bucket serves every object to anyone who has the URL. Confirm that this is intended; otherwise create the bucket as private and hand out signed URLs.",
+      source: "supabase"
+    });
+  }
+  for (const file of ctx.files) {
+    if (isIgnored(file.path, ctx.config.ignore.paths)) continue;
+    if (!isClientFile(file.path, file.additions)) continue;
+    for (const addition of file.additions) {
+      if (!SERVICE_KEY_PATTERNS.some((pattern) => pattern.test(addition.text))) continue;
+      findings.push({
+        id: await findingId("supabase/service-key-client", file.path, addition.text),
+        rule: "supabase/service-key-client",
+        severity: "critical",
+        file: file.path,
+        line: addition.line,
+        title: "Service-role key referenced in client code",
+        explanation: "This file runs in the browser, so the service-role key would be shipped to every user and would bypass Row Level Security. Move the query into a server route or server action and read the key from the server environment.",
+        source: "supabase"
+      });
+    }
+  }
+  return findings;
+}
+var supabaseAnalyzer = { name: "supabase", run: analyzeSupabase };
+
+// ../core/src/cvss.ts
+function parseVector(vector) {
+  if (!/^CVSS:3\.[01]\//.test(vector)) return null;
+  const metrics = {};
+  for (const part of vector.trim().split("/").slice(1)) {
+    const [key, value] = part.split(":");
+    if (key && value) metrics[key] = value;
+  }
+  return metrics;
+}
+var AV = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 };
+var AC = { L: 0.77, H: 0.44 };
+var UI = { N: 0.85, R: 0.62 };
+var CIA = { H: 0.56, L: 0.22, N: 0 };
+function roundUp(value) {
+  const shifted = value * 10;
+  const rounded = Math.ceil(Number(shifted.toFixed(4)));
+  return rounded / 10;
+}
+function cvssBaseScore(vector) {
+  const metrics = parseVector(vector);
+  if (!metrics) return null;
+  const scopeChanged = metrics.S === "C";
+  const av = AV[metrics.AV ?? ""];
+  const ac = AC[metrics.AC ?? ""];
+  const ui = UI[metrics.UI ?? ""];
+  const c = CIA[metrics.C ?? ""];
+  const i = CIA[metrics.I ?? ""];
+  const a = CIA[metrics.A ?? ""];
+  const prTable = scopeChanged ? { N: 0.85, L: 0.68, H: 0.5 } : { N: 0.85, L: 0.62, H: 0.27 };
+  const pr = prTable[metrics.PR ?? ""];
+  if ([av, ac, ui, c, i, a, pr].some((value) => value === void 0)) return null;
+  const impactBase = 1 - (1 - c) * (1 - i) * (1 - a);
+  const impact = scopeChanged ? 7.52 * (impactBase - 0.029) - 3.25 * Math.pow(impactBase - 0.02, 15) : 6.42 * impactBase;
+  const exploitability = 8.22 * av * ac * pr * ui;
+  if (impact <= 0) return 0;
+  const base = scopeChanged ? roundUp(Math.min(1.08 * (impact + exploitability), 10)) : roundUp(Math.min(impact + exploitability, 10));
+  return base;
+}
+
 // ../core/src/osv.ts
 var OSV_ENDPOINT = "https://api.osv.dev/v1/query";
 var osvVulnSchema = external_exports.object({
@@ -33896,9 +34047,10 @@ function summarize(vuln) {
 async function analyzeDependencies(ctx) {
   const notes = [];
   const findings = [];
-  if (!ctx.config.rules.dependencies.enabled) return { findings, notes };
+  const settings = legacyRuleSettings(ctx.config);
+  if (!settings.dependencies.enabled) return { findings, notes };
   const candidates = collectDependencies(ctx.files).filter(
-    (candidate) => !isIgnored(candidate.file, ctx.config.ignorePaths)
+    (candidate) => !isIgnored(candidate.file, ctx.config.ignore.paths)
   );
   if (candidates.length === 0) return { findings, notes };
   if (!ctx.osv) {
@@ -33922,7 +34074,7 @@ async function analyzeDependencies(ctx) {
     );
     entries = entries.slice(0, MAX_PACKAGES);
   }
-  const minSeverity = ctx.config.rules.dependencies.minSeverity;
+  const minSeverity = settings.dependencies.minSeverity;
   let failure = null;
   let failedQueries = 0;
   let abandoned = false;
@@ -34018,7 +34170,7 @@ function sortFindings(findings) {
   );
 }
 function countBySeverity(findings) {
-  const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+  const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const finding of findings) counts[finding.severity] += 1;
   return counts;
 }
@@ -34040,8 +34192,8 @@ async function runAnalyzers(ctx, analyzers) {
     if (!Array.isArray(output)) notes.push(...output.notes);
     for (const finding of produced) {
       if (seen.has(finding.id)) continue;
-      if (isIgnored(finding.file, ctx.config.ignorePaths)) continue;
-      if (isIgnored(finding.rule, ctx.config.ignoreRules ?? [])) {
+      if (isIgnored(finding.file, ctx.config.ignore.paths)) continue;
+      if (isIgnored(finding.rule, ctx.config.ignore.rules)) {
         suppressed += 1;
         continue;
       }
@@ -34052,21 +34204,35 @@ async function runAnalyzers(ctx, analyzers) {
   });
   if (suppressed > 0) {
     notes.push(
-      `${suppressed} finding${suppressed === 1 ? "" : "s"} suppressed by \`ignoreRules\` in \`.prdoctor.yml\`.`
+      `${suppressed} finding${suppressed === 1 ? "" : "s"} suppressed by \`ignore.rules\` in \`.repo-doctor.yml\`.`
     );
   }
   return { findings: sortFindings(findings), notes };
 }
 
 // ../core/src/score.ts
-var WEIGHTS = { critical: 25, high: 10, medium: 3, low: 1 };
+var WEIGHTS = {
+  critical: 25,
+  high: 10,
+  medium: 3,
+  low: 1,
+  info: 0
+};
 function score(findings) {
   const penalty = findings.reduce((total, finding) => total + WEIGHTS[finding.severity], 0);
   return Math.max(0, 100 - penalty);
 }
+var THRESHOLD = {
+  critical: SEVERITY_RANK.critical,
+  high: SEVERITY_RANK.high,
+  medium: SEVERITY_RANK.medium
+};
 function conclusion(findings, failOn) {
   if (failOn === "never") return "success";
-  const blocking = failOn === "critical" ? findings.some((finding) => finding.severity === "critical") : findings.some((finding) => finding.severity === "critical" || finding.severity === "high");
+  const limit = THRESHOLD[failOn];
+  const blocking = findings.some(
+    (finding) => finding.severity !== "info" && SEVERITY_RANK[finding.severity] <= limit
+  );
   if (blocking) return "failure";
   return findings.length > 0 ? "neutral" : "success";
 }
@@ -34085,7 +34251,8 @@ var SEVERITY_LABEL = {
   critical: "Critical",
   high: "High",
   medium: "Medium",
-  low: "Low"
+  low: "Low",
+  info: "Info"
 };
 function truncate(text, max) {
   return text.length <= max ? text : `${text.slice(0, max - 1)}\u2026`;
@@ -34134,7 +34301,7 @@ function renderSummary(input) {
   const counts = countBySeverity(findings);
   const maxFindings = input.maxFindings ?? 5;
   const lines = [
-    `## PR Doctor \u2014 ${input.score}/100 \xB7 ${conclusionLabel(input.conclusion)}`,
+    `## repo-doctor \u2014 ${input.score}/100 \xB7 ${conclusionLabel(input.conclusion)}`,
     ""
   ];
   const meta = [];
@@ -34158,7 +34325,7 @@ function renderSummary(input) {
   blankLine(lines);
   lines.push(
     "---",
-    input.commands === false ? `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\`</sub>` : `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\` \xB7 ignore a finding with \`/prdoctor ignore <id>\` \xB7 rerun with \`/prdoctor rerun\`</sub>`
+    input.commands === false ? `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\`</sub>` : `<sub>Analyzed added lines only \xB7 \`failOn: ${input.failOn}\` \xB7 ignore a finding with \`/repodoctor ignore <id>\` \xB7 rerun with \`/repodoctor rerun\`</sub>`
   );
   return truncate(lines.join("\n"), MAX_SUMMARY);
 }
@@ -34202,7 +34369,7 @@ function commentBody(finding, options = {}) {
   }
   parts.push(
     "",
-    options.commands === false ? `<sub>Finding ${code(finding.id, 64)} \xB7 fix it on the added line above</sub>` : `<sub>Finding ${code(finding.id, 64)} \xB7 ${code(`/prdoctor ignore ${finding.id}`, 80)} to suppress it</sub>`
+    options.commands === false ? `<sub>Finding ${code(finding.id, 64)} \xB7 fix it on the added line above</sub>` : `<sub>Finding ${code(finding.id, 64)} \xB7 ${code(`/repodoctor ignore ${finding.id}`, 80)} to suppress it</sub>`
   );
   return parts.join("\n");
 }
@@ -34218,7 +34385,7 @@ function renderReviewBody(input) {
   const findings = sortFindings(input.findings);
   const counts = countBySeverity(findings);
   const maxFindings = input.maxFindings ?? 3;
-  const lines = [`## PR Doctor \u2014 ${input.score}/100 \xB7 ${conclusionLabel(input.conclusion)}`, ""];
+  const lines = [`## repo-doctor \u2014 ${input.score}/100 \xB7 ${conclusionLabel(input.conclusion)}`, ""];
   if (findings.length === 0) {
     lines.push("No leaked secrets, unsafe SQL or vulnerable dependencies were added by this pull request.");
   } else {
@@ -34251,7 +34418,7 @@ function renderReviewBody(input) {
   }
   lines.push(
     "",
-    input.commands === false ? "<sub>PR Doctor reviews the lines this pull request adds. Open the `PR Doctor` check for the full report and fixes.</sub>" : "<sub>PR Doctor reviews added lines only. `/prdoctor rerun`, `/prdoctor explain <id>` and `/prdoctor ignore <id>` are available to maintainers.</sub>"
+    input.commands === false ? "<sub>repo-doctor reviews the lines this pull request adds. Open the `repo-doctor` check for the full report and fixes.</sub>" : "<sub>repo-doctor reviews added lines only. `/repodoctor rerun`, `/repodoctor explain <id>` and `/repodoctor ignore <id>` are available to maintainers.</sub>"
   );
   return lines.join("\n");
 }
@@ -34262,7 +34429,8 @@ var LEVEL = {
   critical: "error",
   high: "error",
   medium: "warning",
-  low: "note"
+  low: "note",
+  info: "note"
 };
 function toSarifUri(path) {
   return path.replace(/\\/g, "/").replace(/^\.?\//, "").split("/").map((segment) => encodeURIComponent(segment)).join("/");
@@ -34311,7 +34479,7 @@ function toSarif(findings, options = {}) {
       {
         tool: {
           driver: {
-            name: "PR Doctor",
+            name: "repo-doctor",
             informationUri,
             ...options.version === void 0 ? {} : { version: options.version },
             rules
@@ -34487,14 +34655,15 @@ async function callModel(llm, system, user) {
 async function analyzeAi(ctx) {
   const notes = [];
   const empty = [];
-  if (!ctx.config.rules.aiReview.enabled) return { findings: empty, notes };
+  const settings = legacyRuleSettings(ctx.config);
+  if (!settings.aiReview.enabled) return { findings: empty, notes };
   if (!ctx.llm) {
     notes.push("AI review skipped: no LLM API key configured.");
     return { findings: empty, notes };
   }
-  const candidates = ctx.files.filter((file) => !isIgnored(file.path, ctx.config.ignorePaths));
+  const candidates = ctx.files.filter((file) => !isIgnored(file.path, ctx.config.ignore.paths));
   const { files: redactedFiles, redactions } = redactDiff(candidates);
-  const prompt = buildPrompt(redactedFiles, ctx.config.rules.aiReview.maxFiles);
+  const prompt = buildPrompt(redactedFiles, settings.aiReview.maxFiles);
   if (prompt.reviewed.length === 0) {
     return { findings: empty, notes: ["AI review skipped: no reviewable files in this pull request."] };
   }
@@ -41197,7 +41366,12 @@ async function getPullRequest(client, ref) {
 }
 
 // ../github/src/checks.ts
-var CHECK_NAME = "PR Doctor";
+var CHECK_NAMES = {
+  commit: "repo-doctor / commit",
+  pr: "repo-doctor / pr",
+  scan: "repo-doctor / scan"
+};
+var CHECK_NAME = CHECK_NAMES.pr;
 var MAX_SUMMARY_CHARS = 65e3;
 function outputOf(args, annotations) {
   return {
@@ -41305,9 +41479,9 @@ async function cleanupStale(client, args, previous, notes) {
         pull_number: args.pullNumber,
         review_id: reviewId,
         body: `${args.marker}
-## PR Doctor \u2014 superseded
+## repo-doctor \u2014 superseded
 
-A newer PR Doctor review replaces this one.`
+A newer repo-doctor review replaces this one.`
       });
     } catch {
       notes.push("Could not supersede an earlier review.");
@@ -41386,9 +41560,11 @@ function readPullNumber() {
 function applyInputs(config, warnings) {
   const failOn = (core.getInput("fail-on") || "").trim().toLowerCase();
   if (failOn === "critical" || failOn === "high" || failOn === "never") {
-    config.failOn = failOn;
+    config.passes.pr.failOn = failOn;
   } else if (failOn !== "") {
-    warnings.push(`fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never \u2014 using ${config.failOn}.`);
+    warnings.push(
+      `fail-on: \`${failOn.slice(0, 40)}\` is not one of critical, high, never \u2014 using ${config.passes.pr.failOn}.`
+    );
   }
   const readFlag = (name) => {
     const raw = (core.getInput(name) || "").trim().toLowerCase();
@@ -41397,8 +41573,8 @@ function applyInputs(config, warnings) {
     warnings.push(`${name}: \`${raw.slice(0, 20)}\` is not true or false \u2014 using true.`);
     return true;
   };
-  if (!readFlag("ai-review")) config.rules.aiReview.enabled = false;
-  if (!readFlag("osv")) config.rules.dependencies.enabled = false;
+  if (!readFlag("ai-review")) config.rules["AIR-001"] = "off";
+  if (!readFlag("osv")) config.rules["DEP-*"] = "off";
   return config;
 }
 function resolveSarifPath(input) {
@@ -41418,8 +41594,9 @@ async function main() {
   const pull = await getPullRequest(client, ref);
   if (pull === null) throw new Error(`pull request ${repository}#${pullNumber} could not be read`);
   const { files, notes: fileNotes } = await listPullFiles(client, ref);
-  const configText = await getFileAtRef(client, { owner, repo, path: CONFIG_PATH, ref: pull.baseRef });
-  const parsed = configText === null ? { config: defaultConfig(), warnings: [] } : parseConfig(configText);
+  const parsed = await loadConfig(
+    (path) => getFileAtRef(client, { owner, repo, path, ref: pull.baseRef })
+  );
   const inputWarnings = [];
   const config = applyInputs(parsed.config, inputWarnings);
   const configWarnings = [...parsed.warnings, ...inputWarnings];
@@ -41435,7 +41612,7 @@ async function main() {
     files,
     config,
     ...llm ? { llm } : {},
-    ...config.rules.dependencies.enabled ? { osv: createOsvClient({ timeoutMs: 8e3 }) } : {}
+    ...isRuleOff(config, "DEP-001") ? {} : { osv: createOsvClient({ timeoutMs: 8e3 }) }
   };
   const { findings, notes: runNotes } = await runAnalyzers(context, [
     secretsAnalyzer,
@@ -41444,7 +41621,8 @@ async function main() {
     aiAnalyzer
   ]);
   const value = score(findings);
-  const verdict = conclusion(findings, config.failOn);
+  const gate = failOnFor(config, "pr");
+  const verdict = conclusion(findings, gate);
   const reviewNotes = [];
   try {
     const review = await publishReview(client, {
@@ -41466,13 +41644,13 @@ async function main() {
       `Review comments could not be posted: ${error instanceof Error ? error.message : String(error)}`
     );
   }
-  for (const note of reviewNotes) core.info(`PR Doctor note: ${note}`);
+  for (const note of reviewNotes) core.info(`repo-doctor note: ${note}`);
   const notes = [...configWarnings, ...fileNotes, ...runNotes, ...reviewNotes];
   const summary = renderSummary({
     score: value,
     findings,
     notes,
-    failOn: config.failOn,
+    failOn: gate,
     conclusion: verdict,
     stats: { filesReviewed: files.length, filesTotal: files.length, notes },
     commands: false
@@ -41481,7 +41659,7 @@ async function main() {
     ...ref,
     headSha: pull.headSha,
     conclusion: verdict,
-    title: findings.length === 0 ? "PR Doctor passed" : `PR Doctor found ${findings.length} issue${findings.length === 1 ? "" : "s"}`,
+    title: findings.length === 0 ? "repo-doctor passed" : `repo-doctor found ${findings.length} issue${findings.length === 1 ? "" : "s"}`,
     summary,
     annotations: toAnnotations(findings)
   });
@@ -41490,15 +41668,15 @@ async function main() {
     (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(sarifPath), { recursive: true });
     (0, import_node_fs.writeFileSync)(sarifPath, `${JSON.stringify(toSarif(findings), null, 2)}
 `, "utf8");
-    core.info(`PR Doctor wrote SARIF to ${sarifPath}`);
+    core.info(`repo-doctor wrote SARIF to ${sarifPath}`);
     core.setOutput("sarif", sarifPath);
   }
   core.setOutput("score", String(value));
   core.setOutput("conclusion", verdict);
   core.setOutput("findings", String(findings.length));
-  core.info(`PR Doctor: ${value}/100 (${verdict}), ${findings.length} finding(s)`);
+  core.info(`repo-doctor: ${value}/100 (${verdict}), ${findings.length} finding(s)`);
   if (verdict === "failure") {
-    core.setFailed(`PR Doctor blocked this pull request: ${findings.length} finding(s) at or above ${config.failOn}`);
+    core.setFailed(`repo-doctor blocked this pull request: ${findings.length} finding(s) at or above ${gate}`);
   }
 }
 main().catch((error) => {

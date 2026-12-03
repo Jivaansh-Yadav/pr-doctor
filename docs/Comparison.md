@@ -4,7 +4,7 @@ Most pull requests on an AI-built project are written by an agent. Nobody is goi
 the diff at 1 a.m., so the review has one useful shape: **an instruction the agent can execute** — a
 file, a line, the rule that fired, and, where the fix is mechanical, the exact line to write instead.
 
-That is the whole design. PR Doctor is not a report about the repository; it is a message back to
+That is the whole design. repo-doctor is not a report about the repository; it is a message back to
 whoever wrote the pull request, and that is usually not a person.
 
 ## What an agent receives
@@ -24,7 +24,7 @@ already enable RLS for this table — if it does, ignore this finding. Otherwise
 alter table public.orders enable row level security;
 ```
 
-<sub>Finding `3730949a325cc6e2` · `/prdoctor ignore 3730949a325cc6e2` to suppress it</sub>
+<sub>Finding `3730949a325cc6e2` · `/repodoctor ignore 3730949a325cc6e2` to suppress it</sub>
 ````
 
 Four things are always present, and they are present in the same order every time:
@@ -62,8 +62,8 @@ An agent that wants to act on the result, rather than read it, has four stable s
 | SARIF file | `pr-doctor.sarif` (Action input `sarif-file`), one document per run | The whole result set as JSON — for code scanning, or for anything that already parses SARIF |
 
 Two commands are addressable by comment, so an agent with write access can call them without a
-checkout: `/prdoctor explain <id>` re-derives the finding from the current head and answers with the
-explanation and the replacement, and `/prdoctor ignore <id>` stops reporting it for this pull
+checkout: `/repodoctor explain <id>` re-derives the finding from the current head and answers with the
+explanation and the replacement, and `/repodoctor ignore <id>` stops reporting it for this pull
 request. Neither needs a rerun; the next review picks the change up.
 
 The order of operations is worth knowing when several findings share a line: deterministic rules run
@@ -76,7 +76,7 @@ receives an invented line number or a fabricated code block to apply.
 The overlap is narrower than the names suggest: those tools answer questions about the
 **repository**, this one answers a question about the **pull request** — should these lines merge?
 
-| Tool | What it does | Where PR Doctor differs |
+| Tool | What it does | Where repo-doctor differs |
 | --- | --- | --- |
 | **Agent reviewers** (CodeRabbit, Greptile, Copilot code review) | A model reads the whole diff and writes prose review comments | Rules decide first and alone can fail the check; the model is optional, sees redacted text only, and its lines are verified against the diff. Where the fix is mechanical the comment carries a `suggestion` block, not a paragraph asking for one |
 | **Lint, typecheck, tests** (what the agent runs before pushing) | Style, types, unused variables — the build catches them | Runs after the build is green, and asks the question the build cannot: is this line safe to merge. It can block the pull request, and it can say why in one sentence |
@@ -88,18 +88,18 @@ The overlap is narrower than the names suggest: those tools answer questions abo
 ## The overlap is real
 
 If you already run Dependabot, secret scanning and CodeQL, and your application has no Supabase in
-it, PR Doctor adds little. Nothing here replaces those tools and nothing here argues for removing
+it, repo-doctor adds little. Nothing here replaces those tools and nothing here argues for removing
 them:
 
-- **Upgrades stay Dependabot's job.** PR Doctor has no way to fix a dependency, only to say that the
+- **Upgrades stay Dependabot's job.** repo-doctor has no way to fix a dependency, only to say that the
   version being added is already known-vulnerable.
 - **Push protection is earlier than any check run.** A secret is blocked before it reaches the
-  server; PR Doctor reads it afterwards, in the diff.
+  server; repo-doctor reads it afterwards, in the diff.
 - **CodeQL is deeper than seventeen patterns.** It follows data through functions and files, which
   this deliberately does not.
 - **A lint rule is cheaper than a check run** for anything the compiler already knows.
 
-What PR Doctor adds is the verdict: a required check that is `failure` or `success` on the lines in
+What repo-doctor adds is the verdict: a required check that is `failure` or `success` on the lines in
 front of you, a comment on the line that has to change, a fix where the fix is mechanical, and a
 score. It is a merge gate, not an audit trail.
 
@@ -113,7 +113,7 @@ have been public, a policy that `using (true)` satisfies.
 A general scanner does not model a Supabase migration as a thing. `create table public.orders` is
 ordinary SQL, and under a `create table` rule it is fine; what makes it a critical finding is that
 the same file never says `enable row level security`, which a taint engine has no reason to relate
-to the table. PR Doctor has five rules for that one file type, described in
+to the table. repo-doctor has five rules for that one file type, described in
 [Rules](Rules.md#supabase-and-sql).
 
 ## Where it is honestly weaker
@@ -141,7 +141,7 @@ A setup that uses each tool for the question it is good at:
 | --- | --- | --- |
 | Before the push | Secret scanning push protection, pre-commit hooks | Stop the secret from being created |
 | The build | Lint, typecheck, tests | Everything a compiler can decide |
-| The pull request | PR Doctor, `failOn: critical`, `ai-review: "true"` | Refuse the lines that are wrong on their own, and hand back the fix |
+| The pull request | repo-doctor, `failOn: critical`, `ai-review: "true"` | Refuse the lines that are wrong on their own, and hand back the fix |
 | The language | CodeQL or Semgrep | The patterns that need dataflow |
 | The default branch | Dependabot, secret scanning alerts | The things that are wrong in the repository, continuously |
 

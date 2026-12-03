@@ -6,7 +6,7 @@
  * review stands and the check run carries the verdict.
  */
 
-import type { ReviewComment, DiffFile } from "@prdoctor/core";
+import type { ReviewComment, DiffFile } from "@repo-doctor/core";
 import type { GhClient, PullRef } from "./types.js";
 
 const DEFAULT_MARKER = "<!-- pr-doctor -->";
@@ -136,7 +136,7 @@ async function cleanupStale(
 
   for (const reviewId of previous.reviewIds) {
     try {
-      // GitHub refuses to dismiss a review posted with event COMMENT, which is how every PR Doctor
+      // GitHub refuses to dismiss a review posted with event COMMENT, which is how every repo-doctor
       // review is posted (422). Rewriting the body retires the old verdict instead of leaving a
       // stale score and stale findings on the pull request forever.
       await client.request("PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}", {
@@ -144,7 +144,7 @@ async function cleanupStale(
         repo: args.repo,
         pull_number: args.pullNumber,
         review_id: reviewId,
-        body: `${args.marker}\n## PR Doctor — superseded\n\nA newer PR Doctor review replaces this one.`,
+        body: `${args.marker}\n## repo-doctor — superseded\n\nA newer repo-doctor review replaces this one.`,
       });
     } catch {
       notes.push("Could not supersede an earlier review.");

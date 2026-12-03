@@ -8,6 +8,7 @@ import { findingId } from "../id.js";
 import { isIgnored } from "../globs.js";
 import { maskValue, toEnvName } from "../entropy.js";
 import { SECRET_RULES, findEntropyMatch, type SecretRule } from "../secret-rules.js";
+import { legacyRuleSettings } from "../config.js";
 
 const LOCKFILES = new Set([
   "pnpm-lock.yaml",
@@ -102,12 +103,13 @@ async function findingFor(
 
 /** The analyzer. One finding per line: the most specific rule wins. */
 export async function analyzeSecrets(ctx: AnalyzerContext): Promise<Finding[]> {
-  if (!ctx.config.rules.secrets.enabled) return [];
+  const settings = legacyRuleSettings(ctx.config);
+  if (!settings.secrets.enabled) return [];
 
   const findings: Finding[] = [];
 
   for (const file of ctx.files) {
-    if (!isSecretScannableFile(file.path, ctx.config.ignorePaths)) continue;
+    if (!isSecretScannableFile(file.path, ctx.config.ignore.paths)) continue;
 
     // Only the last ten lines matter to the markdown-example check. Keeping every line of the file
     // here made this loop quadratic on large additions.

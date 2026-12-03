@@ -1,4 +1,4 @@
-**PR Doctor** — security review for pull request diffs.
+**repo-doctor** — security review for pull request diffs.
 
 **[Home](README.md)** · [Quick Start](Quick-Start.md) · [Rules](Rules.md) · [Configuration](Configuration.md)
 

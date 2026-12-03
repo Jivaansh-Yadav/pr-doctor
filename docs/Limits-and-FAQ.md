@@ -12,7 +12,7 @@ only on the new file's lines, and a fix that only deletes code produces nothing.
 ### Not a scanner
 
 There is no data-flow analysis, no taint tracking, no cross-file reasoning, no interprocedural
-anything. PR Doctor finds mistakes that are wrong on their own line, plus a model pass whose output is
+anything. repo-doctor finds mistakes that are wrong on their own line, plus a model pass whose output is
 verified line by line. If your threat model needs "does user input reach this `exec`", you need a
 different tool — probably a SAST engine with a build of your program.
 
@@ -38,8 +38,8 @@ different tool — probably a SAST engine with a build of your program.
 
 Two mechanisms, different scopes:
 
-- `ignorePaths` in `.prdoctor.yml` — a **path** is skipped for everyone, from the base ref.
-- `/prdoctor ignore <id>` — a **finding id** (rule + path + line text) is skipped for that repository,
+- `ignorePaths` in `.repo-doctor.yml` — a **path** is skipped for everyone, from the base ref.
+- `/repodoctor ignore <id>` — a **finding id** (rule + path + line text) is skipped for that repository,
   stored in the database, applies from then on.
 
 There is no baseline file, no per-line inline comment to disable a rule, and no way to lower the
@@ -104,10 +104,10 @@ It should not: Markdown files suppress matches within ten lines of `example`, `p
 `fake`, `dummy` and friends, and the placeholder markers apply everywhere. If it still fired, the value
 looked genuinely real — that is the case worth fixing.
 
-**Does `/prdoctor ignore` need a rebuild of the PR?**
+**Does `/repodoctor ignore` need a rebuild of the PR?**
 No. The next review filters it out; the current check run keeps its annotations until the next push.
 
-**Can two PR Doctor instances fight over one PR?**
+**Can two repo-doctor instances fight over one PR?**
 They would. Both would edit the same marker comment and create a check with the same name. Use one —
 App or Action — per repository.
 
@@ -125,7 +125,7 @@ See [Development § Working on a rule](Development.md#working-on-a-rule): case f
 then the docs. The benchmark is the specification.
 
 **How do I turn a single rule off?**
-`ignoreRules` in `.prdoctor.yml`, with the rule id: `ignoreRules: ["secrets/high-entropy"]`. Globs work
+`ignoreRules` in `.repo-doctor.yml`, with the rule id: `ignoreRules: ["secrets/high-entropy"]`. Globs work
 too (`supabase/*`, `ai/*`), and the number of suppressed findings appears in the check summary. The
 group switches — `rules.secrets.enabled`, `rules.supabaseRls.enabled`, `rules.dependencies.enabled`,
 `rules.aiReview.enabled` — still exist for turning off a whole analyzer. If a rule is wrong for every

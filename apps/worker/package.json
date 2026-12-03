@@ -1,5 +1,5 @@
 {
-  "name": "@prdoctor/worker",
+  "name": "@repo-doctor/worker",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@prdoctor/core": "workspace:*",
-    "@prdoctor/github": "workspace:*",
+    "@repo-doctor/core": "workspace:*",
+    "@repo-doctor/github": "workspace:*",
     "hono": "^4.6.14",
     "yaml": "^2.6.1",
     "zod": "^3.24.1"

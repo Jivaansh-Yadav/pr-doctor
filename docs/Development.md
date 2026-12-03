@@ -56,7 +56,7 @@ Three rules that keep the suite fast and honest:
 runtime. It is generated:
 
 ```bash
-pnpm --filter @prdoctor/action build
+pnpm --filter @repo-doctor/action build
 ```
 
 CI fails if regenerating produces a diff:
@@ -76,7 +76,7 @@ regenerated bundle in the same commit. A dependency bump that changes the bundle
 | ----------------------------------------- | ------------------------------------------------------------------------ |
 | `lint · typecheck · test · bench · build` | install, lint, typecheck, test, bench, build, bundle drift check         |
 | `actionlint`                              | `raven-actions/actionlint` over `.github/workflows`                      |
-| `PR Doctor`                               | this repository reviewing its own pull requests with `./packages/action` |
+| `repo-doctor`                               | this repository reviewing its own pull requests with `./packages/action` |
 
 `concurrency` cancels superseded runs on the same ref. The whole pipeline is under two minutes on a
 cold runner.
@@ -125,7 +125,7 @@ Two operational notes worth knowing before you rely on it:
    workflow fails with `GitHub Actions is not permitted to create or approve pull requests`.
 2. **The bot's pull request needs approval before its workflows run.** A run created by
    `github-actions[bot]` starts as `action_required`; approve it in the Actions tab (or via
-   `POST /repos/{owner}/{repo}/actions/runs/{id}/approve`) and CI and PR Doctor will run on it. This is
+   `POST /repos/{owner}/{repo}/actions/runs/{id}/approve`) and CI and repo-doctor will run on it. This is
    GitHub protecting you from a workflow that a workflow just wrote.
 
 ## The wiki
@@ -175,10 +175,10 @@ is what PR #5 in this repository did for esbuild `0.28.2`.
   squash merge made through the API is authored by the merging account, not by a local `git` — it
   takes the profile name — so without this the merge commit would read `Jivaansh` while every other
   commit read `Jivaansh-Yadav`.
-- `main` is protected by review, not by force: PR Doctor runs on every pull request, including its
+- `main` is protected by review, not by force: repo-doctor runs on every pull request, including its
   own.
 - Commit messages are conventional, because the changelog is generated.
-- `.prdoctor.yml` ignores benchmark cases and fixtures — they are fake credentials by design.
+- `.repo-doctor.yml` ignores benchmark cases and fixtures — they are fake credentials by design.
 - No file may contain a credential-shaped string. Use the `{{PLACEHOLDER}}` convention from
   `bench/README.md`; GitHub push protection is the backstop, and it will block a push.
 - Rewriting history — which happened once, to put every commit on one identity — invalidates open

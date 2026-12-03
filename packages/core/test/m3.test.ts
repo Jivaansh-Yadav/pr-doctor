@@ -97,7 +97,7 @@ describe("supabase: RLS", () => {
 
   it("can be told that a table is public on purpose", async () => {
     const config = dbConfig();
-    config.rules.supabaseRls.publicTables = ["orders"];
+    config.rules["SBA-001"] = { options: { publicTables: ["orders"] } };
     const findings = await analyzeSupabase(contextWith([sqlFile("table-no-rls.sql.diff")], { config }));
     expect(findings).toEqual([]);
   });
@@ -219,11 +219,11 @@ describe("supabase: service keys in client code", () => {
       "const key = process.env.SUPABASE_SERVICE_ROLE_KEY;",
     ]);
     expect(
-      await analyzeSupabase(contextWith([file], { config: dbConfig({ ignorePaths: ["src/components/**"] }) })),
+      await analyzeSupabase(contextWith([file], { config: dbConfig({ ignore: { paths: ["src/components/**"], rules: [] } }) })),
     ).toEqual([]);
 
     const config = dbConfig();
-    config.rules.supabaseRls.enabled = false;
+    config.rules["SBA-*"] = "off";
     expect(await analyzeSupabase(contextWith([file], { config }))).toEqual([]);
   });
 });

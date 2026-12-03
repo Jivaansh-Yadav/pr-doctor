@@ -1,10 +1,15 @@
 /** Everything that turns findings into text GitHub understands: check summaries, annotations, review comments. */
 
-import type { Config, Finding, ReviewStats, Severity } from "./types.js";
+import type { FailOn, Finding, ReviewStats, Severity } from "./types.js";
 import { SEVERITIES } from "./types.js";
 import { countBySeverity, sortFindings } from "./runner.js";
 import { conclusionLabel, type Conclusion } from "./score.js";
 
+/**
+ * Hidden marker that identifies a repo-doctor comment. The value stays `pr-doctor` on purpose: it is
+ * how existing reviews on open pull requests are found and superseded, so renaming it would leave
+ * every old review orphaned and post a duplicate on the next run.
+ */
 export const MARKER = "<!-- pr-doctor -->";
 export const MAX_ANNOTATIONS_PER_REQUEST = 50;
 export const MAX_REVIEW_COMMENTS = 30;
@@ -15,6 +20,7 @@ const SEVERITY_LABEL: Record<Severity, string> = {
   high: "High",
   medium: "Medium",
   low: "Low",
+  info: "Info",
 };
 
 function truncate(text: string, max: number): string {
@@ -59,11 +65,11 @@ export interface SummaryInput {
   score: number;
   findings: readonly Finding[];
   notes: readonly string[];
-  failOn: Config["failOn"];
+  failOn: FailOn;
   conclusion: Conclusion;
   stats?: ReviewStats;
   maxFindings?: number;
-  /** False when rendering from the action, where the /prdoctor App commands are unavailable. */
+  /** False when rendering from the action, where the /repodoctor App commands are unavailable. */
   commands?: boolean;
 }
 
@@ -96,7 +102,7 @@ export function renderSummary(input: SummaryInput): string {
   const maxFindings = input.maxFindings ?? 5;
 
   const lines: string[] = [
-    `## PR Doctor — ${input.score}/100 · ${conclusionLabel(input.conclusion)}`,
+    `## repo-doctor — ${input.score}/100 · ${conclusionLabel(input.conclusion)}`,
     "",
   ];
 
@@ -130,7 +136,7 @@ export function renderSummary(input: SummaryInput): string {
     input.commands === false
       ? `<sub>Analyzed added lines only · \`failOn: ${input.failOn}\`</sub>`
       : `<sub>Analyzed added lines only · \`failOn: ${input.failOn}\` · ` +
-        "ignore a finding with `/prdoctor ignore <id>` · rerun with `/prdoctor rerun`</sub>",
+        "ignore a finding with `/repodoctor ignore <id>` · rerun with `/repodoctor rerun`</sub>",
   );
 
   return truncate(lines.join("\n"), MAX_SUMMARY);
@@ -139,11 +145,11 @@ export function renderSummary(input: SummaryInput): string {
 /** Text used when the job crashed: the pull request must never be left without an explanation. */
 export function renderErrorSummary(message: string): string {
   return [
-    "## PR Doctor — review failed",
+    "## repo-doctor — review failed",
     "",
     `The review did not finish: ${code(message, 400)}`,
     "",
-    "No conclusion was drawn about this pull request. Re-run the check with `/prdoctor rerun`.",
+    "No conclusion was drawn about this pull request. Re-run the check with `/repodoctor rerun`.",
   ].join("\n");
 }
 
@@ -215,7 +221,7 @@ export function commentBody(finding: Finding, options: { commands?: boolean } = 
     "",
     options.commands === false
       ? `<sub>Finding ${code(finding.id, 64)} · fix it on the added line above</sub>`
-      : `<sub>Finding ${code(finding.id, 64)} · ${code(`/prdoctor ignore ${finding.id}`, 80)} to suppress it</sub>`,
+      : `<sub>Finding ${code(finding.id, 64)} · ${code(`/repodoctor ignore ${finding.id}`, 80)} to suppress it</sub>`,
   );
   return parts.join("\n");
 }
@@ -236,7 +242,7 @@ export function toReviewComments(
     }));
 }
 
-/** One-line description of a finding, used by the dashboard and by `/prdoctor explain`. */
+/** One-line description of a finding, used by the dashboard and by `/repodoctor explain`. */
 export function describeFinding(finding: Finding): string {
   return `${SEVERITY_LABEL[finding.severity]} · ${finding.title} (${finding.file}:${finding.line})`;
 }
@@ -247,7 +253,7 @@ export interface ReviewBodyInput {
   findings: readonly Finding[];
   notes: readonly string[];
   maxFindings?: number;
-  /** False when rendering from the action, where the /prdoctor App commands are unavailable. */
+  /** False when rendering from the action, where the /repodoctor App commands are unavailable. */
   commands?: boolean;
 }
 
@@ -259,7 +265,7 @@ export function renderReviewBody(input: ReviewBodyInput): string {
   const findings = sortFindings(input.findings);
   const counts = countBySeverity(findings);
   const maxFindings = input.maxFindings ?? 3;
-  const lines: string[] = [`## PR Doctor — ${input.score}/100 · ${conclusionLabel(input.conclusion)}`, ""];
+  const lines: string[] = [`## repo-doctor — ${input.score}/100 · ${conclusionLabel(input.conclusion)}`, ""];
 
   if (findings.length === 0) {
     lines.push("No leaked secrets, unsafe SQL or vulnerable dependencies were added by this pull request.");
@@ -297,8 +303,8 @@ export function renderReviewBody(input: ReviewBodyInput): string {
   lines.push(
     "",
     input.commands === false
-      ? "<sub>PR Doctor reviews the lines this pull request adds. Open the `PR Doctor` check for the full report and fixes.</sub>"
-      : "<sub>PR Doctor reviews added lines only. `/prdoctor rerun`, `/prdoctor explain <id>` and `/prdoctor ignore <id>` are available to maintainers.</sub>",
+      ? "<sub>repo-doctor reviews the lines this pull request adds. Open the `repo-doctor` check for the full report and fixes.</sub>"
+      : "<sub>repo-doctor reviews added lines only. `/repodoctor rerun`, `/repodoctor explain <id>` and `/repodoctor ignore <id>` are available to maintainers.</sub>",
   );
   return lines.join("\n");
 }

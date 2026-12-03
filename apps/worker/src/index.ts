@@ -10,7 +10,7 @@ import {
   hasWriteAccess,
   postIssueComment,
   type GhClient,
-} from "@prdoctor/github";
+} from "@repo-doctor/github";
 import { isSafeName, summarizeRepository } from "./api.js";
 import { checkRateLimit } from "./commands.js";
 import { readAppSetup, type Env } from "./env.js";

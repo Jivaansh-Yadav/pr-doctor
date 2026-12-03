@@ -1,7 +1,7 @@
 /** Pull request reads: changed files (parsed into our own diff shape) and files at a ref. */
 
 import { z } from "zod";
-import { parsePatch, type DiffFile } from "@prdoctor/core";
+import { parsePatch, type DiffFile } from "@repo-doctor/core";
 import type { GhClient, PullRef, RepoRef } from "./types.js";
 
 export const MAX_PULL_FILES = 300;

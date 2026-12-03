@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GhClient, GhResponse } from "@prdoctor/github";
+import type { GhClient, GhResponse } from "@repo-doctor/github";
 import { checkRateLimit, handleCommand, parseCommand } from "../src/commands.js";
 import type { ReviewJob } from "../src/jobs.js";
 import { memoryStore } from "../src/store.js";

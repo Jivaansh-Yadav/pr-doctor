@@ -1,1 +1,1 @@
-PR Doctor · MIT · [source](https://github.com/Jivaansh-Yadav/pr-doctor) · [issues](https://github.com/Jivaansh-Yadav/pr-doctor/issues) · [security](https://github.com/Jivaansh-Yadav/pr-doctor/security/advisories/new)
+repo-doctor · MIT · [source](https://github.com/Jivaansh-Yadav/pr-doctor) · [issues](https://github.com/Jivaansh-Yadav/pr-doctor/issues) · [security](https://github.com/Jivaansh-Yadav/pr-doctor/security/advisories/new)

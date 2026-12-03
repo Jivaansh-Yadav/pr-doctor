@@ -11,7 +11,7 @@ import {
   toReviewComments,
 } from "../src/render.js";
 import { findingId } from "../src/id.js";
-import type { Analyzer, Config, Finding } from "../src/types.js";
+import type { Analyzer, FailOn, Finding } from "../src/types.js";
 import { defaultConfig } from "../src/config.js";
 import { contextWith, fileWithLines } from "./utils.js";
 
@@ -31,7 +31,7 @@ function mk(overrides: Partial<Finding> = {}): Finding {
   };
 }
 
-const config = (over: Partial<Config> = {}): Config => ({ ...defaultConfig(), ...over });
+const config = (over: Partial<ReturnType<typeof defaultConfig>> = {}) => ({ ...defaultConfig(), ...over });
 
 describe("score", () => {
   it("starts at 100 and subtracts weights", () => {
@@ -64,7 +64,7 @@ describe("conclusion", () => {
     ["high", "critical", "failure"],
     ["never", "critical", "success"],
     ["never", "none", "success"],
-  ] as Array<[Config["failOn"], keyof typeof sets, string]>)(
+  ] as Array<[FailOn, keyof typeof sets, string]>)(
     "failOn=%s with %s findings -> %s",
     (failOn, set, expected) => {
       expect(conclusion(sets[set] ?? [], failOn)).toBe(expected);
@@ -99,7 +99,7 @@ describe("runAnalyzers", () => {
 
     const { findings } = await runAnalyzers(
       contextWith([], {
-        config: config({ ignorePaths: ["src/generated/**"] }),
+        config: config({ ignore: { paths: ["src/generated/**"], rules: [] } }),
         ignores: new Set([suppressed.id]),
       }),
       analyzers,
@@ -183,7 +183,7 @@ describe("review comments", () => {
     expect(body).toContain("`deps/osv`");
     expect(body).toContain("```suggestion");
     expect(body).toContain('"lodash": "^4.17.21",');
-    expect(body).toContain(`/prdoctor ignore ${finding.id}`);
+    expect(body).toContain(`/repodoctor ignore ${finding.id}`);
   });
 
   it("drops the App-only ignore command from inline comments when rendered by the action", () => {
@@ -201,9 +201,9 @@ describe("review comments", () => {
     const action = commentBody(finding, { commands: false });
 
     expect(action.startsWith(MARKER)).toBe(true);
-    expect(action).not.toContain("/prdoctor");
+    expect(action).not.toContain("/repodoctor");
     expect(action).toContain(finding.id);
-    expect(toReviewComments([finding], undefined, { commands: false })[0]?.body).not.toContain("/prdoctor");
+    expect(toReviewComments([finding], undefined, { commands: false })[0]?.body).not.toContain("/repodoctor");
   });
 
   it("refuses to let a replacement close its own suggestion block", () => {
@@ -309,11 +309,11 @@ describe("renderSummary", () => {
       conclusion: "failure",
     });
 
-    expect(summary).toContain("## PR Doctor — 62/100 · blocked");
+    expect(summary).toContain("## repo-doctor — 62/100 · blocked");
     expect(summary).toContain("| Critical | 1 |");
     expect(summary).toContain("| High | 1 |");
     expect(summary).toContain("### Notes");
-    expect(summary).toContain("/prdoctor ignore");
+    expect(summary).toContain("/repodoctor ignore");
     expect(summary).toMatchSnapshot();
   });
 
@@ -327,9 +327,9 @@ describe("renderSummary", () => {
       commands: false,
     };
 
-    expect(renderSummary(input)).not.toContain("/prdoctor");
-    expect(renderReviewBody(input)).not.toContain("/prdoctor");
-    expect(renderSummary({ ...input, commands: true })).toContain("/prdoctor");
+    expect(renderSummary(input)).not.toContain("/repodoctor");
+    expect(renderReviewBody(input)).not.toContain("/repodoctor");
+    expect(renderSummary({ ...input, commands: true })).toContain("/repodoctor");
   });
 
   it("celebrates a clean pull request", () => {
@@ -383,8 +383,8 @@ describe("renderSummary", () => {
 
   it("renders a crash summary without leaking anything", () => {
     const summary = renderErrorSummary("boom: connection reset");
-    expect(summary).toContain("## PR Doctor — review failed");
+    expect(summary).toContain("## repo-doctor — review failed");
     expect(summary).toContain("boom: connection reset");
-    expect(summary).toContain("/prdoctor rerun");
+    expect(summary).toContain("/repodoctor rerun");
   });
 });

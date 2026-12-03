@@ -70,14 +70,14 @@ is visible in the summary, so a model that invents things is noticeable rather t
 
 ## 6. Configuration comes from the base ref
 
-`.prdoctor.yml` is fetched at `pull.base.sha`. A pull request cannot relax the rules that judge it, in
+`.repo-doctor.yml` is fetched at `pull.base.sha`. A pull request cannot relax the rules that judge it, in
 the same run. The same applies to `ignorePaths` and to `failOn`.
 
 ## 7. The smallest permission set that works
 
 | Permission           | Why                        | Why not more             |
 | -------------------- | -------------------------- | ------------------------ |
-| Contents: read       | the diff, `.prdoctor.yml`  | no write to code, ever   |
+| Contents: read       | the diff, `.repo-doctor.yml`  | no write to code, ever   |
 | Pull requests: write | review and inline comments | not administration       |
 | Checks: write        | the check run              | not Actions, not secrets |
 | Metadata: read       | mandatory                  | —                        |
@@ -87,7 +87,7 @@ webhook management. The dashboard reads through the worker; the browser never se
 
 ## 8. Commands require push access
 
-`/prdoctor rerun` and `/prdoctor ignore` mutate state, so the actor's permission on the repository is
+`/repodoctor rerun` and `/repodoctor ignore` mutate state, so the actor's permission on the repository is
 checked before the job is queued. A commenter without push access gets no reply, no error and no
 change — silence, so the bot cannot be used to test who has write access.
 

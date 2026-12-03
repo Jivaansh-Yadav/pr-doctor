@@ -16,4 +16,4 @@ coverage/
 .wiki/
 
 # written by the action for code scanning
-pr-doctor.sarif
+repo-doctor.sarif

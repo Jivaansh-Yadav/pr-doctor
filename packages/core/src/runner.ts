@@ -31,7 +31,7 @@ export function sortFindings(findings: readonly Finding[]): Finding[] {
 }
 
 export function countBySeverity(findings: readonly Finding[]): Record<Severity, number> {
-  const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0 };
+  const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const finding of findings) counts[finding.severity] += 1;
   return counts;
 }
@@ -62,8 +62,8 @@ export async function runAnalyzers(
 
     for (const finding of produced) {
       if (seen.has(finding.id)) continue;
-      if (isIgnored(finding.file, ctx.config.ignorePaths)) continue;
-      if (isIgnored(finding.rule, ctx.config.ignoreRules ?? [])) {
+      if (isIgnored(finding.file, ctx.config.ignore.paths)) continue;
+      if (isIgnored(finding.rule, ctx.config.ignore.rules)) {
         suppressed += 1;
         continue;
       }
@@ -75,7 +75,7 @@ export async function runAnalyzers(
 
   if (suppressed > 0) {
     notes.push(
-      `${suppressed} finding${suppressed === 1 ? "" : "s"} suppressed by \`ignoreRules\` in \`.prdoctor.yml\`.`,
+      `${suppressed} finding${suppressed === 1 ? "" : "s"} suppressed by \`ignore.rules\` in \`.repo-doctor.yml\`.`,
     );
   }
 

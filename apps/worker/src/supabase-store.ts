@@ -3,7 +3,7 @@
  * table and only `select` is granted to the anon role, so a leaked anon key still reads nothing.
  */
 
-import type { Severity } from "@prdoctor/core";
+import type { Severity } from "@repo-doctor/core";
 import type { RepositoryRecord, Store, StoredReview } from "./store.js";
 
 interface SupabaseConfig {
@@ -36,7 +36,7 @@ interface RepositoryRow {
   is_public: boolean;
 }
 
-const SEVERITY_KEYS: readonly Severity[] = ["critical", "high", "medium", "low"];
+const SEVERITY_KEYS: readonly Severity[] = ["critical", "high", "medium", "low", "info"];
 
 function countsOf(row: ReviewRow): Record<Severity, number> {
   const raw = row.counts ?? {};
@@ -45,6 +45,7 @@ function countsOf(row: ReviewRow): Record<Severity, number> {
     high: Number(raw.high ?? 0),
     medium: Number(raw.medium ?? 0),
     low: Number(raw.low ?? 0),
+    info: Number(raw.info ?? 0),
   };
 }
 

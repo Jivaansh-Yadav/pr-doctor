@@ -235,24 +235,24 @@ describe("analyzeDependencies", () => {
     const osv = fakeOsv({ "lodash@4.17.20": [medium] });
 
     const strict = dbConfig();
-    strict.rules.dependencies.minSeverity = "high";
+    strict.rules["DEP-001"] = { severity: "high" };
     expect((await analyzeDependencies(contextWith([packageJson()], { osv, config: strict }))).findings).toEqual([]);
 
     const loose = dbConfig();
-    loose.rules.dependencies.minSeverity = "medium";
+    loose.rules["DEP-001"] = { severity: "medium" };
     expect((await analyzeDependencies(contextWith([packageJson()], { osv, config: loose }))).findings).toHaveLength(1);
   });
 
   it("does nothing when the rule is disabled or the path is ignored", async () => {
     const osv = fakeOsv({ "lodash@4.17.20": [LODASH_VULN] });
     const disabled = dbConfig();
-    disabled.rules.dependencies.enabled = false;
+    disabled.rules["DEP-*"] = "off";
     expect((await analyzeDependencies(contextWith([packageJson()], { osv, config: disabled }))).findings).toEqual([]);
 
     expect(
       (
         await analyzeDependencies(
-          contextWith([packageJson()], { osv, config: dbConfig({ ignorePaths: ["package.json"] }) }),
+          contextWith([packageJson()], { osv, config: dbConfig({ ignore: { paths: ["package.json"], rules: [] } }) }),
         )
       ).findings,
     ).toEqual([]);
