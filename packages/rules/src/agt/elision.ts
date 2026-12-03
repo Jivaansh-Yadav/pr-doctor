@@ -52,10 +52,19 @@ const MARKERS: readonly Marker[] = [
   { pattern: /^unchanged\.?$/i, severity: "medium", label: "unchanged" },
 ];
 
+/**
+ * "never sees unchanged code" is a sentence about the phrase, not a stand-in for code that is
+ * missing. A negation in the same clause before the phrase disqualifies it; the same negation after
+ * it does not, because "the rest of the code is not included" is exactly the elision this rule is
+ * for.
+ */
+const NEGATION = /\b(?:never|not|no longer|avoid(?:s|ing)?|without|instead of|rather than)\b[^.;:]{0,60}$/i;
+
 /** First match wins: the list is ordered most severe first. */
 function strongest(body: string): Marker | null {
   for (const marker of MARKERS) {
-    if (marker.pattern.test(body)) return marker;
+    const match = marker.pattern.exec(body);
+    if (match && !NEGATION.test(body.slice(0, match.index))) return marker;
   }
   return null;
 }

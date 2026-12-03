@@ -300,6 +300,27 @@ describe("AGT-007 elided code", () => {
     expect(findings).toHaveLength(0);
   });
 
+  it("leaves a sentence that says the code is never seen", async () => {
+    // The first scheduled scan reported this comment in `packages/core/src/types.ts`: it named the
+    // two words this rule looks for, but the sentence says a diff pass *cannot* see that kind of
+    // code, which is the opposite of a comment standing in for it.
+    const { findings } = await run(["AGT-007"], {
+      files: [
+        fileWithLines("packages/core/src/types.ts", [
+          "/** Only added lines: a diff pass never sees unchanged code. */",
+        ]),
+      ],
+    });
+    expect(findings).toHaveLength(0);
+  });
+
+  it("still flags a negation that comes after the phrase", async () => {
+    const { findings } = await run(["AGT-007"], {
+      files: [fileWithLines("src/api.ts", ["  // rest of the code is not included"])],
+    });
+    expect(findings).toHaveLength(1);
+  });
+
   it("leaves a comment that merely mentions the rest of a list", async () => {
     const { findings } = await run(["AGT-007"], {
       files: [fileWithLines("src/parse.ts", ["// Returns the rest of the tokens, one at a time."])],
@@ -358,6 +379,20 @@ describe("AGT-022 model output into a sink", () => {
       files: [fileWithLines("src/save.ts", ["await writeFile(join(directory, llmOutput));"])],
     });
     expect(findings).toHaveLength(1);
+  });
+
+  it("leaves a file path that happens to say AGENTS", async () => {
+    // The first scheduled scan of this repository reported the line below. `AGENTS_PATH` is the
+    // name of a file, not a model output, and `merged.text` is where its contents went: the rule
+    // matched "agent" from the constant and "text" from the value, and called that a sink.
+    const { findings } = await run(["AGT-022"], {
+      files: [
+        fileWithLines("packages/cli/src/commands/init.ts", [
+          'await writeFile(join(root, AGENTS_PATH), merged.text, "utf8");',
+        ]),
+      ],
+    });
+    expect(findings).toHaveLength(0);
   });
 
   it("leaves a SQL string that talks about models", async () => {

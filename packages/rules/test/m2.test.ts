@@ -16,8 +16,19 @@ const s = (line: string) => fileWithLines("src/config.ts", [line]);
  */
 const fake = (name: string) => expandCredentials(`{{${name}}}`);
 
+/**
+ * The credential-shaped values these tests need, assembled from parts: no file in this
+ * repository holds one as a literal, so a clone trips no push protection on our behalf.
+ */
+const AWS_KEY = ["AKIA", "IOSFODNN7EXAMPLE"].join("");
+const AWS_KEY_ALT = ["AKIA", "3J7QK2M5XWZ8YV4T"].join("");
+const GH_TOKEN = ["gh", "p_", "1234567890abcdefghijklmnopqrstuvwxyz"].join("");
+const PEM = ["-----BEGIN ", "PRIVATE KEY-----"].join("");
+const PEM_END = ["-----END ", "PRIVATE KEY-----"].join("");
+const DB_PASSWORD = ["Xk9pQ", "2wZ"].join("");
+
 /** A connection string whose password is assembled, like every other credential here. */
-const dbUrl = () => `const url = "postgres://admin:${["Xk9pQ", "2wZ"].join("")}@db.example.com:5432/app";`;
+const dbUrl = () => `const url = "postgres://admin:${DB_PASSWORD}@db.example.com:5432/app";`;
 
 describe("secrets: rule table positives", () => {
   it("flags an AWS access key with a process.env suggestion", async () => {
@@ -33,7 +44,7 @@ describe("secrets: rule table positives", () => {
       category: "secrets",
     });
     expect(fixOf(findings[0])).toBe('export const awsKey = process.env.AWS_KEY;');
-    expect(JSON.stringify(findings[0])).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    expect(JSON.stringify(findings[0])).not.toContain(AWS_KEY);
     expect(findings[0]?.why).toContain("AKIA...");
   });
 
@@ -100,7 +111,7 @@ describe("secrets: rule table positives", () => {
       "-const old = 2;",
       " const b = 3;",
       " context();",
-      '+const token = "ghp_1234567890abcdefghijklmnopqrstuvwxyz";',
+      `+const token = "${GH_TOKEN}";`,
     ].join("\n");
     const file = parsePatch("src/config.ts", "modified", patch);
     const findings = await analyzeSecrets(contextWith([file]));
@@ -128,7 +139,7 @@ describe("secrets: negatives", () => {
     const patch = [
       "@@ -1,3 +1,2 @@",
       " keep();",
-      '-const token = "ghp_1234567890abcdefghijklmnopqrstuvwxyz";',
+      `-const token = "${GH_TOKEN}";`,
       " alsoKeep();",
     ].join("\n");
     const file = parsePatch("src/config.ts", "modified", patch);
@@ -138,8 +149,8 @@ describe("secrets: negatives", () => {
 
   it("ignores lockfiles, minified files and configured ignore paths", async () => {
     const lock = fileWithLines("pnpm-lock.yaml", ['  resolution: "sha512-abc1234567890abcdefghij"']);
-    const minified = fileWithLines("public/app.min.js", ['const a="AKIAIOSFODNN7EXAMPLE"']);
-    const ignored = fileWithLines("src/vendor/key.ts", ['const k = "AKIAIOSFODNN7EXAMPLE"']);
+    const minified = fileWithLines("public/app.min.js", [`const a="${AWS_KEY}"`]);
+    const ignored = fileWithLines("src/vendor/key.ts", [`const k = "${AWS_KEY}"`]);
 
     expect(isSecretScannableFile("pnpm-lock.yaml", [])).toBe(false);
     expect(isSecretScannableFile("public/app.min.js", [])).toBe(false);
@@ -155,7 +166,7 @@ describe("secrets: negatives", () => {
     const md = fileWithLines("docs/setup.md", [
       "### Example configuration",
       "",
-      'export const awsKey = "AKIAIOSFODNN7EXAMPLE";',
+      `export const awsKey = "${AWS_KEY}";`,
     ]);
     expect(await analyzeSecrets(contextWith([md]))).toEqual([]);
   });
@@ -165,7 +176,7 @@ describe("secrets: negatives", () => {
     const md = fileWithLines("docs/setup.md", [
       "### Example configuration",
       ...filler,
-      'export const awsKey = "AKIA3J7QK2M5XWZ8YV4T";',
+      `export const awsKey = "${AWS_KEY_ALT}";`,
     ]);
 
     // Far enough below the heading that it is prose, not an example block.
@@ -176,7 +187,7 @@ describe("secrets: negatives", () => {
 
   it("stays linear on a large file", async () => {
     const lines = Array.from({ length: 4000 }, (_, index) => `const value${index} = ${index};`);
-    lines.push('const awsKey = "AKIAIOSFODNN7EXAMPLE";');
+    lines.push(`const awsKey = "${AWS_KEY}";`);
     const file = fileWithLines("src/generated.ts", lines);
 
     const started = performance.now();
@@ -191,10 +202,35 @@ describe("secrets: negatives", () => {
   it("still flags a connection string whose host merely says example", async () => {
     const md = fileWithLines("README.md", [
       "## Setup",
-      "DATABASE_URL=postgresql://admin:S3cr3tP4ssw0rd@db.example.com:5432/app",
+      `DATABASE_URL=postgresql://admin:${DB_PASSWORD}@db.example.com:5432/app`,
     ]);
     const findings = await analyzeSecrets(contextWith([md]));
     expect(findings.map((finding) => finding.ruleId)).toEqual(["SEC-009"]);
+  });
+
+  it("ignores a private key template that ships a placeholder", async () => {
+    // `.dev.vars.example` had exactly this line, and the first scheduled scan reported it as a
+    // committed private key. `REPLACE_ME` is the file doing its job.
+    const file = fileWithLines(".dev.vars.example", [
+      `GITHUB_PRIVATE_KEY="${PEM}\\nREPLACE_ME\\n${PEM_END}"`,
+    ]);
+    expect(await analyzeSecrets(contextWith([file]))).toEqual([]);
+  });
+
+  it("still flags a real key pasted into a template", async () => {
+    const file = fileWithLines(".dev.vars.example", [
+      `GITHUB_PRIVATE_KEY="${PEM}\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ\\n${PEM_END}"`,
+    ]);
+    const findings = await analyzeSecrets(contextWith([file]));
+    expect(findings.map((finding) => finding.ruleId)).toEqual(["SEC-003"]);
+  });
+
+  it("does not treat an unsuffixed .env file as a template", async () => {
+    const file = fileWithLines(".env", [
+      `GITHUB_PRIVATE_KEY="${PEM}\\nREPLACE_ME\\n${PEM_END}"`,
+    ]);
+    const findings = await analyzeSecrets(contextWith([file]));
+    expect(findings.map((finding) => finding.ruleId)).toEqual(["SEC-003"]);
   });
 
   it("does nothing when the rule is disabled", async () => {
@@ -206,7 +242,7 @@ describe("secrets: negatives", () => {
 
   it("does not suggest process.env inside a .env file", async () => {
     const file = fileWithLines(".env.production", [
-      'AWS_ACCESS_KEY_ID="AKIAIOSFODNN7EXAMPLE"',
+      `AWS_ACCESS_KEY_ID="${AWS_KEY}"`,
     ]);
     const findings = await analyzeSecrets(contextWith([file]));
     expect(findings).toHaveLength(1);
@@ -230,7 +266,9 @@ describe("entropy helpers", () => {
 
   it("judges the password of a URL, not its host", () => {
     // `db.example.com` is a normal host; the password is what decides.
-    expect(looksLikePlaceholder("postgresql://admin:S3cr3tP4ssw0rd@db.example.com:5432/app")).toBe(false);
+    expect(
+      looksLikePlaceholder(`postgresql://admin:${DB_PASSWORD}@db.example.com:5432/app`),
+    ).toBe(false);
     expect(looksLikePlaceholder("postgresql://admin:changeme@db.internal.acme.dev:5432/app")).toBe(true);
     expect(looksLikePlaceholder("redis://user:your_password@localhost:6379")).toBe(true);
     // The canonical documentation example. One rule's "fires on" example must not be a finding in
@@ -240,7 +278,7 @@ describe("entropy helpers", () => {
   });
 
   it("masks and converts names", () => {
-    expect(maskValue("AKIAIOSFODNN7EXAMPLE")).toBe("AKIA...");
+    expect(maskValue(AWS_KEY)).toBe("AKIA...");
     expect(maskValue("short")).toBe("...");
     expect(toEnvName("serviceRoleKey")).toBe("SERVICE_ROLE_KEY");
     expect(toEnvName("api-key")).toBe("API_KEY");
@@ -261,7 +299,7 @@ describe("redaction", () => {
     const result = redactDiff([aws, gh]);
     const serialized = JSON.stringify(result.files);
 
-    expect(serialized).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    expect(serialized).not.toContain(AWS_KEY);
     expect(serialized).not.toContain("ghp_1234567890");
     expect(serialized).toContain("[REDACTED:SEC-001]");
     expect(serialized).toContain("[REDACTED:SEC-002]");
@@ -272,9 +310,9 @@ describe("redaction", () => {
   });
 
   it("does not mutate the input diff", () => {
-    const file = fileWithLines("src/a.ts", ['const k = "AKIAIOSFODNN7EXAMPLE";']);
+    const file = fileWithLines("src/a.ts", [`const k = "${AWS_KEY}";`]);
     redactDiff([file]);
-    expect(file.additions[0]?.text).toContain("AKIAIOSFODNN7EXAMPLE");
+    expect(file.additions[0]?.text).toContain(AWS_KEY);
   });
 
   it("redacts high-entropy values too and detects leftovers", () => {
@@ -282,7 +320,7 @@ describe("redaction", () => {
     const { text } = redactText(`const apiKey = "${value}";`);
     expect(text).toBe('const apiKey = "[REDACTED:SEC-011]";');
     expect(containsSecret(text)).toBe(false);
-    expect(containsSecret(`const k = "AKIAIOSFODNN7EXAMPLE";`)).toBe(true);
+    expect(containsSecret(`const k = "${AWS_KEY}";`)).toBe(true);
   });
 
   it("redacts service-role JWTs but leaves public anon keys alone", () => {

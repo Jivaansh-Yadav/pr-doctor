@@ -5,7 +5,9 @@
  *
  * Two behaviours are inherited from the v1 analyzer on purpose, because both were there to stop
  * noise rather than to save work: only the first matching pattern on a line wins (one finding per
- * line), and a markdown example that mentions "example" / "placeholder" is not a finding.
+ * line), and a documentation or template line that marks its value as a placeholder is not a
+ * finding — `docs/setup.md` under an "Example configuration" heading, `.env.example` shipping
+ * `REPLACE_ME`.
  */
 
 import type { AddedLine, RuleContext } from "@repo-doctor/core";
@@ -50,9 +52,18 @@ function mentionsExample(text: string): boolean {
   return /example|placeholder|sample|fake/i.test(text.replace(URL_IN_TEXT, " "));
 }
 
-function isMarkdownExample(path: string, line: string, history: readonly string[]): boolean {
-  if (!/\.(md|mdx)$/i.test(path)) return false;
-  return mentionsExample(line) || history.slice(-10).some(mentionsExample);
+// A template file exists to hold placeholders, so `.env.example` shipping `REPLACE_ME` in every
+// field is the file doing its job, not a leak. The marker has to be on the line itself, though: a
+// real credential pasted into a template is a real finding.
+const TEMPLATE_FILE = /\.(example|sample|template|dist)$/i;
+const PLACEHOLDER_MARKER = /example|placeholder|sample|fake|replace|dummy|changeme|xxxx/i;
+
+function isExampleLine(path: string, line: string, history: readonly string[]): boolean {
+  if (/\.(md|mdx)$/i.test(path)) {
+    return mentionsExample(line) || history.slice(-10).some(mentionsExample);
+  }
+  if (TEMPLATE_FILE.test(path)) return PLACEHOLDER_MARKER.test(line);
+  return false;
 }
 
 function inferIdentifier(line: string): string | undefined {
@@ -126,7 +137,7 @@ async function scan(ctx: RuleContext): Promise<SecretHit[]> {
 
     for (const addition of additions) {
       const line = addition.text;
-      const isExample = isMarkdownExample(info.path, line, recent);
+      const isExample = isExampleLine(info.path, line, recent);
       remember(line);
       if (isExample) continue;
 

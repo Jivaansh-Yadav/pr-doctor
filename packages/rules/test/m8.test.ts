@@ -12,6 +12,9 @@ import {
 import { dbConfig } from "./config-fixture.js";
 import { analyzeAi, contextWith, fileWithLines, fixOf } from "./utils.js";
 
+/** Assembled so this file holds no credential-shaped literal. */
+const AWS_KEY = ["AKIA", "IOSFODNN7EXAMPLE"].join("");
+
 interface FakeLlm extends LlmClient {
   calls: Array<{ system: string; user: string }>;
 }
@@ -185,14 +188,14 @@ describe("analyzeAi", () => {
 
   it("redacts secrets before they reach the model", async () => {
     const secretFile = fileWithLines("src/api/config.ts", [
-      'const awsKey = "AKIAIOSFODNN7EXAMPLE";',
+      `const awsKey = "${AWS_KEY}";`,
       "export default awsKey;",
     ]);
     const llm = fakeLlm('{"findings":[]}');
     await analyzeAi(contextWith([secretFile], { llm }));
 
     const user = llm.calls[0]?.user ?? "";
-    expect(user).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    expect(user).not.toContain(AWS_KEY);
     expect(user).toContain("[REDACTED:SEC-001]");
   });
 

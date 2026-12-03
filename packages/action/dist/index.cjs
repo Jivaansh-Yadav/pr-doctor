@@ -42148,9 +42148,14 @@ var URL_IN_TEXT = /[a-z][a-z0-9+.-]*:\/\/\S+/gi;
 function mentionsExample(text) {
   return /example|placeholder|sample|fake/i.test(text.replace(URL_IN_TEXT, " "));
 }
-function isMarkdownExample(path, line, history) {
-  if (!/\.(md|mdx)$/i.test(path)) return false;
-  return mentionsExample(line) || history.slice(-10).some(mentionsExample);
+var TEMPLATE_FILE = /\.(example|sample|template|dist)$/i;
+var PLACEHOLDER_MARKER = /example|placeholder|sample|fake|replace|dummy|changeme|xxxx/i;
+function isExampleLine(path, line, history) {
+  if (/\.(md|mdx)$/i.test(path)) {
+    return mentionsExample(line) || history.slice(-10).some(mentionsExample);
+  }
+  if (TEMPLATE_FILE.test(path)) return PLACEHOLDER_MARKER.test(line);
+  return false;
 }
 function inferIdentifier(line) {
   const declaration = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*[:=]/.exec(line);
@@ -42191,7 +42196,7 @@ async function scan(ctx) {
     };
     for (const addition of additions) {
       const line = addition.text;
-      const isExample = isMarkdownExample(info7.path, line, recent);
+      const isExample = isExampleLine(info7.path, line, recent);
       remember(line);
       if (isExample) continue;
       const hit = matchLine(info7.path, addition, line);
@@ -43427,9 +43432,11 @@ var MARKERS = [
   },
   { pattern: /^unchanged\.?$/i, severity: "medium", label: "unchanged" }
 ];
+var NEGATION = /\b(?:never|not|no longer|avoid(?:s|ing)?|without|instead of|rather than)\b[^.;:]{0,60}$/i;
 function strongest(body) {
   for (const marker of MARKERS) {
-    if (marker.pattern.test(body)) return marker;
+    const match = marker.pattern.exec(body);
+    if (match && !NEGATION.test(body.slice(0, match.index))) return marker;
   }
   return null;
 }
@@ -43556,7 +43563,7 @@ var SINKS = [
 ];
 var MODEL_STRONG = /\b(completions?|llm\w*|model_?output|model_?response|gpt\w*|openai\w*|anthropic\w*|assistant\w*|choices?|generated|generation|hallucinat\w*)\b/i;
 var MODEL_WEAK = /\b(response|responses|output|answer|reply|content|message|text)\w*\b/i;
-var MODEL_CONTEXT = /\b(llm|model|prompt|openai|anthropic|gpt|completion|agent)\w*\b/i;
+var MODEL_CONTEXT = /\b(llm|model|prompt|openai|anthropic|gpt|completion)\w*\b/i;
 var STRING_LITERAL = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
 function sinkArgument(text, pattern) {
   const match = pattern.exec(text);
