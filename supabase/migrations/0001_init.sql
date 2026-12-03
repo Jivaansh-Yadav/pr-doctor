@@ -1,4 +1,4 @@
--- 0001_init.sql — PR Doctor metadata store.
+-- 0001_init.sql — repo-doctor metadata store.
 --
 -- Only finding metadata lives here: rule id, severity, path, line number and title. Line text, diffs
 -- and file contents are never written to this database.

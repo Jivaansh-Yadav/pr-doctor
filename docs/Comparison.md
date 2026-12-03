@@ -59,7 +59,7 @@ An agent that wants to act on the result, rather than read it, has four stable s
 | Action outputs | `score` (0–100), `conclusion`, `findings` (count) | Branching inside the workflow: retry the agent only if `failures` is non-zero |
 | Check run annotations | One per finding, `title` = `Severity: title`, `message` = explanation + `Rule: … · Finding: …` | Machine-readable enough to grep; no Markdown to strip |
 | Review comments | Same finding, but with the code block and the suggestion | The edit itself |
-| SARIF file | `pr-doctor.sarif` (Action input `sarif-file`), one document per run | The whole result set as JSON — for code scanning, or for anything that already parses SARIF |
+| SARIF file | `repo-doctor.sarif` (Action input `sarif-file`), one document per run | The whole result set as JSON — for code scanning, or for anything that already parses SARIF |
 
 Two commands are addressable by comment, so an agent with write access can call them without a
 checkout: `/repodoctor explain <id>` re-derives the finding from the current head and answers with the

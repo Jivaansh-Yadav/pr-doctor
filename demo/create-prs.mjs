@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Opens five pull requests against a scratch repository, one per finding PR Doctor can report, plus
+ * Opens five pull requests against a scratch repository, one per finding repo-doctor can report, plus
  * one clean pull request that must stay quiet.
  *
  *   node demo/create-prs.mjs --dry-run     # print what would happen
@@ -40,7 +40,7 @@ const scenarios = [
     body: [
       "Adds the configuration module for the payment processor.",
       "",
-      "PR Doctor should report a **critical** `secrets/aws-access-key` finding on the added line.",
+      "repo-doctor should report a **critical** `secrets/aws-access-key` finding on the added line.",
     ].join("\n"),
     write: () =>
       write(
@@ -61,7 +61,7 @@ const scenarios = [
     body: [
       "Creates the orders table used by checkout.",
       "",
-      "PR Doctor should report a **critical** `supabase/rls-missing` finding: the table is created without",
+      "repo-doctor should report a **critical** `supabase/rls-missing` finding: the table is created without",
       "`enable row level security`.",
     ].join("\n"),
     write: () =>
@@ -84,7 +84,7 @@ const scenarios = [
     body: [
       "Pins axios for the outgoing webhook client.",
       "",
-      "PR Doctor should report a **high** `deps/osv` finding: axios 1.6.0 has a published advisory.",
+      "repo-doctor should report a **high** `deps/osv` finding: axios 1.6.0 has a published advisory.",
     ].join("\n"),
     write: () => {
       const path = "package.json";
@@ -124,7 +124,7 @@ const scenarios = [
     body: [
       "A small presentational component.",
       "",
-      "PR Doctor must stay quiet here: no findings, score 100, a **success** check.",
+      "repo-doctor must stay quiet here: no findings, score 100, a **success** check.",
     ].join("\n"),
     write: () =>
       write(
@@ -196,4 +196,4 @@ for (const scenario of scenarios) {
 }
 
 git("checkout", "--quiet", base);
-console.log("\nDone. Each pull request should now carry a check run named “PR Doctor”.");
+console.log("\nDone. Each pull request should now carry a check run named “repo-doctor / pr”.");

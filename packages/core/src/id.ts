@@ -1,5 +1,5 @@
 /**
- * Finding ids. Stable across runs and across whitespace-only edits so that an `/prdoctor ignore`
+ * Finding ids. Stable across runs and across whitespace-only edits so that an `/repodoctor ignore`
  * keeps working after a formatter pass.
  */
 

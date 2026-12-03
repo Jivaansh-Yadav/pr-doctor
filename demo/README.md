@@ -1,6 +1,6 @@
 # Demo
 
-Five pull requests that show what PR Doctor reports — and one that shows it staying quiet.
+Five pull requests that show what repo-doctor reports — and one that shows it staying quiet.
 
 | Pull request | Expected |
 |---|---|
@@ -12,7 +12,7 @@ Five pull requests that show what PR Doctor reports — and one that shows it st
 
 ## Run it
 
-Against a scratch repository with PR Doctor installed (App or Action):
+Against a scratch repository with repo-doctor installed (App or Action):
 
 ```bash
 gh auth login

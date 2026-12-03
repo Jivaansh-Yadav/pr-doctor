@@ -62,7 +62,7 @@ export interface Collection {
   stats: ReviewStats;
 }
 
-/** Analyze the current head. Shared by the review and by `/prdoctor explain`. */
+/** Analyze the current head. Shared by the review and by `/repodoctor explain`. */
 export async function collectFindings(
   deps: ReviewDeps,
   job: ReviewJob,
@@ -380,7 +380,7 @@ function countOf(findings: readonly Finding[]): Record<Finding["severity"], numb
   return counts;
 }
 
-/** `/prdoctor explain <id>`: re-derive the finding from the current head so it is never stale. */
+/** `/repodoctor explain <id>`: re-derive the finding from the current head so it is never stale. */
 export async function explainFinding(
   deps: ReviewDeps,
   job: ReviewJob,

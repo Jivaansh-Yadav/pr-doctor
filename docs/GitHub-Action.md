@@ -104,7 +104,7 @@ permissions:
 | `llm-base-url` | `https://api.openai.com/v1` | Point it at a gateway, Azure, OpenRouter, a local vLLM.                                                                             |
 | `osv`          | `true`                      | Query OSV for dependency advisories. `false` makes the run fully offline.                                                           |
 | `verify`       | `false`                     | Run the repository's own install, lint, typecheck, test and build. Executes the pull request's code, so it is off unless asked for. |
-| `sarif-file`   | `pr-doctor.sarif`           | Write SARIF 2.1.0 here for code scanning. Empty disables the file.                                                                  |
+| `sarif-file`   | `repo-doctor.sarif`           | Write SARIF 2.1.0 here for code scanning. Empty disables the file.                                                                  |
 
 An input value that is not understood — `fail-on: severe`, `osv: no` — is never silently ignored: the
 workflow gets a warning annotation and the check summary says which value was used instead.
@@ -117,7 +117,7 @@ workflow gets a warning annotation and the check summary says which value was us
 | `conclusion`   | `failure`                               | `success` / `neutral` / `failure`, same as the check.    |
 | `findings`     | `1`                                     | Count of findings.                                       |
 | `pass`         | `commit`                                | Which pass ran: `commit`, `pr`, `scheduled` or `manual`. |
-| `sarif`        | `pr-doctor.sarif`                       | Absolute path of the SARIF file, empty when disabled.    |
+| `sarif`        | `repo-doctor.sarif`                       | Absolute path of the SARIF file, empty when disabled.    |
 | `health-issue` | `12`                                    | Number of the health report issue. Scheduled pass only.  |
 | `badge`        | `https://raw.githubusercontent.com/...` | Raw URL of the badge JSON. Scheduled pass only.          |
 
@@ -149,11 +149,11 @@ steps:
     uses: github/codeql-action/upload-sarif@v3
     with:
       sarif_file: ${{ steps.doctor.outputs.sarif }}
-      category: pr-doctor
+      category: repo-doctor
 ```
 
-`pr-doctor.sarif` lands in the workspace, so add it to `.gitignore` (or point `sarif-file` at
-`${{ runner.temp }}/pr-doctor.sarif`). `category` keeps these alerts in their own bucket, separate
+`repo-doctor.sarif` lands in the workspace, so add it to `.gitignore` (or point `sarif-file` at
+`${{ runner.temp }}/repo-doctor.sarif`). `category` keeps these alerts in their own bucket, separate
 from CodeQL's. The file is written before the outputs and before `setFailed`, so a blocked pull
 request still produces one.
 
@@ -249,7 +249,7 @@ Using the Action from the same repository does not need a tag at all:
 - uses: ./packages/action
 ```
 
-That is what this repository's own `pr-doctor.yml` does, so every pull request here is reviewed by the
+That is what this repository's own `repo-doctor.yml` does, so every pull request here is reviewed by the
 code in the pull request.
 
 ## Cost
