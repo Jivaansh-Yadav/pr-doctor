@@ -1,0 +1,19 @@
+{
+  "name": "an image that switches back to root",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,6 @@\n+FROM node:20-slim\n+WORKDIR /app\n+RUN useradd --create-home app\n+USER root\n+CMD [\"node\", \"server.js\"]\n+",
+      "content": "FROM node:20-slim\nWORKDIR /app\nRUN useradd --create-home app\nUSER root\nCMD [\"node\", \"server.js\"]\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "Dockerfile",
+      "line": 4,
+      "severity": "medium"
+    }
+  ]
+}

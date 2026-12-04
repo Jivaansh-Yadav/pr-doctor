@@ -1,0 +1,13 @@
+{
+  "name": "values read from the environment",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "docker-compose.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,7 @@\n+services:\n+  api:\n+    image: api:1\n+    environment:\n+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}\n+      API_KEY: changeme\n+",
+      "content": "services:\n  api:\n    image: api:1\n    environment:\n      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}\n      API_KEY: changeme\n"
+    }
+  ],
+  "expect": []
+}

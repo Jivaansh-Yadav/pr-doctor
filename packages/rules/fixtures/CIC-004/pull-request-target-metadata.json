@@ -1,0 +1,13 @@
+{
+  "name": "a pull_request_target that only labels",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,10 @@\n+name: Label\n+on: pull_request_target\n+jobs:\n+  label:\n+    runs-on: ubuntu-latest\n+    permissions:\n+      pull-requests: write\n+    steps:\n+      - uses: actions/labeler@v5\n+",
+      "content": "name: Label\non: pull_request_target\njobs:\n  label:\n    runs-on: ubuntu-latest\n    permissions:\n      pull-requests: write\n    steps:\n      - uses: actions/labeler@v5\n"
+    }
+  ],
+  "expect": []
+}

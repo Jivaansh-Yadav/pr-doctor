@@ -1,0 +1,19 @@
+{
+  "name": "a final stage with no USER",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+FROM node:20-slim\n+WORKDIR /app\n+COPY . .\n+CMD [\"node\", \"server.js\"]\n+",
+      "content": "FROM node:20-slim\nWORKDIR /app\nCOPY . .\nCMD [\"node\", \"server.js\"]\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "Dockerfile",
+      "line": 1,
+      "severity": "medium"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "a documented placeholder",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,4 @@\n+FROM node:20-slim\n+ENV API_KEY=changeme\n+ENV PASSWORD=${PASSWORD}\n+",
+      "content": "FROM node:20-slim\nENV API_KEY=changeme\nENV PASSWORD=${PASSWORD}\n"
+    }
+  ],
+  "expect": []
+}

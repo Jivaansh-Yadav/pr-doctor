@@ -1,0 +1,24 @@
+{
+  "name": "a privileged service with the Docker socket",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "docker-compose.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,8 @@\n+services:\n+  runner:\n+    image: runner:1\n+    privileged: true\n+    volumes:\n+      - /var/run/docker.sock:/var/run/docker.sock\n+      - ./cache:/cache\n+",
+      "content": "services:\n  runner:\n    image: runner:1\n    privileged: true\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n      - ./cache:/cache\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "docker-compose.yml",
+      "line": 4,
+      "severity": "high"
+    },
+    {
+      "file": "docker-compose.yml",
+      "line": 6,
+      "severity": "high"
+    }
+  ]
+}

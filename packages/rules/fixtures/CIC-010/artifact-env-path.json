@@ -1,0 +1,19 @@
+{
+  "name": "an artifact that uploads .env",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,12 @@\n+name: Build\n+on: push\n+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: cp .env.example .env\n+      - uses: actions/upload-artifact@v4\n+        with:\n+          name: config\n+          path: .env\n+",
+      "content": "name: Build\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cp .env.example .env\n      - uses: actions/upload-artifact@v4\n        with:\n          name: config\n          path: .env\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 11,
+      "severity": "high"
+    }
+  ]
+}

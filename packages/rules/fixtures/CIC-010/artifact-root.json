@@ -1,0 +1,19 @@
+{
+  "name": "an artifact that uploads the workspace",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,11 @@\n+name: Build\n+on: push\n+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/upload-artifact@v4\n+        with:\n+          name: everything\n+          path: .\n+",
+      "content": "name: Build\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/upload-artifact@v4\n        with:\n          name: everything\n          path: .\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 10,
+      "severity": "medium"
+    }
+  ]
+}

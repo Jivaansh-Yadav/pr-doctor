@@ -1,0 +1,19 @@
+{
+  "name": "containers-remote-add",
+  "suite": "containers",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+FROM node:20.11-slim\n+USER node\n+ADD https://example.invalid/tool.tar.gz /tmp/tool.tar.gz\n+CMD [\"node\", \"dist/index.js\"]\n+",
+      "content": "FROM node:20.11-slim\nUSER node\nADD https://example.invalid/tool.tar.gz /tmp/tool.tar.gz\nCMD [\"node\", \"dist/index.js\"]\n"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "DOC-006",
+      "path": "Dockerfile",
+      "line": 3
+    }
+  ]
+}

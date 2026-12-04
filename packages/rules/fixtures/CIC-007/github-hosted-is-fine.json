@@ -1,0 +1,13 @@
+{
+  "name": "a GitHub-hosted runner",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,8 @@\n+name: Build\n+on: pull_request\n+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: ./build.sh\n+",
+      "content": "name: Build\non: pull_request\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./build.sh\n"
+    }
+  ],
+  "expect": []
+}

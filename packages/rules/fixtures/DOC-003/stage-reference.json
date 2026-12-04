@@ -1,0 +1,13 @@
+{
+  "name": "a later stage built from an earlier one",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+FROM node:20.11-slim AS build\n+RUN pnpm build\n+FROM build\n+CMD [\"node\", \"dist/index.js\"]\n+",
+      "content": "FROM node:20.11-slim AS build\nRUN pnpm build\nFROM build\nCMD [\"node\", \"dist/index.js\"]\n"
+    }
+  ],
+  "expect": []
+}

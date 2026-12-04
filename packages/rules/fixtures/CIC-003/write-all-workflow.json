@@ -1,0 +1,19 @@
+{
+  "name": "workflow-wide write-all",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,9 @@\n+name: Deploy\n+on: push\n+permissions: write-all\n+jobs:\n+  deploy:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: ./deploy.sh\n+",
+      "content": "name: Deploy\non: push\npermissions: write-all\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./deploy.sh\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 3,
+      "severity": "high"
+    }
+  ]
+}

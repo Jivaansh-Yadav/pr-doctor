@@ -57,6 +57,8 @@ reviewed file with a `createdAt`, and why every other mechanism names its reason
 - An anon grant written across two statements.
 - Anything the model pass would notice but the deterministic rules do not, when no API key is set.
 - A dependency whose advisory is not in OSV yet.
+- A dangerous step inside a reusable workflow (`uses: ./.github/workflows/x.yml`) when the pull request
+  only changes the call site: the rules read the file the finding would be in.
 
 ### Known false positives
 
@@ -65,6 +67,11 @@ reviewed file with a `createdAt`, and why every other mechanism names its reason
 - High-entropy values that really are constants (a long test fixture, a base64 icon).
 - `deps/osv` when the advisory only applies under a configuration you do not use — OSV answers per
   version, not per usage.
+- `containers/root-user` when the base image already sets an unprivileged user: the Dockerfile does not
+  say so, and the reader cannot look inside the image.
+- `ci/missing-permissions` when the repository's default token permissions are already read-only. The
+  default is a repository setting, not something in the diff; the finding names the decision, and
+  `permissions: { contents: read }` is one line that makes it visible to a reviewer.
 
 ---
 

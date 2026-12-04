@@ -1,0 +1,13 @@
+{
+  "name": "a base image on a version tag",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,3 @@\n+FROM node:20.11-slim\n+WORKDIR /app\n+",
+      "content": "FROM node:20.11-slim\nWORKDIR /app\n"
+    }
+  ],
+  "expect": []
+}

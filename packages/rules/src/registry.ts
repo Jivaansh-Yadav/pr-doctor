@@ -13,6 +13,8 @@ import { AIR_RULES } from "./air/index.js";
 import { AGT_RULES } from "./agt/index.js";
 import { TST_RULES } from "./tst/index.js";
 import { VER_RULES } from "./ver/index.js";
+import { CIC_RULES } from "./cic/index.js";
+import { DOC_RULES } from "./containers/index.js";
 
 /** Every rule the product ships. Order is irrelevant: the framework sorts findings. */
 export const RULES: readonly Rule[] = [
@@ -23,6 +25,8 @@ export const RULES: readonly Rule[] = [
   ...AGT_RULES,
   ...TST_RULES,
   ...VER_RULES,
+  ...CIC_RULES,
+  ...DOC_RULES,
 ];
 
 const ID_SHAPE = /^[A-Z]{3}-\d{3}$/;

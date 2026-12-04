@@ -1,0 +1,19 @@
+{
+  "name": "secrets inherited by a local workflow",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,7 @@\n+name: Release\n+on: push\n+jobs:\n+  call:\n+    uses: ./.github/workflows/publish.yml\n+    secrets: inherit\n+",
+      "content": "name: Release\non: push\njobs:\n  call:\n    uses: ./.github/workflows/publish.yml\n    secrets: inherit\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 6,
+      "severity": "medium"
+    }
+  ]
+}

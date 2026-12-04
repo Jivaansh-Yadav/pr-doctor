@@ -1,0 +1,19 @@
+{
+  "name": "a workflow_run that checks out the triggering branch",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,12 @@\n+name: Publish\n+on:\n+  workflow_run:\n+    workflows: [CI]\n+    types: [completed]\n+jobs:\n+  publish:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/checkout@v4\n+      - run: git checkout ${{ github.event.workflow_run.head_branch }}\n+",
+      "content": "name: Publish\non:\n  workflow_run:\n    workflows: [CI]\n    types: [completed]\njobs:\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: git checkout ${{ github.event.workflow_run.head_branch }}\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 11,
+      "severity": "critical"
+    }
+  ]
+}

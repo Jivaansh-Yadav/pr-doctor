@@ -28,6 +28,20 @@ export async function filesToScan(
   return files;
 }
 
+/**
+ * The whole file from a change that created it: every line is an addition, starting at line 1.
+ * A modified file returns `null`, because the additions are not the file.
+ */
+export function wholeFileFromAdditions(lines: readonly AddedLine[]): string | null {
+  if (lines.length === 0) return null;
+  const sorted = [...lines].sort((left, right) => left.line - right.line);
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (first === undefined || last === undefined) return null;
+  if (first.line !== 1 || last.line !== sorted.length) return null;
+  return sorted.map((line) => line.text).join("\n");
+}
+
 export function baseName(path: string): string {
   const index = path.lastIndexOf("/");
   return index === -1 ? path : path.slice(index + 1);

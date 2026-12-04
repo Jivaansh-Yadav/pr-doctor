@@ -1,0 +1,13 @@
+{
+  "name": "a version tag and a local action",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,9 @@\n+name: CI\n+on: pull_request\n+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/checkout@v4\n+      - uses: ./packages/action\n+",
+      "content": "name: CI\non: pull_request\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: ./packages/action\n"
+    }
+  ],
+  "expect": []
+}

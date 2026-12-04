@@ -1,0 +1,13 @@
+{
+  "name": "a copy of specific files",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+FROM node:20-slim\n+WORKDIR /app\n+COPY package.json pnpm-lock.yaml ./\n+RUN pnpm install --frozen-lockfile\n+",
+      "content": "FROM node:20-slim\nWORKDIR /app\nCOPY package.json pnpm-lock.yaml ./\nRUN pnpm install --frozen-lockfile\n"
+    }
+  ],
+  "expect": []
+}

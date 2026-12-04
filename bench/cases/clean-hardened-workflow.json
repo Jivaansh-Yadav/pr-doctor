@@ -1,0 +1,13 @@
+{
+  "name": "clean-hardened-workflow",
+  "suite": "clean",
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,16 @@\n+name: CI\n+on: pull_request\n+permissions:\n+  contents: read\n+jobs:\n+  test:\n+    runs-on: ubuntu-latest\n+    timeout-minutes: 15\n+    steps:\n+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n+        with:\n+          persist-credentials: false\n+      - uses: pnpm/action-setup@v4\n+      - run: pnpm install --frozen-lockfile\n+      - run: pnpm test\n+",
+      "content": "name: CI\non: pull_request\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          persist-credentials: false\n      - uses: pnpm/action-setup@v4\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm test\n"
+    }
+  ],
+  "expect": []
+}

@@ -18780,9 +18780,9 @@ var require_io = __commonJS({
           }
           return result;
         }
-        const matches2 = yield findInPath(tool);
-        if (matches2 && matches2.length > 0) {
-          return matches2[0];
+        const matches3 = yield findInPath(tool);
+        if (matches3 && matches3.length > 0) {
+          return matches3[0];
         }
         return "";
       });
@@ -18819,14 +18819,14 @@ var require_io = __commonJS({
             }
           }
         }
-        const matches2 = [];
+        const matches3 = [];
         for (const directory of directories) {
           const filePath = yield ioUtil.tryGetExecutablePath(path.join(directory, tool), extensions);
           if (filePath) {
-            matches2.push(filePath);
+            matches3.push(filePath);
           }
         }
-        return matches2;
+        return matches3;
       });
     }
     exports2.findInPath = findInPath;
@@ -21245,10 +21245,10 @@ var require_identity = __commonJS({
     var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
     var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
-    var isMap = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
-    var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
-    var isScalar = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
-    var isSeq = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
+    var isMap4 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
+    var isPair2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
+    var isScalar2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
+    var isSeq2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
         switch (node[NODE_TYPE]) {
@@ -21258,7 +21258,7 @@ var require_identity = __commonJS({
         }
       return false;
     }
-    function isNode(node) {
+    function isNode2(node) {
       if (node && typeof node === "object")
         switch (node[NODE_TYPE]) {
           case ALIAS:
@@ -21269,7 +21269,7 @@ var require_identity = __commonJS({
         }
       return false;
     }
-    var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
+    var hasAnchor = (node) => (isScalar2(node) || isCollection(node)) && !!node.anchor;
     exports2.ALIAS = ALIAS;
     exports2.DOC = DOC;
     exports2.MAP = MAP;
@@ -21281,11 +21281,11 @@ var require_identity = __commonJS({
     exports2.isAlias = isAlias;
     exports2.isCollection = isCollection;
     exports2.isDocument = isDocument;
-    exports2.isMap = isMap;
-    exports2.isNode = isNode;
-    exports2.isPair = isPair;
-    exports2.isScalar = isScalar;
-    exports2.isSeq = isSeq;
+    exports2.isMap = isMap4;
+    exports2.isNode = isNode2;
+    exports2.isPair = isPair2;
+    exports2.isScalar = isScalar2;
+    exports2.isSeq = isSeq2;
   }
 });
 
@@ -25393,9 +25393,9 @@ var require_resolve_flow_collection = __commonJS({
     var blockMsg = "Block collections are not allowed within flow collections";
     var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
     function resolveFlowCollection({ composeNode, composeEmptyNode }, ctx, fc, onError, tag) {
-      const isMap = fc.start.source === "{";
-      const fcName = isMap ? "flow map" : "flow sequence";
-      const NodeClass = tag?.nodeClass ?? (isMap ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq);
+      const isMap4 = fc.start.source === "{";
+      const fcName = isMap4 ? "flow map" : "flow sequence";
+      const NodeClass = tag?.nodeClass ?? (isMap4 ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq);
       const coll = new NodeClass(ctx.schema);
       coll.flow = true;
       const atRoot = ctx.atRoot;
@@ -25431,7 +25431,7 @@ var require_resolve_flow_collection = __commonJS({
             offset = props.end;
             continue;
           }
-          if (!isMap && ctx.options.strict && utilContainsNewline.containsNewline(key))
+          if (!isMap4 && ctx.options.strict && utilContainsNewline.containsNewline(key))
             onError(
               key,
               // checked by containsNewline()
@@ -25471,7 +25471,7 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap && !sep3 && !props.found) {
+        if (!isMap4 && !sep3 && !props.found) {
           const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep3, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
@@ -25494,7 +25494,7 @@ var require_resolve_flow_collection = __commonJS({
             startOnNewline: false
           });
           if (valueProps.found) {
-            if (!isMap && !props.found && ctx.options.strict) {
+            if (!isMap4 && !props.found && ctx.options.strict) {
               if (sep3)
                 for (const st of sep3) {
                   if (st === valueProps.found)
@@ -25526,7 +25526,7 @@ var require_resolve_flow_collection = __commonJS({
           const pair = new Pair.Pair(keyNode, valueNode);
           if (ctx.options.keepSourceTokens)
             pair.srcToken = collItem;
-          if (isMap) {
+          if (isMap4) {
             const map = coll;
             if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
               onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
@@ -25542,7 +25542,7 @@ var require_resolve_flow_collection = __commonJS({
           offset = valueNode ? valueNode.range[2] : valueProps.end;
         }
       }
-      const expectedEnd = isMap ? "}" : "]";
+      const expectedEnd = isMap4 ? "}" : "]";
       const [ce, ...ee] = fc.end;
       let cePos = offset;
       if (ce?.source === expectedEnd)
@@ -26829,7 +26829,7 @@ var require_cst = __commonJS({
     var FLOW_END = "";
     var SCALAR = "";
     var isCollection = (token) => !!token && "items" in token;
-    var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
+    var isScalar2 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
     function prettyToken(token) {
       switch (token) {
         case BOM:
@@ -26913,7 +26913,7 @@ var require_cst = __commonJS({
     exports2.FLOW_END = FLOW_END;
     exports2.SCALAR = SCALAR;
     exports2.isCollection = isCollection;
-    exports2.isScalar = isScalar;
+    exports2.isScalar = isScalar2;
     exports2.prettyToken = prettyToken;
     exports2.tokenType = tokenType;
   }
@@ -27512,7 +27512,7 @@ var require_lexer = __commonJS({
 var require_line_counter = __commonJS({
   "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/line-counter.js"(exports2) {
     "use strict";
-    var LineCounter = class {
+    var LineCounter2 = class {
       constructor() {
         this.lineStarts = [];
         this.addNewLine = (offset) => this.lineStarts.push(offset);
@@ -27535,7 +27535,7 @@ var require_line_counter = __commonJS({
         };
       }
     };
-    exports2.LineCounter = LineCounter;
+    exports2.LineCounter = LineCounter2;
   }
 });
 
@@ -28443,7 +28443,7 @@ var require_public_api = __commonJS({
         return docs;
       return Object.assign([], { empty: true }, composer$1.streamInfo());
     }
-    function parseDocument(source, options = {}) {
+    function parseDocument2(source, options = {}) {
       const { lineCounter: lineCounter2, prettyErrors } = parseOptions(options);
       const parser$1 = new parser.Parser(lineCounter2?.addNewLine);
       const composer$1 = new composer.Composer(options);
@@ -28469,7 +28469,7 @@ var require_public_api = __commonJS({
       } else if (options === void 0 && reviver && typeof reviver === "object") {
         options = reviver;
       }
-      const doc = parseDocument(src, options);
+      const doc = parseDocument2(src, options);
       if (!doc)
         return null;
       doc.warnings.forEach((warning5) => log.warn(doc.options.logLevel, warning5));
@@ -28505,7 +28505,7 @@ var require_public_api = __commonJS({
     }
     exports2.parse = parse2;
     exports2.parseAllDocuments = parseAllDocuments;
-    exports2.parseDocument = parseDocument;
+    exports2.parseDocument = parseDocument2;
     exports2.stringify = stringify;
   }
 });
@@ -28666,11 +28666,11 @@ function removeNonChars(variableName) {
   return variableName.replace(/(?:^\W+)|(?:(?<!\W)\W+$)/g, "").split(/,/);
 }
 function extractUrlVariableNames(url) {
-  const matches2 = url.match(urlVariableRegex);
-  if (!matches2) {
+  const matches3 = url.match(urlVariableRegex);
+  if (!matches3) {
     return [];
   }
-  return matches2.map(removeNonChars).reduce((a, b) => a.concat(b), []);
+  return matches3.map(removeNonChars).reduce((a, b) => a.concat(b), []);
 }
 function omit(object, keysToOmit) {
   const result = { __proto__: null };
@@ -29009,8 +29009,8 @@ async function fetchWrapper(requestOptions) {
     data: ""
   };
   if ("deprecation" in responseHeaders) {
-    const matches2 = responseHeaders.link && responseHeaders.link.match(/<([^<>]+)>; rel="deprecation"/);
-    const deprecationLink = matches2 && matches2.pop();
+    const matches3 = responseHeaders.link && responseHeaders.link.match(/<([^<>]+)>; rel="deprecation"/);
+    const deprecationLink = matches3 && matches3.pop();
     log.warn(
       `[@octokit/request] "${requestOptions.method} ${requestOptions.url}" is deprecated. It is scheduled to be removed on ${responseHeaders.sunset}${deprecationLink ? `. See ${deprecationLink}` : ""}`
     );
@@ -39863,6 +39863,278 @@ var SQL_PATTERNS = {
   bucketInsert: /insert\s+into\s+storage\s*\.\s*buckets\b/i
 };
 
+// ../core/src/yaml.ts
+var import_yaml2 = __toESM(require_dist(), 1);
+function parseYaml2(text) {
+  const lineCounter = new import_yaml2.LineCounter();
+  const doc = (0, import_yaml2.parseDocument)(text, { lineCounter, merge: true });
+  if (doc.errors.length > 0) return null;
+  const root = doc.contents;
+  if (root === null || !isNode(root)) return null;
+  const lineOf = (node) => lineCounter.linePos(node.range?.[0] ?? 0).line;
+  const endOf = (node) => {
+    const end = node.range?.[2] ?? node.range?.[1];
+    if (end === void 0) return lineOf(node);
+    return Math.max(lineOf(node), lineCounter.linePos(end).line);
+  };
+  const value = (node) => {
+    const range = node.range;
+    const raw = range ? text.slice(range[0], range[2] ?? range[1]) : "";
+    const source = raw.trim() === "" && (0, import_yaml2.isScalar)(node) ? String(node.value ?? "") : raw;
+    return { text: source.trim(), line: lineOf(node), endLine: endOf(node) };
+  };
+  const entries = (node) => {
+    if (node === null || !(0, import_yaml2.isMap)(node)) return [];
+    const list2 = [];
+    for (const pair of node.items) {
+      if (!(0, import_yaml2.isPair)(pair) || !isNode(pair.key)) continue;
+      const key = String((0, import_yaml2.isScalar)(pair.key) ? pair.key.value : "");
+      if (key === "") continue;
+      if (!isNode(pair.value)) continue;
+      list2.push({ key, line: lineOf(pair.key), value: value(pair.value) });
+    }
+    return list2;
+  };
+  function locate(path) {
+    let node = root;
+    let pair = null;
+    for (const segment of path) {
+      if (typeof segment === "number") {
+        if (!(0, import_yaml2.isSeq)(node) || !isNode(node.items[segment])) return null;
+        node = node.items[segment];
+        pair = null;
+        continue;
+      }
+      if (!(0, import_yaml2.isMap)(node)) return null;
+      const found = node.items.find(
+        (item) => (0, import_yaml2.isPair)(item) && (0, import_yaml2.isScalar)(item.key) && String(item.key.value) === segment
+      );
+      if (found === void 0) return null;
+      pair = found;
+      if (!isNode(found.value)) return null;
+      node = found.value;
+    }
+    return pair;
+  }
+  return {
+    text,
+    get(path) {
+      if (path.length === 0) return root;
+      const pair = locate(path);
+      return pair !== null && isNode(pair.value) ? pair.value : null;
+    },
+    has(path) {
+      if (path.length === 0) return true;
+      const parent = path.slice(0, -1);
+      const last = path[path.length - 1];
+      if (typeof last === "number") return this.get(path) !== null;
+      const node = parent.length === 0 ? root : this.get(parent);
+      if (node === null || !(0, import_yaml2.isMap)(node)) return false;
+      return node.items.some(
+        (item) => (0, import_yaml2.isPair)(item) && (0, import_yaml2.isScalar)(item.key) && String(item.key.value) === last
+      );
+    },
+    value,
+    entries,
+    entriesAt(path) {
+      return entries(this.get(path));
+    },
+    items(node) {
+      if (node === null || !(0, import_yaml2.isSeq)(node)) return [];
+      return node.items.filter(isNode);
+    },
+    string(node) {
+      return node !== null && (0, import_yaml2.isScalar)(node) ? String(node.value ?? "") : null;
+    }
+  };
+}
+function isNode(value) {
+  return value !== null && typeof value === "object" && ((0, import_yaml2.isMap)(value) || (0, import_yaml2.isSeq)(value) || (0, import_yaml2.isScalar)(value)) && Array.isArray(value.range);
+}
+
+// ../core/src/workflow.ts
+var import_yaml3 = __toESM(require_dist(), 1);
+function parseWorkflow(text) {
+  const doc = parseYaml2(text);
+  if (doc === null) return null;
+  const workflow = {
+    text,
+    lines: text.split("\n"),
+    triggers: triggersOf(doc),
+    jobs: jobsOf(doc)
+  };
+  const name = doc.get(["name"]);
+  if (name !== null) workflow.name = doc.value(name);
+  const permissions = permissionsOf(doc, ["permissions"]);
+  if (permissions !== void 0) workflow.permissions = permissions;
+  const jobs = doc.entriesAt([]).find((entry) => entry.key === "jobs");
+  if (jobs !== void 0) workflow.jobsLine = jobs.line;
+  return workflow;
+}
+function triggersOf(doc) {
+  const node = doc.get(["on"]);
+  if (node === null) return [];
+  const single = doc.string(node);
+  if (single !== null) return [{ name: single, line: doc.value(node).line }];
+  if ((0, import_yaml3.isMap)(node)) {
+    return doc.entries(node).map((entry) => ({ name: entry.key, line: entry.line }));
+  }
+  return doc.items(node).map((item) => ({ name: doc.string(item), line: doc.value(item).line })).filter((trigger) => trigger.name !== null);
+}
+function permissionsOf(doc, path) {
+  const node = doc.get(path);
+  if (node === null) return void 0;
+  const permissions = { line: doc.value(node).line, scopes: [] };
+  const level = doc.string(node);
+  if (level !== null) {
+    permissions.all = doc.value(node);
+    return permissions;
+  }
+  permissions.scopes = doc.entries(node);
+  return permissions;
+}
+function stepsOf(doc, path) {
+  const node = doc.get(path);
+  if (node === null) return [];
+  return doc.items(node).map((item, index) => {
+    const step = { line: doc.value(item).line, with: [] };
+    for (const entry of doc.entries(item)) {
+      if (entry.key === "name" || entry.key === "uses" || entry.key === "run") {
+        step[entry.key] = entry.value;
+      }
+      if (entry.key === "with") step.with = doc.entriesAt([...path, index, "with"]);
+    }
+    return step;
+  });
+}
+function jobsOf(doc) {
+  const jobs = [];
+  const node = doc.get(["jobs"]);
+  if (node === null) return jobs;
+  for (const job of doc.entries(node)) {
+    const base = ["jobs", job.key];
+    const model = { id: job.key, line: job.line, steps: [] };
+    const uses = doc.get([...base, "uses"]);
+    if (uses !== null) model.uses = doc.value(uses);
+    const secrets = doc.get([...base, "secrets"]);
+    if (secrets !== null) model.secrets = doc.value(secrets);
+    const runsOn = doc.get([...base, "runs-on"]);
+    if (runsOn !== null) model.runsOn = doc.value(runsOn);
+    const timeout = doc.entriesAt(base).find((entry) => entry.key === "timeout-minutes");
+    if (timeout !== void 0) model.timeout = timeout;
+    const permissions = permissionsOf(doc, [...base, "permissions"]);
+    if (permissions !== void 0) model.permissions = permissions;
+    model.steps = stepsOf(doc, [...base, "steps"]);
+    jobs.push(model);
+  }
+  return jobs;
+}
+
+// ../core/src/container.ts
+var import_yaml5 = __toESM(require_dist(), 1);
+var CONTINUATION = /\\\s*$/;
+var INSTRUCTION = /^\s*([A-Za-z][A-Za-z0-9_-]*)\s*(.*)$/;
+var HEREDOC = /<<-?\s*["']?([A-Za-z_][A-Za-z0-9_]*)["']?/;
+function parseDockerfile(text) {
+  const lines = text.split("\n");
+  const instructions = [];
+  let index = 0;
+  while (index < lines.length) {
+    const raw = lines[index] ?? "";
+    const trimmed = raw.trim();
+    index += 1;
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    const first = INSTRUCTION.exec(raw);
+    if (first === null) continue;
+    const key = (first[1] ?? "").toUpperCase();
+    const parts = [first[2] ?? ""];
+    const start = index;
+    let end = index;
+    while (CONTINUATION.test(parts[parts.length - 1] ?? "") && index < lines.length) {
+      parts[parts.length - 1] = (parts[parts.length - 1] ?? "").replace(CONTINUATION, "");
+      parts.push(lines[index] ?? "");
+      index += 1;
+      end = index;
+    }
+    const args = parts.join(" ").replace(/\s+/g, " ").trim();
+    instructions.push({ key, args, line: start, endLine: end });
+    const heredoc = HEREDOC.exec(args);
+    if (heredoc !== null && ["RUN", "COPY", "ADD"].includes(key)) {
+      const terminator = heredoc[1] ?? "";
+      while (index < lines.length && (lines[index] ?? "").trim() !== terminator) index += 1;
+      index += 1;
+    }
+  }
+  return instructions;
+}
+function parseCompose(text) {
+  const doc = parseYaml2(text);
+  if (doc === null) return null;
+  const services = doc.get(["services"]);
+  if (services === null || !(0, import_yaml5.isMap)(services)) return [];
+  const result = [];
+  for (const entry of doc.entries(services)) {
+    const base = ["services", entry.key];
+    const service = {
+      name: entry.key,
+      line: entry.line,
+      volumes: [],
+      environment: []
+    };
+    const fields = [
+      ["privileged", "privileged"],
+      ["network_mode", "networkMode"],
+      ["pid", "pid"],
+      ["ipc", "ipc"],
+      ["cap_add", "capAdd"],
+      ["security_opt", "securityOpt"]
+    ];
+    for (const [source, target] of fields) {
+      const node = doc.get([...base, source]);
+      if (node !== null) service[target] = doc.value(node);
+    }
+    for (const item of doc.items(doc.get([...base, "volumes"]))) {
+      service.volumes.push(doc.value(item));
+    }
+    service.environment = environmentOf(doc, [...base, "environment"]);
+    result.push(service);
+  }
+  return result;
+}
+function environmentOf(doc, path) {
+  const node = doc.get(path);
+  if (node === null) return [];
+  if ((0, import_yaml5.isMap)(node)) {
+    return doc.entries(node).map((entry) => ({
+      key: entry.key,
+      line: entry.line,
+      value: entry.value.text
+    }));
+  }
+  const pairs = [];
+  for (const item of doc.items(node)) {
+    const text = doc.string(item);
+    if (text === null) continue;
+    const equals = text.indexOf("=");
+    const key = (equals === -1 ? text : text.slice(0, equals)).trim();
+    if (key === "") continue;
+    pairs.push({
+      key,
+      line: doc.value(item).line,
+      value: equals === -1 ? "" : text.slice(equals + 1).trim()
+    });
+  }
+  return pairs;
+}
+function isDockerfile(path) {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  return name === "Dockerfile" || /^Dockerfile[.-]/.test(name) || /\.dockerfile$/i.test(name);
+}
+function isComposeFile(path) {
+  const name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
+  return /^(docker-)?compose(\.[a-z0-9-]+)*\.ya?ml$/.test(name);
+}
+
 // ../core/src/cvss.ts
 function parseVector(vector) {
   if (!/^CVSS:3\.[01]\//.test(vector)) return null;
@@ -41663,8 +41935,8 @@ async function upsertIssue(client, args) {
     repo: args.repo,
     label: args.label
   });
-  const matches2 = open.filter((issue) => issue.body.includes(args.needle));
-  const [existing, ...duplicates] = matches2.sort((a, b) => a.number - b.number);
+  const matches3 = open.filter((issue) => issue.body.includes(args.needle));
+  const [existing, ...duplicates] = matches3.sort((a, b) => a.number - b.number);
   const closed = [];
   for (const duplicate of duplicates) {
     const done = await updateIssue(client, {
@@ -42841,6 +43113,15 @@ async function filesToScan(ctx, keep = () => true) {
     files.push({ path: file.path, lines: file.additions });
   }
   return files;
+}
+function wholeFileFromAdditions(lines) {
+  if (lines.length === 0) return null;
+  const sorted = [...lines].sort((left, right) => left.line - right.line);
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (first === void 0 || last === void 0) return null;
+  if (first.line !== 1 || last.line !== sorted.length) return null;
+  return sorted.map((line) => line.text).join("\n");
 }
 function baseName(path) {
   const index = path.lastIndexOf("/");
@@ -44374,6 +44655,1352 @@ function ruleFor(step) {
 var VER_RULES = STEPS.map(ruleFor);
 var [VER_001, VER_002, VER_003, VER_004, VER_005] = VER_RULES;
 
+// ../rules/src/cic/workflow-files.ts
+var WORKFLOW_PATH = /(^|\/)\.github\/workflows\/[^/]+\.ya?ml$/;
+async function workflowsToScan(ctx) {
+  const files = [];
+  for (const file of await filesToScan(ctx, (path) => WORKFLOW_PATH.test(path))) {
+    const added = new Set(file.lines.map((line) => line.line));
+    const text = await ctx.view.read(file.path) ?? wholeFileFromAdditions(file.lines);
+    if (text === null) continue;
+    const workflow = parseWorkflow(text);
+    if (workflow === null) {
+      ctx.note(`${file.path} is not valid YAML and its workflow rules were skipped.`);
+      continue;
+    }
+    files.push({ path: file.path, added, workflow });
+  }
+  return files;
+}
+function isAdded(file, line) {
+  return file.added.has(line);
+}
+function lineAt(workflow, line) {
+  return workflow.lines[line - 1] ?? "";
+}
+function indentationOf(workflow, line) {
+  const match = /^(\s*)/.exec(lineAt(workflow, line));
+  return match?.[1] ?? "";
+}
+
+// ../rules/src/cic/unpinned-action.ts
+var BRANCH_REFS = /* @__PURE__ */ new Set([
+  "main",
+  "master",
+  "latest",
+  "head",
+  "dev",
+  "develop",
+  "trunk",
+  "nightly",
+  "canary",
+  "edge",
+  "next"
+]);
+function riskyRef(uses) {
+  if (uses.startsWith("docker://")) {
+    const image = uses.slice("docker://".length);
+    if (/@sha256:[a-f0-9]{64}$/i.test(image)) return null;
+    return {
+      ref: image,
+      kind: "image",
+      severity: "medium",
+      title: "Container image tag is mutable",
+      why: `\`docker://${image}\` resolves to whatever that tag points at when the job runs: the image behind a tag is replaced in place, so the code in the container can change without a commit here. A digest is the only immutable reference.`
+    };
+  }
+  if (uses.startsWith("./") || uses.startsWith("../") || uses.startsWith("/")) return null;
+  const at = uses.lastIndexOf("@");
+  if (at <= 0) return null;
+  const ref = uses.slice(at + 1);
+  const branch = ref.replace(/^refs\/heads\//, "");
+  if (!BRANCH_REFS.has(branch.toLowerCase())) return null;
+  return {
+    ref,
+    kind: "branch",
+    severity: "high",
+    title: "Action is pinned to a branch",
+    why: `\`${uses}\` runs whatever that branch holds at the moment of the run. Whoever can push to it \u2014 the maintainer, a stale fork, a compromised account \u2014 changes the code your job executes, with the token and secrets this workflow hands it. Nothing in this pull request will show the change.`
+  };
+}
+var unpinnedAction = {
+  id: "CIC-001",
+  slug: "ci/unpinned-action",
+  title: "Action ref can move",
+  category: "cicd",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A workflow step that runs an action or image through a ref that can change without a commit",
+    fix: "Pin the action to a full commit SHA (the 40-character hash) and let Dependabot or Renovate bump it; pin a container image by digest."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      const usesValues = [];
+      for (const job of file.workflow.jobs) {
+        if (job.uses !== void 0) usesValues.push(job.uses);
+        for (const step of job.steps) {
+          if (step.uses !== void 0) usesValues.push(step.uses);
+        }
+      }
+      for (const value of usesValues) {
+        const risky = riskyRef(value.text);
+        if (risky === null) continue;
+        if (!file.added.has(value.line)) continue;
+        findings.push({
+          ruleId: "CIC-001",
+          legacyId: "ci/unpinned-action",
+          category: "cicd",
+          severity: risky.severity,
+          confidence: "high",
+          file: file.path,
+          line: value.line,
+          title: risky.title,
+          why: risky.why,
+          fixHint: risky.kind === "branch" ? `Replace @${risky.ref} with the action's full commit SHA (or at minimum a version tag), and let a dependency bot update it.` : "Pin the image by digest (`image@sha256:\u2026`) and update the digest deliberately.",
+          lineText: value.text
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/missing-permissions.ts
+var MISSING = "No `permissions:` block is declared, so this job runs with the repository's default token permissions, which may include write access to the repository.";
+var missingPermissions = {
+  id: "CIC-002",
+  slug: "ci/missing-permissions",
+  title: "Workflow permissions are inherited",
+  category: "cicd",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A workflow or job that never declares `permissions:` and therefore inherits the repository default",
+    fix: "Add `permissions: { contents: read }` at the top of the workflow, and widen a single job only when it must write."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      const { workflow } = file;
+      if (workflow.permissions !== void 0) continue;
+      const exposed = workflow.jobs.filter((job) => job.permissions === void 0);
+      if (exposed.length === 0) continue;
+      const workflowLine = workflow.jobsLine;
+      if (workflowLine !== void 0 && isAdded(file, workflowLine)) {
+        const anchorText = workflow.lines[workflowLine - 1] ?? "";
+        findings.push({
+          ruleId: "CIC-002",
+          legacyId: "ci/missing-permissions",
+          category: "cicd",
+          severity: "medium",
+          confidence: "high",
+          file: file.path,
+          line: workflowLine,
+          title: "Workflow has no `permissions:` block",
+          why: MISSING,
+          fixHint: "Add `permissions:` with `contents: read` at the top level, then grant one job the scopes it actually needs.",
+          lineText: "permissions",
+          // Inserting above `jobs:` is only valid when the anchor is the top-level key itself.
+          ...isTopLevelJobs(anchorText) ? {
+            fix: {
+              safety: "review",
+              edits: [
+                {
+                  file: file.path,
+                  line: workflowLine,
+                  replacement: `permissions:
+  contents: read
+${anchorText}`
+                }
+              ]
+            }
+          } : {}
+        });
+      }
+      for (const job of exposed) {
+        if (!isAdded(file, job.line)) continue;
+        if (workflowLine !== void 0 && isAdded(file, workflowLine)) continue;
+        findings.push({
+          ruleId: "CIC-002",
+          legacyId: "ci/missing-permissions",
+          category: "cicd",
+          severity: "medium",
+          confidence: "high",
+          file: file.path,
+          line: job.line,
+          title: "Job has no `permissions:` of its own",
+          why: MISSING,
+          fixHint: `Give job \`${job.id}\` a \`permissions:\` block, starting from \`contents: read\`.`,
+          lineText: `job:${job.id}`
+        });
+      }
+    }
+    return findings;
+  }
+};
+function isTopLevelJobs(line) {
+  return /^jobs:\s*$/.test(line);
+}
+
+// ../rules/src/cic/write-all-permissions.ts
+function fixFor(line) {
+  const match = /^(\s*)permissions:\s*write-all\s*$/.exec(line);
+  if (match === null) return null;
+  const indent = match[1] ?? "";
+  return `${indent}permissions:
+${indent}  contents: read`;
+}
+var writeAllPermissions = {
+  id: "CIC-003",
+  slug: "ci/write-all-permissions",
+  title: "Token has every write permission",
+  category: "cicd",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "`permissions: write-all` on a workflow or on one job",
+    fix: "Replace `write-all` with the scopes the job actually uses, starting from `contents: read`."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      const { workflow } = file;
+      const blocks = [];
+      if (workflow.permissions !== void 0) {
+        blocks.push({ permissions: workflow.permissions, where: "workflow" });
+      }
+      for (const job of workflow.jobs) {
+        if (job.permissions !== void 0) {
+          blocks.push({ permissions: job.permissions, where: `job \`${job.id}\`` });
+        }
+      }
+      for (const block of blocks) {
+        if (block.permissions.all?.text !== "write-all") continue;
+        const line = block.permissions.all.line;
+        if (!file.added.has(line)) continue;
+        const original = workflow.lines[line - 1] ?? "";
+        const replacement = fixFor(original);
+        findings.push({
+          ruleId: "CIC-003",
+          legacyId: "ci/write-all-permissions",
+          category: "cicd",
+          severity: "high",
+          confidence: "high",
+          file: file.path,
+          line,
+          title: "Token has every write permission",
+          why: `The ${block.where} grants \`write-all\`: the token can push commits, delete releases, rewrite issues and publish packages. Every step in the job can read it from the environment, including any install script the job runs.`,
+          fixHint: "List the scopes the job uses and grant them one by one; `contents: read` is the right default for a job that only builds.",
+          lineText: "permissions: write-all",
+          ...replacement !== null ? {
+            fix: {
+              safety: "review",
+              edits: [{ file: file.path, line, replacement }]
+            }
+          } : {}
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/pull-request-target-head.ts
+var PRIVILEGED_TRIGGERS = /* @__PURE__ */ new Set(["pull_request_target", "workflow_run"]);
+var HEAD_REF = /github\.(event\.pull_request\.(head\.(sha|ref|label)|merge_commit_sha)|event\.workflow_run\.head_(sha|branch)|head_ref)|refs\/pull\//;
+var GIT_CHECKOUT = /(git\s+(checkout|switch)|gh\s+pr\s+checkout)\b/;
+function triggeredByPrivilegedEvent(workflow) {
+  return workflow.triggers.some((trigger) => PRIVILEGED_TRIGGERS.has(trigger.name));
+}
+var pullRequestTargetHead = {
+  id: "CIC-004",
+  slug: "ci/pull-request-target-head",
+  title: "Fork code runs with the base repository's token",
+  category: "cicd",
+  severity: "critical",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A `pull_request_target` or `workflow_run` workflow that checks out or switches to the head of the pull request",
+    fix: "Keep `pull_request_target` for metadata-only work; build the pull request in a separate `pull_request` workflow and pass artifacts to the privileged one."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      const { workflow } = file;
+      if (!triggeredByPrivilegedEvent(workflow)) continue;
+      for (const job of workflow.jobs) {
+        for (const step of job.steps) {
+          const uses = step.uses?.text ?? "";
+          if (uses.startsWith("actions/checkout")) {
+            const ref = step.with.find((entry) => entry.key === "ref");
+            if (ref === void 0 || !HEAD_REF.test(ref.value.text)) continue;
+            if (!isAdded(file, ref.line)) continue;
+            findings.push({
+              ruleId: "CIC-004",
+              legacyId: "ci/pull-request-target-head",
+              category: "cicd",
+              severity: "critical",
+              confidence: "high",
+              file: file.path,
+              line: ref.line,
+              title: "Fork code runs with the base repository's token",
+              why: "`pull_request_target` runs with the base repository's secrets and a read/write token, and the workflow file comes from the default branch. Checking out the pull request's head puts the contributor's code in that job: a `postinstall` script is enough to read the token and every secret in the environment.",
+              fixHint: "Do not check out the head here. Run the untrusted build in a `pull_request` workflow and pass its artifacts to a privileged job that never executes pull request code.",
+              lineText: ref.value.text
+            });
+            continue;
+          }
+          const run = step.run;
+          if (run === void 0 || !GIT_CHECKOUT.test(run.text) || !HEAD_REF.test(run.text))
+            continue;
+          for (let line = run.line; line <= run.endLine; line += 1) {
+            const text = workflow.lines[line - 1] ?? "";
+            if (!GIT_CHECKOUT.test(text) || !isAdded(file, line)) continue;
+            findings.push({
+              ruleId: "CIC-004",
+              legacyId: "ci/pull-request-target-head",
+              category: "cicd",
+              severity: "critical",
+              confidence: "high",
+              file: file.path,
+              line,
+              title: "Fork code is checked out from a privileged trigger",
+              why: "The job was started by `pull_request_target` or `workflow_run`, so it holds the base repository's token and secrets; switching to the head branch brings the contributor's code into that context.",
+              fixHint: "Drop the checkout of the head and move anything that executes pull request code into a `pull_request` workflow.",
+              lineText: text.trim()
+            });
+          }
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/script-injection.ts
+var UNTRUSTED = [
+  {
+    pattern: /github\.event\.pull_request\.(title|body|head\.ref|head\.label)/g,
+    what: "The pull request"
+  },
+  { pattern: /github\.event\.issue\.(title|body)/g, what: "The issue" },
+  { pattern: /github\.event\.comment\.body/g, what: "The comment" },
+  { pattern: /github\.event\.review\.body/g, what: "The review" },
+  { pattern: /github\.event\.review_comment\.body/g, what: "The review comment" },
+  { pattern: /github\.event\.discussion\.(title|body)/g, what: "The discussion" },
+  {
+    pattern: /github\.event\.workflow_run\.(head_branch|display_title)/g,
+    what: "The triggering run"
+  },
+  { pattern: /github\.event\.client_payload\.[A-Za-z0-9_.]+/g, what: "The dispatch payload" },
+  { pattern: /github\.head_ref/g, what: "The branch name" }
+];
+function matches2(text) {
+  const found = [];
+  for (const candidate of UNTRUSTED) {
+    for (const match of text.matchAll(candidate.pattern)) {
+      const expression = match[0] ?? "";
+      if (expression !== "") found.push({ expression, what: candidate.what });
+    }
+  }
+  return found;
+}
+var scriptInjection = {
+  id: "CIC-005",
+  slug: "ci/script-injection",
+  title: "Untrusted input reaches a shell command",
+  category: "cicd",
+  severity: "critical",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A `run:` or `github-script` body that interpolates a value a contributor controls",
+    fix: "Move the expression into `env:` and use the environment variable in the script, quoted."
+  },
+  async detect(ctx) {
+    const findings = [];
+    const scan3 = (file, line, text, kind) => {
+      if (!isAdded(file, line)) return;
+      for (const match of matches2(text)) {
+        findings.push({
+          ruleId: "CIC-005",
+          legacyId: "ci/script-injection",
+          category: "cicd",
+          severity: "critical",
+          confidence: "high",
+          file: file.path,
+          line,
+          title: kind === "run" ? "Untrusted input reaches a shell command" : "Untrusted input reaches an inline script",
+          why: `${match.what} is substituted into the script before it is parsed, so a value containing quotes, \`$()\` or a newline becomes code the job executes. The expression is data; the interpreter never gets the chance to treat it as such.`,
+          fixHint: "Pass the value through `env:` (`env: { TITLE: ${{ " + match.expression + " }} }`) and read it as `$TITLE`, quoted, inside the script.",
+          lineText: match.expression
+        });
+      }
+    };
+    for (const file of await workflowsToScan(ctx)) {
+      const { workflow } = file;
+      for (const job of workflow.jobs) {
+        for (const step of job.steps) {
+          if (step.run !== void 0) {
+            for (let line = step.run.line; line <= step.run.endLine; line += 1) {
+              scan3(file, line, workflow.lines[line - 1] ?? "", "run");
+            }
+          }
+          const script = step.with.find((entry) => entry.key === "script");
+          if (script !== void 0) {
+            for (let line = script.value.line; line <= script.value.endLine; line += 1) {
+              scan3(file, line, workflow.lines[line - 1] ?? "", "script");
+            }
+          }
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/secrets-inherit.ts
+var secretsInherit = {
+  id: "CIC-006",
+  slug: "ci/secrets-inherit",
+  title: "Every secret is handed to a called workflow",
+  category: "cicd",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A reusable workflow call that passes `secrets: inherit` instead of naming what it needs",
+    fix: "Pass the secrets the called workflow uses explicitly: `secrets: { NPM_TOKEN: ${{ secrets.NPM_TOKEN }} }`."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      for (const job of file.workflow.jobs) {
+        const secrets = job.secrets;
+        if (secrets === void 0 || secrets.text.trim() !== "inherit") continue;
+        if (!isAdded(file, secrets.line)) continue;
+        const callee = job.uses?.text ?? "the called workflow";
+        const thirdParty = !callee.startsWith("./");
+        findings.push({
+          ruleId: "CIC-006",
+          legacyId: "ci/secrets-inherit",
+          category: "cicd",
+          severity: thirdParty ? "high" : "medium",
+          confidence: "high",
+          file: file.path,
+          line: secrets.line,
+          title: "Every secret is handed to a called workflow",
+          why: `\`secrets: inherit\` passes the entire secret store to \`${callee}\`, including secrets it never reads.` + (thirdParty ? " That workflow lives outside this repository, so whoever maintains it decides what the rest of the secrets are used for." : " A reusable workflow that only publishes a package does not need the database credentials as well."),
+          fixHint: "List the secrets the called workflow reads and pass those: `secrets: { NPM_TOKEN: ${{ secrets.NPM_TOKEN }} }`.",
+          lineText: "secrets: inherit",
+          fingerprintExtra: job.id
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/self-hosted-runner.ts
+var selfHostedRunner = {
+  id: "CIC-007",
+  slug: "ci/self-hosted-runner",
+  title: "Self-hosted runner in a workflow",
+  category: "cicd",
+  severity: "low",
+  confidence: "low",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 2,
+  docs: {
+    catches: "A job that runs on a `self-hosted` runner, which fork pull requests can reach on a public repository",
+    fix: "Use a GitHub-hosted runner for anything reachable from a fork; keep self-hosted labels for jobs a maintainer starts."
+  },
+  async detect(ctx) {
+    const findings = [];
+    const repository = await ctx.clients.github?.repository();
+    if (repository !== null && repository !== void 0 && repository.private) return findings;
+    const knownPublic = repository !== null && repository !== void 0;
+    for (const file of await workflowsToScan(ctx)) {
+      for (const job of file.workflow.jobs) {
+        const runsOn = job.runsOn;
+        if (runsOn === void 0 || !/\bself-hosted\b/.test(runsOn.text)) continue;
+        if (!isAdded(file, runsOn.line)) continue;
+        findings.push({
+          ruleId: "CIC-007",
+          legacyId: "ci/self-hosted-runner",
+          category: "cicd",
+          severity: "low",
+          confidence: knownPublic ? "high" : "low",
+          file: file.path,
+          line: runsOn.line,
+          title: "Job runs on a self-hosted runner",
+          why: "A self-hosted runner is a machine someone maintains, not an ephemeral GitHub one. On a public repository a pull request can start this job, and the code then runs on that machine \u2014 next to its filesystem, its Docker socket and any other job's leftovers. On a private repository this is normal infrastructure and can be ignored.",
+          fixHint: "Use `ubuntu-latest` for jobs a fork can start. If the job needs the machine, restrict its trigger to `workflow_dispatch` or a protected environment.",
+          lineText: runsOn.text
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/missing-timeout.ts
+var missingTimeout = {
+  id: "CIC-008",
+  slug: "ci/missing-timeout",
+  title: "Job has no timeout",
+  category: "cicd",
+  severity: "low",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 2,
+  docs: {
+    catches: "A job without `timeout-minutes`, which inherits the six-hour default",
+    fix: "Add `timeout-minutes` to the job, a few minutes above what it takes when it is healthy."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      const { workflow } = file;
+      for (const job of workflow.jobs) {
+        if (job.timeout !== void 0) continue;
+        if (!isAdded(file, job.line)) continue;
+        const indent = `${indentationOf(workflow, job.line)}  `;
+        findings.push({
+          ruleId: "CIC-008",
+          legacyId: "ci/missing-timeout",
+          category: "cicd",
+          severity: "low",
+          confidence: "high",
+          file: file.path,
+          line: job.line,
+          title: "Job has no timeout",
+          why: "Without `timeout-minutes` the job runs for up to six hours. A hung install, an unclosed socket or a forgotten server keeps the job \u2014 and the check on the pull request \u2014 pending long after the mistake is obvious, and the runner minutes are spent either way.",
+          fixHint: `Add \`timeout-minutes: 15\` to job \`${job.id}\`, a little above its healthy run time.`,
+          lineText: `job:${job.id}`,
+          fix: {
+            safety: "review",
+            edits: [
+              {
+                file: file.path,
+                line: job.line,
+                replacement: `${workflow.lines[job.line - 1] ?? ""}
+${indent}timeout-minutes: 15`
+              }
+            ]
+          }
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/persisted-credentials.ts
+var persistedCredentials = {
+  id: "CIC-009",
+  slug: "ci/persisted-credentials",
+  title: "Checkout token stays on disk",
+  category: "cicd",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A checkout that explicitly keeps the token in `.git/config` with `persist-credentials: true`",
+    fix: "Set `persist-credentials: false` on the checkout and pass the token only to the step that needs it."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      const { workflow } = file;
+      for (const job of workflow.jobs) {
+        for (const step of job.steps) {
+          if (!(step.uses?.text ?? "").startsWith("actions/checkout")) continue;
+          const entry = step.with.find((candidate) => candidate.key === "persist-credentials");
+          if (entry === void 0 || entry.value.text.trim() !== "true") continue;
+          if (!isAdded(file, entry.line)) continue;
+          const original = workflow.lines[entry.line - 1] ?? "";
+          const replacement = original.replace(
+            /persist-credentials:\s*true/i,
+            "persist-credentials: false"
+          );
+          findings.push({
+            ruleId: "CIC-009",
+            legacyId: "ci/persisted-credentials",
+            category: "cicd",
+            severity: "medium",
+            confidence: "high",
+            file: file.path,
+            line: entry.line,
+            title: "Checkout token stays on disk",
+            why: "`persist-credentials: true` leaves the token in `.git/config` for the rest of the job, so every later step can read it \u2014 including install scripts from the pull request. A job that only needs to read the repository does not need the token after checkout.",
+            fixHint: "Set `persist-credentials: false` and give the token only to the step that pushes.",
+            lineText: "persist-credentials: true",
+            ...replacement !== original ? {
+              fix: {
+                safety: "review",
+                edits: [{ file: file.path, line: entry.line, replacement }]
+              }
+            } : {}
+          });
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/artifact-secrets.ts
+var SECRET_SHAPED = /(^|[^\w.-])(\.env(\.[\w-]+)?|\.npmrc|\.netrc|\.git-credentials|id_(rsa|ed25519)(\.pub)?|[^\s/]+\.(pem|p12|pfx|key)|secrets?\.(json|ya?ml|txt))([^\w.-]|$)/i;
+var WHOLE_TREE = /^(\.|\*|\.\/|\$\{\{\s*github\.workspace\s*\}\})$/;
+var artifactSecrets = {
+  id: "CIC-010",
+  slug: "ci/artifact-leak",
+  title: "Uploaded artifact can contain secrets",
+  category: "cicd",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "An artifact upload whose path is the whole checkout or a secret-shaped file",
+    fix: "Upload the build output directory, not the workspace, and add `.env*` and keys to `.gitignore` and the upload path's exclusions."
+  },
+  async detect(ctx) {
+    const findings = [];
+    const report = (file, line, text, severity) => {
+      findings.push({
+        ruleId: "CIC-010",
+        legacyId: "ci/artifact-leak",
+        category: "cicd",
+        severity,
+        confidence: "high",
+        file: file.path,
+        line,
+        title: "Uploaded artifact can contain secrets",
+        why: severity === "high" ? `\`${text}\` uploads a file that holds credentials. An artifact is retained and downloadable by everyone who can read the run, so a leaked key stays downloadable long after the job ends.` : "Uploading the whole workspace ships whatever the job left in it: `.env` written by a setup step, `.npmrc` with a token, a key generated for the deploy. An artifact is downloadable by everyone who can read the run.",
+        fixHint: "Upload the directory the build produces (`dist/`, `coverage/`) instead of the repository root.",
+        lineText: text
+      });
+    };
+    for (const file of await workflowsToScan(ctx)) {
+      const { workflow } = file;
+      for (const job of workflow.jobs) {
+        for (const step of job.steps) {
+          const uses = step.uses?.text ?? "";
+          if (!/^actions\/upload-(artifact|pages-artifact)@/.test(uses)) continue;
+          const path = step.with.find((entry) => entry.key === "path");
+          if (path === void 0) continue;
+          for (let line = path.value.line; line <= path.value.endLine; line += 1) {
+            if (!isAdded(file, line)) continue;
+            const text = (workflow.lines[line - 1] ?? "").trim();
+            if (SECRET_SHAPED.test(text)) report(file, line, text, "high");
+            else if (WHOLE_TREE.test(
+              text.replace(/^path:\s*/, "").replace(/^-\s*/, "").trim()
+            ))
+              report(file, line, text, "medium");
+          }
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/curl-pipe-shell.ts
+var PIPE_TO_SHELL = /\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b/;
+var curlPipeShell = {
+  id: "CIC-011",
+  slug: "ci/curl-pipe-shell",
+  title: "Downloaded script is executed unverified",
+  category: "cicd",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 2,
+  docs: {
+    catches: "A `run:` step that pipes `curl` or `wget` into a shell",
+    fix: "Download to a file, verify a checksum or signature, then execute it."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      const { workflow } = file;
+      for (const job of workflow.jobs) {
+        for (const step of job.steps) {
+          if (step.run === void 0) continue;
+          for (let line = step.run.line; line <= step.run.endLine; line += 1) {
+            const text = workflow.lines[line - 1] ?? "";
+            if (!PIPE_TO_SHELL.test(text) || !isAdded(file, line)) continue;
+            findings.push({
+              ruleId: "CIC-011",
+              legacyId: "ci/curl-pipe-shell",
+              category: "cicd",
+              severity: "medium",
+              confidence: "high",
+              file: file.path,
+              line,
+              title: "Downloaded script is executed unverified",
+              why: "The pipe runs whatever the server returns at that moment, with the job's token and secrets in reach. There is no version, no checksum and nothing in the pull request that shows what will run next time.",
+              fixHint: "Download the script to a file, verify a published checksum or signature, then run it \u2014 or use a pinned install action instead.",
+              lineText: text.trim()
+            });
+          }
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/runner-from-input.ts
+var UNTRUSTED_RUNNER = /github\.(event\.(pull_request|issue|comment|review|review_comment|discussion|client_payload)[A-Za-z0-9_.]*|head_ref)/;
+var runnerFromInput = {
+  id: "CIC-012",
+  slug: "ci/runner-from-input",
+  title: "Runner label comes from untrusted input",
+  category: "cicd",
+  severity: "high",
+  confidence: "medium",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A `runs-on:` expression that reads a value a contributor can write",
+    fix: "Choose the runner from a fixed list (`ubuntu-latest`, or a matrix defined in the workflow) rather than from event data."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await workflowsToScan(ctx)) {
+      for (const job of file.workflow.jobs) {
+        const runsOn = job.runsOn;
+        if (runsOn === void 0 || !UNTRUSTED_RUNNER.test(runsOn.text)) continue;
+        if (!isAdded(file, runsOn.line)) continue;
+        findings.push({
+          ruleId: "CIC-012",
+          legacyId: "ci/runner-from-input",
+          category: "cicd",
+          severity: "high",
+          confidence: "medium",
+          file: file.path,
+          line: runsOn.line,
+          title: "Runner label comes from untrusted input",
+          why: "`runs-on` decides which machine executes the job. Reading the label from event data lets the person who wrote that data choose where the job lands \u2014 including a self-hosted label whose machine they can reach. The jobs list only looks like a label.",
+          fixHint: "Pick the runner from a fixed list or a `matrix` defined in this file; never from `github.event`.",
+          lineText: runsOn.text
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/cic/index.ts
+var CIC_RULES = [
+  unpinnedAction,
+  missingPermissions,
+  writeAllPermissions,
+  pullRequestTargetHead,
+  scriptInjection,
+  secretsInherit,
+  selfHostedRunner,
+  missingTimeout,
+  persistedCredentials,
+  artifactSecrets,
+  curlPipeShell,
+  runnerFromInput
+];
+
+// ../rules/src/containers/container-files.ts
+async function dockerfilesToScan(ctx) {
+  const files = [];
+  for (const file of await filesToScan(ctx, isDockerfile)) {
+    const added = new Set(file.lines.map((line) => line.line));
+    const text = await ctx.view.read(file.path) ?? wholeFileFromAdditions(file.lines);
+    if (text === null) continue;
+    files.push({ path: file.path, added, instructions: parseDockerfile(text) });
+  }
+  return files;
+}
+async function composeFilesToScan(ctx) {
+  const files = [];
+  for (const file of await filesToScan(ctx, isComposeFile)) {
+    const added = new Set(file.lines.map((line) => line.line));
+    const text = await ctx.view.read(file.path) ?? wholeFileFromAdditions(file.lines);
+    if (text === null) continue;
+    const services = parseCompose(text);
+    if (services === null) {
+      ctx.note(`${file.path} is not valid YAML and its compose rules were skipped.`);
+      continue;
+    }
+    files.push({ path: file.path, added, services });
+  }
+  return files;
+}
+
+// ../rules/src/containers/secret-in-image.ts
+var SECRET_NAME = /(SECRET|TOKEN|PASSWORD|PASSWD|API[_-]?KEY|PRIVATE[_-]?KEY|ACCESS[_-]?KEY|CREDENTIAL|CLIENT[_-]?SECRET)/i;
+var PLACEHOLDER = /^(changeme|change_me|change-me|your[-_]|example|placeholder|dummy|test|xxx+|<.*>|\$\{.*\})/i;
+function pairsOf(key, args) {
+  const tokens = tokenize(args);
+  if (tokens.length === 0) return [];
+  if (!tokens[0]?.includes("=")) {
+    const [name, ...rest] = tokens;
+    if (name === void 0) return [];
+    return [{ key: name, value: rest.join(" ") }];
+  }
+  return tokens.filter((token) => token.includes("=")).map((token) => {
+    const equals = token.indexOf("=");
+    return { key: token.slice(0, equals), value: token.slice(equals + 1) };
+  }).filter((pair) => pair.key !== "");
+}
+function tokenize(args) {
+  const tokens = [];
+  let current = "";
+  let quote = null;
+  for (const character of args) {
+    if (quote !== null) {
+      if (character === quote) quote = null;
+      else current += character;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      continue;
+    }
+    if (/\s/.test(character)) {
+      if (current !== "") tokens.push(current);
+      current = "";
+      continue;
+    }
+    current += character;
+  }
+  if (current !== "") tokens.push(current);
+  return tokens;
+}
+function isSecret(pair) {
+  if (!SECRET_NAME.test(pair.key)) return false;
+  if (pair.value.trim() === "") return false;
+  if (PLACEHOLDER.test(pair.value.trim())) return false;
+  if (/\$\{?[A-Za-z_]/.test(pair.value)) return false;
+  return true;
+}
+var secretInImage = {
+  id: "DOC-001",
+  slug: "containers/secret-in-image",
+  title: "Credential baked into the image",
+  category: "containers",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "An `ENV` or `ARG` with a secret-shaped name and a literal value",
+    fix: "Pass the value at run time (`docker run -e`, a secret manager, or a build secret) and keep it out of the image."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await dockerfilesToScan(ctx)) {
+      for (const instruction of file.instructions) {
+        if (instruction.key !== "ENV" && instruction.key !== "ARG") continue;
+        if (!file.added.has(instruction.line)) continue;
+        for (const pair of pairsOf(instruction.key, instruction.args)) {
+          if (!isSecret(pair)) continue;
+          findings.push({
+            ruleId: "DOC-001",
+            legacyId: "containers/secret-in-image",
+            category: "containers",
+            severity: "high",
+            confidence: "high",
+            file: file.path,
+            line: instruction.line,
+            title: "Credential baked into the image",
+            why: `\`${pair.key}\` is written into the image as a literal. Every layer is stored in the registry and pulled to every machine that runs the image, and \`docker history\` still shows the value after a later layer removes it.`,
+            fixHint: instruction.key === "ARG" ? "Use a build secret (`RUN --mount=type=secret`) instead of `ARG`, or pass the value at run time." : "Read the value from the environment at run time; do not write it into a layer.",
+            // The value never reaches the report: the key is enough to find the line.
+            lineText: `${instruction.key}:${pair.key}`,
+            fingerprintExtra: pair.key
+          });
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/containers/root-user.ts
+var rootUser = {
+  id: "DOC-002",
+  slug: "containers/root-user",
+  title: "Image runs as root",
+  category: "containers",
+  severity: "medium",
+  confidence: "medium",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 2,
+  docs: {
+    catches: "A Dockerfile whose final stage never switches to an unprivileged user, or switches back to `root`",
+    fix: "Create a user in the final stage (`RUN useradd -r app`) and switch to it with `USER app`, unless the base image already does."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await dockerfilesToScan(ctx)) {
+      const stages = file.instructions.filter((instruction) => instruction.key === "FROM");
+      const last = stages[stages.length - 1];
+      if (last === void 0) continue;
+      const users = file.instructions.filter(
+        (instruction) => instruction.key === "USER" && instruction.line > last.line
+      );
+      const unprivileged = users.some((instruction) => !/^root\b/i.test(instruction.args.trim()));
+      if (unprivileged) continue;
+      const explicit = users[users.length - 1];
+      const line = explicit?.line ?? last.line;
+      if (!file.added.has(line)) continue;
+      findings.push({
+        ruleId: "DOC-002",
+        legacyId: "containers/root-user",
+        category: "containers",
+        severity: "medium",
+        confidence: "medium",
+        file: file.path,
+        line,
+        title: explicit === void 0 ? "Image has no USER instruction" : "Image runs as root",
+        why: "The final stage starts its process as root. A container is not a security boundary by itself: a mounted Docker socket, a privileged neighbour or a kernel bug turns that root into root on the host. Many base images set a user already \u2014 this is worth checking once, not assuming.",
+        fixHint: "Add `RUN useradd --create-home app` and `USER app` before the final `ENTRYPOINT`.",
+        lineText: explicit === void 0 ? `FROM:${last.args}` : `USER:${explicit.args}`
+      });
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/containers/mutable-base-image.ts
+var MOVING_TAGS = /* @__PURE__ */ new Set(["latest", "stable", "current", "edge", "nightly", "main", "master"]);
+function baseOf(args) {
+  const parts = args.split(/\s+/).filter((part) => part !== "" && !part.startsWith("--"));
+  const image = parts[0] ?? "";
+  const as = parts.findIndex((part) => part.toLowerCase() === "as");
+  const stage = as === -1 ? void 0 : parts[as + 1];
+  return { image, ...stage !== void 0 ? { stage } : {} };
+}
+function isMoving(image) {
+  if (image === "" || image === "scratch" || image.includes("$") || image.includes("@sha256:"))
+    return false;
+  const tag = image.includes(":") ? image.slice(image.lastIndexOf(":") + 1) : null;
+  return tag === null || MOVING_TAGS.has(tag.toLowerCase());
+}
+var mutableBaseImage = {
+  id: "DOC-003",
+  slug: "containers/mutable-base-image",
+  title: "Base image tag can move",
+  category: "containers",
+  severity: "low",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 2,
+  docs: {
+    catches: "A `FROM` that names an image without a tag, or with a moving tag such as `latest`",
+    fix: "Pin a version tag (`node:20.11-slim`) or a digest, and update it deliberately."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await dockerfilesToScan(ctx)) {
+      const stages = /* @__PURE__ */ new Set();
+      for (const instruction of file.instructions) {
+        if (instruction.key !== "FROM") continue;
+        const base = baseOf(instruction.args);
+        const earlierStage = stages.has(base.image.toLowerCase());
+        if (base.stage !== void 0) stages.add(base.stage.toLowerCase());
+        if (earlierStage || !isMoving(base.image)) continue;
+        if (!file.added.has(instruction.line)) continue;
+        const tagged = base.image.includes(":");
+        findings.push({
+          ruleId: "DOC-003",
+          legacyId: "containers/mutable-base-image",
+          category: "containers",
+          severity: "low",
+          confidence: "high",
+          file: file.path,
+          line: instruction.line,
+          title: tagged ? "Base image tag can move" : "Base image has no tag",
+          why: `\`${base.image}\` resolves to whatever the registry publishes at build time. Two builds of the same commit can produce different images, and a moved or broken tag arrives without a change in this repository.`,
+          fixHint: "Pin a version tag or a digest: `FROM node:20.11-slim` or `FROM node@sha256:\u2026`.",
+          lineText: `FROM:${base.image}`
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/containers/copy-context.ts
+var COPY_ALL = /^(\.\/?|\*|\$\{?PWD\}?)$/;
+var copyContext = {
+  id: "DOC-004",
+  slug: "containers/missing-dockerignore",
+  title: "Build context has no .dockerignore",
+  category: "containers",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "`COPY . .` (or `ADD . .`) in a repository with no `.dockerignore`",
+    fix: "Add a `.dockerignore` that excludes at least `.git`, `node_modules`, `.env*` and build output."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await dockerfilesToScan(ctx)) {
+      const copiesWhole = file.instructions.filter((instruction2) => {
+        if (instruction2.key !== "COPY" && instruction2.key !== "ADD") return false;
+        if (instruction2.args.startsWith("--from=")) return false;
+        const parts = instruction2.args.split(/\s+/).filter((part) => part !== "");
+        const sources = parts.slice(0, -1).filter((part) => !part.startsWith("--"));
+        return sources.some((source) => COPY_ALL.test(source));
+      });
+      if (copiesWhole.length === 0) continue;
+      const ignore = await ctx.view.read(".dockerignore");
+      if (ignore !== null) continue;
+      const instruction = copiesWhole[0];
+      if (instruction === void 0 || !file.added.has(instruction.line)) continue;
+      findings.push({
+        ruleId: "DOC-004",
+        legacyId: "containers/missing-dockerignore",
+        category: "containers",
+        severity: "medium",
+        confidence: "high",
+        file: file.path,
+        line: instruction.line,
+        title: "Build context has no .dockerignore",
+        why: "`COPY . .` takes the entire build context. Without a `.dockerignore` that context includes `.git`, `node_modules` and any local `.env` or key file, and every one of them becomes a layer in the image \u2014 a layer that stays in the registry even after a later instruction removes the file from the final image.",
+        fixHint: "Add a `.dockerignore` with `.git`, `node_modules`, `*.log` and `.env*`, then copy only the paths the build needs.",
+        lineText: `${instruction.key}:${instruction.args}`
+      });
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/containers/run-pipe-shell.ts
+var PIPE_TO_SHELL2 = /\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b/;
+var runPipeShell = {
+  id: "DOC-005",
+  slug: "containers/curl-pipe-shell",
+  title: "Build runs a downloaded script",
+  category: "containers",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 2,
+  docs: {
+    catches: "A `RUN` that pipes `curl` or `wget` into a shell",
+    fix: "Download to a file and verify a checksum or signature before running it, or install from the image's package manager."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await dockerfilesToScan(ctx)) {
+      for (const instruction of file.instructions) {
+        if (instruction.key !== "RUN" || !PIPE_TO_SHELL2.test(instruction.args)) continue;
+        if (!file.added.has(instruction.line)) continue;
+        findings.push({
+          ruleId: "DOC-005",
+          legacyId: "containers/curl-pipe-shell",
+          category: "containers",
+          severity: "medium",
+          confidence: "high",
+          file: file.path,
+          line: instruction.line,
+          title: "Build runs a downloaded script",
+          why: "The build executes whatever the server returns at build time \u2014 which may be months after this commit \u2014 and the result is the image that gets deployed. There is no version and no checksum in the repository to review.",
+          fixHint: "Download the script to a file, verify a published checksum or signature, then run it; or install the tool from the base image's package manager.",
+          lineText: instruction.args.slice(0, 120)
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/containers/remote-add.ts
+var REMOTE = /^(https?:\/\/|git@|git:\/\/|ssh:\/\/)/i;
+var remoteAdd = {
+  id: "DOC-006",
+  slug: "containers/remote-add",
+  title: "Build downloads from the network with ADD",
+  category: "containers",
+  severity: "medium",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 2,
+  docs: {
+    catches: "`ADD` with a URL or a git source, which downloads or clones at build time",
+    fix: "Use `COPY` for local files, and for a download use `RUN curl` with a checksum so the content is verified."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await dockerfilesToScan(ctx)) {
+      for (const instruction of file.instructions) {
+        if (instruction.key !== "ADD") continue;
+        const source = instruction.args.split(/\s+/).find((part) => !part.startsWith("--"));
+        if (source === void 0 || !REMOTE.test(source)) continue;
+        if (!file.added.has(instruction.line)) continue;
+        findings.push({
+          ruleId: "DOC-006",
+          legacyId: "containers/remote-add",
+          category: "containers",
+          severity: "medium",
+          confidence: "high",
+          file: file.path,
+          line: instruction.line,
+          title: "Build downloads from the network with ADD",
+          why: `\`ADD ${source}\` fetches during the build with no checksum and no version. The content is whatever the server or branch holds at build time, and \`ADD\` also unpacks archives, which is rarely what the line looks like it does.`,
+          fixHint: 'Use `COPY` for local files; for a download, use `RUN curl --fail -o file URL && echo "<sha256>  file" | sha256sum -c -`.',
+          lineText: `ADD:${source}`
+        });
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/containers/compose-privilege.ts
+var CAP_DANGEROUS = /\b(SYS_ADMIN|SYS_PTRACE|SYS_MODULE|ALL)\b/;
+var SECCOMP_OFF = /(seccomp|apparmor)\s*[:=]\s*unconfined/;
+function clausesOf(service) {
+  const clauses = [];
+  const privileged = service.privileged;
+  if (privileged?.text.trim() === "true") {
+    clauses.push({
+      clause: "privileged",
+      line: privileged.line,
+      severity: "high",
+      title: "Container runs privileged",
+      why: "`privileged: true` gives the container every capability and every device on the host. It is root on the host in all but name, and anything that can talk to the container can use it."
+    });
+  }
+  const network = service.networkMode;
+  if (network?.text.trim() === "host") {
+    clauses.push({
+      clause: "network_mode",
+      line: network.line,
+      severity: "medium",
+      title: "Container shares the host network",
+      why: "`network_mode: host` removes the network namespace: the service can reach every port the host can, including databases and admin endpoints bound to `localhost` for safety."
+    });
+  }
+  const namespace = service.pid?.text.trim() === "host" ? service.pid : service.ipc?.text.trim() === "host" ? service.ipc : void 0;
+  if (namespace !== void 0) {
+    clauses.push({
+      clause: "namespace",
+      line: namespace.line,
+      severity: "medium",
+      title: "Container shares a host namespace",
+      why: "Sharing the host's PID or IPC namespace lets the container see and signal processes outside it, which is a privilege the service rarely needs."
+    });
+  }
+  const capabilities = service.capAdd;
+  if (capabilities !== void 0 && CAP_DANGEROUS.test(capabilities.text)) {
+    clauses.push({
+      clause: "cap_add",
+      line: capabilities.line,
+      severity: "high",
+      title: "Container is granted an administrative capability",
+      why: "`SYS_ADMIN` (and `ALL`) cover mount, namespace and device operations: a container holding them can usually escape to the host. `SYS_PTRACE` reads other processes' memory."
+    });
+  }
+  const security = service.securityOpt;
+  if (security !== void 0 && SECCOMP_OFF.test(security.text)) {
+    clauses.push({
+      clause: "security_opt",
+      line: security.line,
+      severity: "medium",
+      title: "Container runs without a security profile",
+      why: "`seccomp:unconfined` or `apparmor=unconfined` turns off the filter that stops the container from reaching system calls the host kernel would otherwise refuse."
+    });
+  }
+  const socket = service.volumes.find((volume) => volume.text.includes("/var/run/docker.sock"));
+  if (socket !== void 0) {
+    clauses.push({
+      clause: "docker-socket",
+      line: socket.line,
+      severity: "high",
+      title: "Docker socket is mounted into the container",
+      why: "A mounted `/var/run/docker.sock` is control of the host's Docker daemon: the container can start a privileged container with `/` mounted and read or write anything on the machine."
+    });
+  }
+  return clauses;
+}
+var composePrivilege = {
+  id: "DOC-007",
+  slug: "containers/compose-privilege",
+  title: "Compose service has host-level access",
+  category: "containers",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A compose service with `privileged`, host namespaces, a Docker socket mount, administrative capabilities or no security profile",
+    fix: "Remove the clause; if a build needs the socket, run it as a one-off command with the socket mounted read-only and not as part of `docker compose up`."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await composeFilesToScan(ctx)) {
+      for (const service of file.services) {
+        for (const clause of clausesOf(service)) {
+          if (!file.added.has(clause.line)) continue;
+          findings.push({
+            ruleId: "DOC-007",
+            legacyId: "containers/compose-privilege",
+            category: "containers",
+            severity: clause.severity,
+            confidence: "high",
+            file: file.path,
+            line: clause.line,
+            title: clause.title,
+            why: clause.why,
+            fixHint: `Remove \`${clause.clause}\` from service \`${service.name}\`, or explain why it is needed in a comment next to it.`,
+            lineText: `${service.name}:${clause.clause}`,
+            fingerprintExtra: clause.clause
+          });
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/containers/compose-secret.ts
+var SECRET_NAME2 = /(SECRET|TOKEN|PASSWORD|PASSWD|API[_-]?KEY|PRIVATE[_-]?KEY|ACCESS[_-]?KEY|CREDENTIAL|CLIENT[_-]?SECRET)/i;
+var PLACEHOLDER2 = /^(changeme|change_me|change-me|your[-_]|example|placeholder|dummy|test|xxx+|<.*>|\$\{.*\}|\$[A-Za-z_])/i;
+var composeSecret = {
+  id: "DOC-008",
+  slug: "containers/compose-secret",
+  title: "Secret written into the compose file",
+  category: "containers",
+  severity: "high",
+  confidence: "high",
+  passes: ["commit", "pr", "scheduled", "manual", "local"],
+  scope: "added-lines",
+  cost: "fast",
+  needs: [],
+  tier: 1,
+  docs: {
+    catches: "A compose `environment` entry with a secret-shaped name and a literal value",
+    fix: "Reference the value (`${STRIPE_SECRET_KEY}`) and keep it in a local `.env` that is not committed, or use a compose secret."
+  },
+  async detect(ctx) {
+    const findings = [];
+    for (const file of await composeFilesToScan(ctx)) {
+      for (const service of file.services) {
+        for (const entry of service.environment) {
+          if (!SECRET_NAME2.test(entry.key)) continue;
+          const value = entry.value.trim().replace(/^["']|["']$/g, "");
+          if (value === "" || PLACEHOLDER2.test(value)) continue;
+          if (/\$\{?[A-Za-z_]/.test(value)) continue;
+          if (!file.added.has(entry.line)) continue;
+          findings.push({
+            ruleId: "DOC-008",
+            legacyId: "containers/compose-secret",
+            category: "containers",
+            severity: "high",
+            confidence: "high",
+            file: file.path,
+            line: entry.line,
+            title: "Secret written into the compose file",
+            why: `\`${entry.key}\` is committed as a literal. Everyone who can read the repository has the credential, and inside the running service every process can read it from the environment; \`docker inspect\` prints it back.`,
+            fixHint: "Reference it instead (`${" + entry.key + "}`) and keep the value in a local `.env` listed in `.gitignore`, or mount it as a compose secret.",
+            // Only the name goes into the report; the value is never echoed.
+            lineText: `${service.name}:${entry.key}`
+          });
+        }
+      }
+    }
+    return findings;
+  }
+};
+
+// ../rules/src/containers/index.ts
+var DOC_RULES = [
+  secretInImage,
+  rootUser,
+  mutableBaseImage,
+  copyContext,
+  runPipeShell,
+  remoteAdd,
+  composePrivilege,
+  composeSecret
+];
+
 // ../rules/src/registry.ts
 var RULES = [
   ...SEC_RULES,
@@ -44382,7 +46009,9 @@ var RULES = [
   ...AIR_RULES,
   ...AGT_RULES,
   ...TST_RULES,
-  ...VER_RULES
+  ...VER_RULES,
+  ...CIC_RULES,
+  ...DOC_RULES
 ];
 
 // ../rules/src/fixtures.ts

@@ -1,0 +1,19 @@
+{
+  "name": "a base image with no tag",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,3 @@\n+FROM node\n+WORKDIR /app\n+",
+      "content": "FROM node\nWORKDIR /app\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "Dockerfile",
+      "line": 1,
+      "severity": "low"
+    }
+  ]
+}

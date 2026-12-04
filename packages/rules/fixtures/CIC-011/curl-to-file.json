@@ -1,0 +1,13 @@
+{
+  "name": "a download that is unpacked later",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,9 @@\n+name: Setup\n+on: push\n+jobs:\n+  setup:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: curl -fsSL -o tool.tar.gz https://example.invalid/tool.tar.gz\n+      - run: tar -xzf tool.tar.gz\n+",
+      "content": "name: Setup\non: push\njobs:\n  setup:\n    runs-on: ubuntu-latest\n    steps:\n      - run: curl -fsSL -o tool.tar.gz https://example.invalid/tool.tar.gz\n      - run: tar -xzf tool.tar.gz\n"
+    }
+  ],
+  "expect": []
+}

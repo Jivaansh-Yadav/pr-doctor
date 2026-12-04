@@ -1,0 +1,19 @@
+{
+  "name": "a pull request that adds a job without permissions",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified",
+      "patch": "@@ -7,3 +7,7 @@\n       contents: read\n     steps:\n       - run: pnpm lint\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: pnpm build\n",
+      "content": "name: CI\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n    steps:\n      - run: pnpm lint\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pnpm build\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 10,
+      "severity": "medium"
+    }
+  ]
+}

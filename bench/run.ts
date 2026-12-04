@@ -27,7 +27,18 @@ import { RULES, expandCredentials } from "../packages/rules/src/index.js";
 
 const caseSchema = z.object({
   name: z.string(),
-  suite: z.enum(["secrets", "supabase", "deps", "ai", "agent", "tests", "verify", "clean"]),
+  suite: z.enum([
+    "secrets",
+    "supabase",
+    "deps",
+    "ai",
+    "agent",
+    "tests",
+    "verify",
+    "cicd",
+    "containers",
+    "clean",
+  ]),
   files: z.array(
     z.object({
       path: z.string(),
@@ -281,11 +292,11 @@ async function main(): Promise<void> {
 
   console.log("");
   console.log(
-    `${pad("suite", 10)}${pad("cases", 7)}${pad("tp", 5)}${pad("fp", 5)}${pad("fn", 5)}clean`,
+    `${pad("suite", 12)}${pad("cases", 7)}${pad("tp", 5)}${pad("fp", 5)}${pad("fn", 5)}clean`,
   );
   for (const [suite, tally] of rows) {
     console.log(
-      `${pad(suite, 10)}${pad(tally.cases, 7)}${pad(tally.tp, 5)}${pad(tally.fp, 5)}${pad(tally.fn, 5)}${tally.cleanFindings}`,
+      `${pad(suite, 12)}${pad(tally.cases, 7)}${pad(tally.tp, 5)}${pad(tally.fp, 5)}${pad(tally.fn, 5)}${tally.cleanFindings}`,
     );
   }
   console.log(

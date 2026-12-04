@@ -75,7 +75,9 @@ function detail(rule: Rule): string[] {
     ...(rule.needs.length > 0 ? [`- **Needs:** ${rule.needs.join(", ")}`] : []),
     "",
     // A "catches" line that repeats the title teaches nothing, so it is left out.
-    ...(normalize(rule.docs.catches) === normalize(rule.title) ? [] : [`**Catches:** ${rule.docs.catches}.`, ""]),
+    ...(normalize(rule.docs.catches) === normalize(rule.title)
+      ? []
+      : [`**Catches:** ${rule.docs.catches}.`, ""]),
     `**Fix:** ${rule.docs.fix}`,
     "",
   ];

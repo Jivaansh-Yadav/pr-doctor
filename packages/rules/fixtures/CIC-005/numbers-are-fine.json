@@ -1,0 +1,13 @@
+{
+  "name": "values that cannot carry a payload",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,10 @@\n+name: Comment\n+on: pull_request_target\n+jobs:\n+  comment:\n+    runs-on: ubuntu-latest\n+    permissions:\n+      pull-requests: write\n+    steps:\n+      - run: echo \"PR #${{ github.event.pull_request.number }} on ${{ github.sha }}\"\n+",
+      "content": "name: Comment\non: pull_request_target\njobs:\n  comment:\n    runs-on: ubuntu-latest\n    permissions:\n      pull-requests: write\n    steps:\n      - run: echo \"PR #${{ github.event.pull_request.number }} on ${{ github.sha }}\"\n"
+    }
+  ],
+  "expect": []
+}

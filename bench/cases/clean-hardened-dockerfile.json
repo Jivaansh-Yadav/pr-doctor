@@ -1,0 +1,13 @@
+{
+  "name": "clean-hardened-dockerfile",
+  "suite": "clean",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,8 @@\n+FROM node:20.11-slim\n+WORKDIR /app\n+COPY package.json pnpm-lock.yaml ./\n+RUN pnpm install --frozen-lockfile\n+COPY dist ./dist\n+USER node\n+CMD [\"node\", \"dist/index.js\"]\n+",
+      "content": "FROM node:20.11-slim\nWORKDIR /app\nCOPY package.json pnpm-lock.yaml ./\nRUN pnpm install --frozen-lockfile\nCOPY dist ./dist\nUSER node\nCMD [\"node\", \"dist/index.js\"]\n"
+    }
+  ],
+  "expect": []
+}
