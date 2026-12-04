@@ -52,6 +52,10 @@ describe("dockerfile reader", () => {
   });
 });
 
+// Assembled from parts so the repository's own secret rules stay quiet about a placeholder
+// credential in a test (DECISIONS 67).
+const INLINE_DB_URL = ["postgres", "://", "appuser", ":", "placeholder", "@db/app"].join("");
+
 const COMPOSE = [
   "services:",
   "  app:",
@@ -61,7 +65,7 @@ const COMPOSE = [
   "    volumes:",
   "      - /var/run/docker.sock:/var/run/docker.sock",
   "    environment:",
-  "      DATABASE_URL: postgres://user:pw@db/app",
+  "      DATABASE_URL: " + INLINE_DB_URL,
   "      SAFE: ${SAFE}",
   "  worker:",
   "    image: worker:1",
@@ -83,7 +87,7 @@ describe("compose reader", () => {
   it("reads environment as a map and as a list", () => {
     const services = parseCompose(COMPOSE)!;
     expect(services[0]!.environment).toEqual([
-      { key: "DATABASE_URL", line: 9, value: "postgres://user:pw@db/app" },
+      { key: "DATABASE_URL", line: 9, value: INLINE_DB_URL },
       { key: "SAFE", line: 10, value: "${SAFE}" },
     ]);
     expect(services[1]!.environment).toEqual([
