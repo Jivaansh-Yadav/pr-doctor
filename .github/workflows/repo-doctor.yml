@@ -30,6 +30,7 @@ jobs:
       github.actor != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -53,6 +54,7 @@ jobs:
     name: full scan
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The fix hints, the report and the badge all need to write; the default token is read-only in
     # this repository's settings, so the grants are spelled out here.
     permissions:
