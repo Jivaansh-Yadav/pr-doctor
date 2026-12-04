@@ -1,0 +1,13 @@
+{
+  "name": "a single write scope on the job that needs it",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,12 @@\n+name: Release\n+on: push\n+permissions:\n+  contents: read\n+jobs:\n+  release:\n+    runs-on: ubuntu-latest\n+    permissions:\n+      contents: write\n+    steps:\n+      - run: ./release.sh\n+",
+      "content": "name: Release\non: push\npermissions:\n  contents: read\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - run: ./release.sh\n"
+    }
+  ],
+  "expect": []
+}

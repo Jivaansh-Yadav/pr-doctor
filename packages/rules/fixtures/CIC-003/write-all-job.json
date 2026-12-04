@@ -1,0 +1,19 @@
+{
+  "name": "one job with write-all",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,11 @@\n+name: Release\n+on: push\n+permissions:\n+  contents: read\n+jobs:\n+  release:\n+    runs-on: ubuntu-latest\n+    permissions: write-all\n+    steps:\n+      - run: ./release.sh\n+",
+      "content": "name: Release\non: push\npermissions:\n  contents: read\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions: write-all\n    steps:\n      - run: ./release.sh\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 8,
+      "severity": "high"
+    }
+  ]
+}

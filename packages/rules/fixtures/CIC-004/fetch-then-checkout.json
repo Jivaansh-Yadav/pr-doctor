@@ -1,0 +1,19 @@
+{
+  "name": "a script that fetches the head and then checks it out",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,11 @@\n+name: Preview\n+on: pull_request_target\n+jobs:\n+  preview:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: |\n+          git fetch origin ${{ github.event.pull_request.head.ref }}\n+          git checkout FETCH_HEAD\n+          pnpm install\n+",
+      "content": "name: Preview\non: pull_request_target\njobs:\n  preview:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          git fetch origin ${{ github.event.pull_request.head.ref }}\n          git checkout FETCH_HEAD\n          pnpm install\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 9,
+      "severity": "critical"
+    }
+  ]
+}

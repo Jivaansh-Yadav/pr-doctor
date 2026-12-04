@@ -1,0 +1,13 @@
+{
+  "name": "an artifact that uploads the build output",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,12 @@\n+name: Build\n+on: push\n+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: pnpm build\n+      - uses: actions/upload-artifact@v4\n+        with:\n+          name: dist\n+          path: dist/\n+",
+      "content": "name: Build\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pnpm build\n      - uses: actions/upload-artifact@v4\n        with:\n          name: dist\n          path: dist/\n"
+    }
+  ],
+  "expect": []
+}

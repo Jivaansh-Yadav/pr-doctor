@@ -1,0 +1,13 @@
+{
+  "name": "a final stage that switches user",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,6 @@\n+FROM node:20-slim\n+WORKDIR /app\n+RUN useradd --create-home app\n+USER app\n+CMD [\"node\", \"server.js\"]\n+",
+      "content": "FROM node:20-slim\nWORKDIR /app\nRUN useradd --create-home app\nUSER app\nCMD [\"node\", \"server.js\"]\n"
+    }
+  ],
+  "expect": []
+}

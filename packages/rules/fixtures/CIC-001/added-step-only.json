@@ -1,0 +1,19 @@
+{
+  "name": "a pull request that adds one unpinned step",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified",
+      "patch": "@@ -8,2 +8,3 @@\n     steps:\n       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n+      - uses: some/action@main\n",
+      "content": "name: CI\non: pull_request\njobs:\n  build:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n      - uses: some/action@main\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 10,
+      "severity": "high"
+    }
+  ]
+}

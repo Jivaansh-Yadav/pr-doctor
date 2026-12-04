@@ -1,0 +1,19 @@
+{
+  "name": "a pull request title inside a shell command",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,8 @@\n+name: Greet\n+on: pull_request_target\n+jobs:\n+  greet:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: echo \"Thanks ${{ github.event.pull_request.title }}\"\n+",
+      "content": "name: Greet\non: pull_request_target\njobs:\n  greet:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo \"Thanks ${{ github.event.pull_request.title }}\"\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 7,
+      "severity": "critical"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "the value passed through env",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,10 @@\n+name: Greet\n+on: pull_request_target\n+jobs:\n+  greet:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - env:\n+          TITLE: ${{ github.event.pull_request.title }}\n+        run: echo \"Thanks $TITLE\"\n+",
+      "content": "name: Greet\non: pull_request_target\njobs:\n  greet:\n    runs-on: ubuntu-latest\n    steps:\n      - env:\n          TITLE: ${{ github.event.pull_request.title }}\n        run: echo \"Thanks $TITLE\"\n"
+    }
+  ],
+  "expect": []
+}

@@ -1,0 +1,19 @@
+{
+  "name": "a build that pipes a download into a shell",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,4 @@\n+FROM ubuntu:24.04\n+RUN apt-get update && apt-get install -y curl\n+RUN curl -fsSL https://example.invalid/install.sh | bash\n+",
+      "content": "FROM ubuntu:24.04\nRUN apt-get update && apt-get install -y curl\nRUN curl -fsSL https://example.invalid/install.sh | bash\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "Dockerfile",
+      "line": 3,
+      "severity": "medium"
+    }
+  ]
+}

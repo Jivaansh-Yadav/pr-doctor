@@ -1,0 +1,19 @@
+{
+  "name": "a service on the host network",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "compose.yaml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+services:\n+  proxy:\n+    image: proxy:1\n+    network_mode: host\n+",
+      "content": "services:\n  proxy:\n    image: proxy:1\n    network_mode: host\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "compose.yaml",
+      "line": 4,
+      "severity": "medium"
+    }
+  ]
+}

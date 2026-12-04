@@ -94,6 +94,9 @@ two clients.
 | Which commit introduced a finding          | `packages/core/src/attribution.ts`                              |
 | The change as a view                       | `packages/core/src/view.ts`, `packages/github/src/diff-view.ts` |
 | Tolerant SQL statement splitting           | `packages/core/src/sql.ts`                                      |
+| YAML with line numbers                     | `packages/core/src/yaml.ts`                                     |
+| Workflow reader (triggers, jobs, steps)    | `packages/core/src/workflow.ts`                                 |
+| Dockerfile and compose readers             | `packages/core/src/container.ts`                                |
 | Fingerprints / finding ids                 | `packages/core/src/id.ts`                                       |
 | Placeholder detection, masking, entropy    | `packages/core/src/entropy.ts`                                  |
 | `.repo-doctor.yml` parsing and warnings    | `packages/core/src/config.ts`                                   |

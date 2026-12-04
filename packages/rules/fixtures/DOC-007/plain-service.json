@@ -1,0 +1,13 @@
+{
+  "name": "a service with no host access",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "docker-compose.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,8 @@\n+services:\n+  app:\n+    image: app:1\n+    ports:\n+      - \"3000:3000\"\n+    volumes:\n+      - ./data:/data\n+",
+      "content": "services:\n  app:\n    image: app:1\n    ports:\n      - \"3000:3000\"\n    volumes:\n      - ./data:/data\n"
+    }
+  ],
+  "expect": []
+}

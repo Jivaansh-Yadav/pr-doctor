@@ -1,0 +1,19 @@
+{
+  "name": "a job with no timeout",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,8 @@\n+name: Test\n+on: pull_request\n+jobs:\n+  test:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: pnpm test\n+",
+      "content": "name: Test\non: pull_request\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pnpm test\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 4,
+      "severity": "low"
+    }
+  ]
+}

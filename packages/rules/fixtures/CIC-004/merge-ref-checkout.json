@@ -1,0 +1,19 @@
+{
+  "name": "a checkout of the test-merge ref",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,10 @@\n+name: Preview\n+on: pull_request_target\n+jobs:\n+  preview:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/checkout@v4\n+        with:\n+          ref: refs/pull/${{ github.event.number }}/merge\n+",
+      "content": "name: Preview\non: pull_request_target\njobs:\n  preview:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: refs/pull/${{ github.event.number }}/merge\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 9,
+      "severity": "critical"
+    }
+  ]
+}

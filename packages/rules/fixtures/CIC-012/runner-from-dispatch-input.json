@@ -1,0 +1,13 @@
+{
+  "name": "a runner chosen by a maintainer-only input",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,12 @@\n+name: Build\n+on:\n+  workflow_dispatch:\n+    inputs:\n+      runner:\n+        default: ubuntu-latest\n+jobs:\n+  build:\n+    runs-on: ${{ inputs.runner }}\n+    steps:\n+      - run: ./build.sh\n+",
+      "content": "name: Build\non:\n  workflow_dispatch:\n    inputs:\n      runner:\n        default: ubuntu-latest\njobs:\n  build:\n    runs-on: ${{ inputs.runner }}\n    steps:\n      - run: ./build.sh\n"
+    }
+  ],
+  "expect": []
+}

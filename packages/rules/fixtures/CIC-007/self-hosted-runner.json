@@ -1,0 +1,20 @@
+{
+  "name": "a job on a self-hosted runner",
+  "pass": "scheduled",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,8 @@\n+name: Build\n+on: pull_request\n+jobs:\n+  build:\n+    runs-on: [self-hosted, linux, x64]\n+    steps:\n+      - run: ./build.sh\n+",
+      "content": "name: Build\non: pull_request\njobs:\n  build:\n    runs-on: [self-hosted, linux, x64]\n    steps:\n      - run: ./build.sh\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 5,
+      "severity": "low",
+      "confidence": "low"
+    }
+  ]
+}

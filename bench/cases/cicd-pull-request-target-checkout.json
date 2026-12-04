@@ -1,0 +1,19 @@
+{
+  "name": "cicd-pull-request-target-checkout",
+  "suite": "cicd",
+  "files": [
+    {
+      "path": ".github/workflows/preview.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,18 @@\n+name: CI\n+on: pull_request_target\n+permissions:\n+  contents: read\n+jobs:\n+  test:\n+    runs-on: ubuntu-latest\n+    timeout-minutes: 15\n+    steps:\n+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n+        with:\n+          persist-credentials: false\n+      - uses: actions/checkout@v4\n+        with:\n+          ref: ${{ github.event.pull_request.head.sha }}\n+      - run: pnpm install --frozen-lockfile\n+      - run: pnpm test\n+",
+      "content": "name: CI\non: pull_request_target\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          persist-credentials: false\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm test\n"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "CIC-004",
+      "path": ".github/workflows/preview.yml",
+      "line": 15
+    }
+  ]
+}

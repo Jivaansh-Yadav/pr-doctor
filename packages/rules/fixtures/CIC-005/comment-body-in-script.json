@@ -1,0 +1,19 @@
+{
+  "name": "a comment body inside github-script",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,12 @@\n+name: Triage\n+on: issue_comment\n+jobs:\n+  triage:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/github-script@v7\n+        with:\n+          script: |\n+            const body = `${{ github.event.comment.body }}`;\n+            console.log(body);\n+",
+      "content": "name: Triage\non: issue_comment\njobs:\n  triage:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/github-script@v7\n        with:\n          script: |\n            const body = `${{ github.event.comment.body }}`;\n            console.log(body);\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 10,
+      "severity": "critical"
+    }
+  ]
+}

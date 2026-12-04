@@ -63,6 +63,26 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 | [`VER-003`](#ver-003) | Type check fails | high | pr, scheduled, manual, local | slow | 1 |
 | [`VER-004`](#ver-004) | Build fails | critical | pr, scheduled, manual, local | slow | 1 |
 | [`VER-005`](#ver-005) | Tests fail | critical | pr, scheduled, manual, local | slow | 1 |
+| [`CIC-001`](#cic-001) | Action ref can move | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`CIC-002`](#cic-002) | Workflow permissions are inherited | medium | commit, pr, scheduled, manual, local | fast | 1 |
+| [`CIC-003`](#cic-003) | Token has every write permission | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`CIC-004`](#cic-004) | Fork code runs with the base repository's token | critical | commit, pr, scheduled, manual, local | fast | 1 |
+| [`CIC-005`](#cic-005) | Untrusted input reaches a shell command | critical | commit, pr, scheduled, manual, local | fast | 1 |
+| [`CIC-006`](#cic-006) | Every secret is handed to a called workflow | medium | commit, pr, scheduled, manual, local | fast | 1 |
+| [`CIC-007`](#cic-007) | Self-hosted runner in a workflow | low | commit, pr, scheduled, manual, local | fast | 2 |
+| [`CIC-008`](#cic-008) | Job has no timeout | low | commit, pr, scheduled, manual, local | fast | 2 |
+| [`CIC-009`](#cic-009) | Checkout token stays on disk | medium | commit, pr, scheduled, manual, local | fast | 1 |
+| [`CIC-010`](#cic-010) | Uploaded artifact can contain secrets | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`CIC-011`](#cic-011) | Downloaded script is executed unverified | medium | commit, pr, scheduled, manual, local | fast | 2 |
+| [`CIC-012`](#cic-012) | Runner label comes from untrusted input | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`DOC-001`](#doc-001) | Credential baked into the image | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`DOC-002`](#doc-002) | Image runs as root | medium | commit, pr, scheduled, manual, local | fast | 2 |
+| [`DOC-003`](#doc-003) | Base image tag can move | low | commit, pr, scheduled, manual, local | fast | 2 |
+| [`DOC-004`](#doc-004) | Build context has no .dockerignore | medium | commit, pr, scheduled, manual, local | fast | 1 |
+| [`DOC-005`](#doc-005) | Build runs a downloaded script | medium | commit, pr, scheduled, manual, local | fast | 2 |
+| [`DOC-006`](#doc-006) | Build downloads from the network with ADD | medium | commit, pr, scheduled, manual, local | fast | 2 |
+| [`DOC-007`](#doc-007) | Compose service has host-level access | high | commit, pr, scheduled, manual, local | fast | 1 |
+| [`DOC-008`](#doc-008) | Secret written into the compose file | high | commit, pr, scheduled, manual, local | fast | 1 |
 
 ---
 
@@ -510,6 +530,254 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 
 ---
 
+## CI/CD
+
+<a id="cic-001"></a>
+
+### CIC-001 · Action ref can move
+
+- **Id:** `CIC-001` · **alias:** `ci/unpinned-action` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A workflow step that runs an action or image through a ref that can change without a commit.
+
+**Fix:** Pin the action to a full commit SHA (the 40-character hash) and let Dependabot or Renovate bump it; pin a container image by digest.
+
+<a id="cic-002"></a>
+
+### CIC-002 · Workflow permissions are inherited
+
+- **Id:** `CIC-002` · **alias:** `ci/missing-permissions` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A workflow or job that never declares `permissions:` and therefore inherits the repository default.
+
+**Fix:** Add `permissions: { contents: read }` at the top of the workflow, and widen a single job only when it must write.
+
+<a id="cic-003"></a>
+
+### CIC-003 · Token has every write permission
+
+- **Id:** `CIC-003` · **alias:** `ci/write-all-permissions` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** `permissions: write-all` on a workflow or on one job.
+
+**Fix:** Replace `write-all` with the scopes the job actually uses, starting from `contents: read`.
+
+<a id="cic-004"></a>
+
+### CIC-004 · Fork code runs with the base repository's token
+
+- **Id:** `CIC-004` · **alias:** `ci/pull-request-target-head` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A `pull_request_target` or `workflow_run` workflow that checks out or switches to the head of the pull request.
+
+**Fix:** Keep `pull_request_target` for metadata-only work; build the pull request in a separate `pull_request` workflow and pass artifacts to the privileged one.
+
+<a id="cic-005"></a>
+
+### CIC-005 · Untrusted input reaches a shell command
+
+- **Id:** `CIC-005` · **alias:** `ci/script-injection` (accepted for one release in output and config)
+- **Severity:** critical · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A `run:` or `github-script` body that interpolates a value a contributor controls.
+
+**Fix:** Move the expression into `env:` and use the environment variable in the script, quoted.
+
+<a id="cic-006"></a>
+
+### CIC-006 · Every secret is handed to a called workflow
+
+- **Id:** `CIC-006` · **alias:** `ci/secrets-inherit` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A reusable workflow call that passes `secrets: inherit` instead of naming what it needs.
+
+**Fix:** Pass the secrets the called workflow uses explicitly: `secrets: { NPM_TOKEN: ${{ secrets.NPM_TOKEN }} }`.
+
+<a id="cic-007"></a>
+
+### CIC-007 · Self-hosted runner in a workflow
+
+- **Id:** `CIC-007` · **alias:** `ci/self-hosted-runner` (accepted for one release in output and config)
+- **Severity:** low · **confidence:** low
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 2
+
+**Catches:** A job that runs on a `self-hosted` runner, which fork pull requests can reach on a public repository.
+
+**Fix:** Use a GitHub-hosted runner for anything reachable from a fork; keep self-hosted labels for jobs a maintainer starts.
+
+<a id="cic-008"></a>
+
+### CIC-008 · Job has no timeout
+
+- **Id:** `CIC-008` · **alias:** `ci/missing-timeout` (accepted for one release in output and config)
+- **Severity:** low · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 2
+
+**Catches:** A job without `timeout-minutes`, which inherits the six-hour default.
+
+**Fix:** Add `timeout-minutes` to the job, a few minutes above what it takes when it is healthy.
+
+<a id="cic-009"></a>
+
+### CIC-009 · Checkout token stays on disk
+
+- **Id:** `CIC-009` · **alias:** `ci/persisted-credentials` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A checkout that explicitly keeps the token in `.git/config` with `persist-credentials: true`.
+
+**Fix:** Set `persist-credentials: false` on the checkout and pass the token only to the step that needs it.
+
+<a id="cic-010"></a>
+
+### CIC-010 · Uploaded artifact can contain secrets
+
+- **Id:** `CIC-010` · **alias:** `ci/artifact-leak` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** An artifact upload whose path is the whole checkout or a secret-shaped file.
+
+**Fix:** Upload the build output directory, not the workspace, and add `.env*` and keys to `.gitignore` and the upload path's exclusions.
+
+<a id="cic-011"></a>
+
+### CIC-011 · Downloaded script is executed unverified
+
+- **Id:** `CIC-011` · **alias:** `ci/curl-pipe-shell` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 2
+
+**Catches:** A `run:` step that pipes `curl` or `wget` into a shell.
+
+**Fix:** Download to a file, verify a checksum or signature, then execute it.
+
+<a id="cic-012"></a>
+
+### CIC-012 · Runner label comes from untrusted input
+
+- **Id:** `CIC-012` · **alias:** `ci/runner-from-input` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** medium
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A `runs-on:` expression that reads a value a contributor can write.
+
+**Fix:** Choose the runner from a fixed list (`ubuntu-latest`, or a matrix defined in the workflow) rather than from event data.
+
+---
+
+## Containers
+
+<a id="doc-001"></a>
+
+### DOC-001 · Credential baked into the image
+
+- **Id:** `DOC-001` · **alias:** `containers/secret-in-image` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** An `ENV` or `ARG` with a secret-shaped name and a literal value.
+
+**Fix:** Pass the value at run time (`docker run -e`, a secret manager, or a build secret) and keep it out of the image.
+
+<a id="doc-002"></a>
+
+### DOC-002 · Image runs as root
+
+- **Id:** `DOC-002` · **alias:** `containers/root-user` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** medium
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 2
+
+**Catches:** A Dockerfile whose final stage never switches to an unprivileged user, or switches back to `root`.
+
+**Fix:** Create a user in the final stage (`RUN useradd -r app`) and switch to it with `USER app`, unless the base image already does.
+
+<a id="doc-003"></a>
+
+### DOC-003 · Base image tag can move
+
+- **Id:** `DOC-003` · **alias:** `containers/mutable-base-image` (accepted for one release in output and config)
+- **Severity:** low · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 2
+
+**Catches:** A `FROM` that names an image without a tag, or with a moving tag such as `latest`.
+
+**Fix:** Pin a version tag (`node:20.11-slim`) or a digest, and update it deliberately.
+
+<a id="doc-004"></a>
+
+### DOC-004 · Build context has no .dockerignore
+
+- **Id:** `DOC-004` · **alias:** `containers/missing-dockerignore` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** `COPY . .` (or `ADD . .`) in a repository with no `.dockerignore`.
+
+**Fix:** Add a `.dockerignore` that excludes at least `.git`, `node_modules`, `.env*` and build output.
+
+<a id="doc-005"></a>
+
+### DOC-005 · Build runs a downloaded script
+
+- **Id:** `DOC-005` · **alias:** `containers/curl-pipe-shell` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 2
+
+**Catches:** A `RUN` that pipes `curl` or `wget` into a shell.
+
+**Fix:** Download to a file and verify a checksum or signature before running it, or install from the image's package manager.
+
+<a id="doc-006"></a>
+
+### DOC-006 · Build downloads from the network with ADD
+
+- **Id:** `DOC-006` · **alias:** `containers/remote-add` (accepted for one release in output and config)
+- **Severity:** medium · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 2
+
+**Catches:** `ADD` with a URL or a git source, which downloads or clones at build time.
+
+**Fix:** Use `COPY` for local files, and for a download use `RUN curl` with a checksum so the content is verified.
+
+<a id="doc-007"></a>
+
+### DOC-007 · Compose service has host-level access
+
+- **Id:** `DOC-007` · **alias:** `containers/compose-privilege` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A compose service with `privileged`, host namespaces, a Docker socket mount, administrative capabilities or no security profile.
+
+**Fix:** Remove the clause; if a build needs the socket, run it as a one-off command with the socket mounted read-only and not as part of `docker compose up`.
+
+<a id="doc-008"></a>
+
+### DOC-008 · Secret written into the compose file
+
+- **Id:** `DOC-008` · **alias:** `containers/compose-secret` (accepted for one release in output and config)
+- **Severity:** high · **confidence:** high
+- **Passes:** commit, pr, scheduled, manual, local · **scope:** added-lines · **cost:** fast · **tier:** 1
+
+**Catches:** A compose `environment` entry with a secret-shaped name and a literal value.
+
+**Fix:** Reference the value (`${STRIPE_SECRET_KEY}`) and keep it in a local `.env` that is not committed, or use a compose secret.
+
+---
+
 ## Coverage
 
 | Category | Rules |
@@ -520,4 +788,6 @@ own confidence floor; [Configuration](Configuration.md) lists every field.
 | Verify | 5 |
 | Supabase and database | 5 |
 | Dependencies and supply chain | 1 |
-| **total** | **37** |
+| CI/CD | 12 |
+| Containers | 8 |
+| **total** | **57** |

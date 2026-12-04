@@ -1,0 +1,19 @@
+{
+  "name": "containers-compose-privileged",
+  "suite": "containers",
+  "files": [
+    {
+      "path": "docker-compose.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+services:\n+  worker:\n+    image: worker:1\n+    privileged: true\n+",
+      "content": "services:\n  worker:\n    image: worker:1\n    privileged: true\n"
+    }
+  ],
+  "expect": [
+    {
+      "rule": "DOC-007",
+      "path": "docker-compose.yml",
+      "line": 4
+    }
+  ]
+}

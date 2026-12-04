@@ -1,0 +1,19 @@
+{
+  "name": "COPY . . with no .dockerignore",
+  "pass": "pr",
+  "files": [
+    {
+      "path": "Dockerfile",
+      "status": "added",
+      "patch": "@@ -0,0 +1,5 @@\n+FROM node:20-slim\n+WORKDIR /app\n+COPY . .\n+RUN pnpm build\n+",
+      "content": "FROM node:20-slim\nWORKDIR /app\nCOPY . .\nRUN pnpm build\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": "Dockerfile",
+      "line": 3,
+      "severity": "medium"
+    }
+  ]
+}

