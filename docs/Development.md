@@ -50,7 +50,7 @@ design can be reviewed without deploying anything.
 
 ## Tests
 
-216 tests across twelve files. The split follows the module boundaries:
+The suite follows the module boundaries:
 
 | File                        | Covers                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |
@@ -68,6 +68,13 @@ Three rules that keep the suite fast and honest:
 3. **Rendered output is asserted, not approximated.** `renderSummary` has a snapshot; the review body
    is checked for the table, the ids and the footer. If a change alters what people see on GitHub, a
    test says so.
+
+Two files are invariants rather than features. `packages/core/test/naming.test.ts` refuses a document
+that still calls the product by its old name or links to the old repository slug.
+`packages/rules/test/credentials.test.ts` walks the tree and fails when a credential-shaped string
+appears outside `bench/cases/` and `packages/rules/fixtures/` — the class of line that once raised a
+GitHub secret-scanning alert against this repository's own test fixture. `pnpm scan:local` proves the
+same thing over tracked files, but on a schedule; the test runs before every push.
 
 ## The bundle
 
