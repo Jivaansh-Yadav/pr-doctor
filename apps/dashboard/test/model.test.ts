@@ -273,6 +273,14 @@ describe("sample data", () => {
     expect(MOCK_REPOSITORIES.find((item) => item.name === "labs-playground")?.latest).toBeNull();
   });
 
+  it("never scores a review 100 when that review introduced a finding", () => {
+    for (const item of MOCK_REPOSITORIES) {
+      for (const review of mockReport(item.fullName).reviews) {
+        if (review.findings.length > 0) expect(review.score).toBeLessThan(100);
+      }
+    }
+  });
+
   it("gives the list and the report the same score for a repository", () => {
     for (const item of MOCK_REPOSITORIES) {
       const report = mockReport(item.fullName);

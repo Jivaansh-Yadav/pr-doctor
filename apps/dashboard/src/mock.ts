@@ -226,6 +226,9 @@ function buildReviews(profile: Profile): ReportReview[] {
   const open: Finding[] = [];
   let pullNumber = 120 + Math.floor(random() * 200);
 
+  // Each team runs its weekly scan on its own day, one to four days before the clock, so the
+  // newest scan is recent without ever landing in the future.
+  const scanDay = -(1 + (hashSeed(profile.name) % 4));
   const criticalCap = profile.risky ? 1 : 0;
   const highCap = profile.risky ? 3 : 2;
 
@@ -276,7 +279,7 @@ function buildReviews(profile: Profile): ReportReview[] {
       open.push(addFinding(`${profile.name}:critical:${week}`, true));
     }
 
-    const scanAt = at(windowStart, week, 0, 6);
+    const scanAt = at(windowStart, week, scanDay, 6);
     const scanFindings = open.map((finding) => ({ ...finding }));
     reviews.push({
       pullNumber: null,
@@ -310,7 +313,7 @@ function buildReviews(profile: Profile): ReportReview[] {
         pass: "pr",
         ref: `refs/pull/${pullNumber}/head`,
         agentAuthored: random() < 0.35,
-        score: findings.length === 0 ? 96 + Math.floor(random() * 5) : Math.min(100, scoreFrom(findings, random) + 8),
+        score: findings.length === 0 ? 96 + Math.floor(random() * 4) : Math.min(99, scoreFrom(findings, random) + 8),
         conclusion: findings.some((finding) => finding.severity === "critical") ? "failure" : "neutral",
         counts: countOf(findings),
         createdAt,
@@ -332,7 +335,7 @@ function buildReviews(profile: Profile): ReportReview[] {
         pass: "commit",
         ref: "refs/heads/main",
         agentAuthored: random() < 0.2,
-        score: findings.length === 0 ? 100 : Math.min(100, scoreFrom(findings, random) + 10),
+        score: findings.length === 0 ? 100 : Math.min(99, scoreFrom(findings, random) + 10),
         conclusion: "neutral",
         counts: countOf(findings),
         createdAt,
