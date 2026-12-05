@@ -350,6 +350,10 @@ prescription and the full findings ledger. The document is drawn with `pdf-lib` 
 the screen renders, so it paginates at row boundaries and carries the numbers the reader just saw.
 The library is loaded on demand, in its own chunk, only when someone asks for the file.
 
+Both two-column pages put the tall card in the main column — the risk register and its exposure on
+the portfolio, the prescription and its worst files on a report — so the sidebar runs out of cards
+before the main column runs out of height, instead of leaving a hole under a short list.
+
 ## License
 
 MIT

@@ -160,6 +160,47 @@ describe("dashboard", () => {
     expect(screen.getByText(/2 repositories, 1 healthy/)).toBeTruthy();
   });
 
+  it("keeps the tall cards in the main column", async () => {
+    // The sidebar sits beside the main column with `align-items: start`, so a short main
+    // column leaves a void. Both pages therefore put the tallest card on the left.
+    window.location.hash = "#/";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("connection refused");
+      }),
+    );
+
+    render(<App />);
+    await screen.findByRole("heading", { name: "Portfolio" });
+
+    const columns = [...document.querySelectorAll<HTMLElement>(".portfolio-grid > .stack")];
+    expect(columns).toHaveLength(2);
+    const [main, side] = columns as [HTMLElement, HTMLElement];
+    expect(main.querySelector(".card-title")?.textContent).toContain("Risk register");
+    expect(within(main).getByText("Exposure")).toBeTruthy();
+    expect(within(side).queryByText("Exposure")).toBeNull();
+  });
+
+  it("keeps the worst files under the prescription", async () => {
+    window.location.hash = "#/r/northwind/payments-api";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("connection refused");
+      }),
+    );
+
+    render(<App />);
+    await screen.findByText("northwind/payments-api", { selector: "h1" });
+
+    const split = document.querySelector(".split");
+    const main = split?.firstElementChild as HTMLElement | null;
+    const side = split?.lastElementChild as HTMLElement | null;
+    expect(main && within(main).getByText("Worst files")).toBeTruthy();
+    expect(side && within(side).queryByText("Worst files")).toBeNull();
+  });
+
   it("refuses a repository name that is not owner/name", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ repositories: [] })));
     render(<App />);

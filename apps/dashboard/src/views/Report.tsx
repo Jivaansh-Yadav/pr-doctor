@@ -195,27 +195,16 @@ export function ReportView({ raw, demo, onBack }: { raw: RepositoryReport; demo:
       </Card>
 
       <div className="split">
-        <Card
-          title={
-            <>
-              <span className="rx-mark">Rx</span> Prescription
-            </>
-          }
-          subtitle="Ranked by severity. Every line links to the commit and the line that needs the change."
-        >
-          <PrescriptionList items={report.prescriptions} />
-        </Card>
-
         <div className="stack">
-          <Card title="Exposure">
-            <SeverityBar counts={report.counts} />
-            <p className="muted small card-note">
-              {report.openFindings} open findings weigh {report.exposure} points against the score.
-            </p>
-          </Card>
-
-          <Card title="When findings arrive" subtitle="Last twelve weeks">
-            <HeatGrid days={report.series.days} />
+          <Card
+            title={
+              <>
+                <span className="rx-mark">Rx</span> Prescription
+              </>
+            }
+            subtitle="Ranked by severity. Every line links to the commit and the line that needs the change."
+          >
+            <PrescriptionList items={report.prescriptions} />
           </Card>
 
           {report.files.length > 0 ? (
@@ -235,6 +224,19 @@ export function ReportView({ raw, demo, onBack }: { raw: RepositoryReport; demo:
               </ul>
             </Card>
           ) : null}
+        </div>
+
+        <div className="stack">
+          <Card title="Exposure">
+            <SeverityBar counts={report.counts} />
+            <p className="muted small card-note">
+              {report.openFindings} open findings weigh {report.exposure} points against the score.
+            </p>
+          </Card>
+
+          <Card title="When findings arrive" subtitle="Last twelve weeks">
+            <HeatGrid days={report.series.days} />
+          </Card>
         </div>
       </div>
 
