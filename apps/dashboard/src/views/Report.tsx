@@ -268,10 +268,17 @@ export function ReportView({ raw, demo, onBack }: { raw: RepositoryReport; demo:
                     </a>
                   </td>
                   <td className="nowrap">
-                    {PASS_LABEL[commit.pass]}
-                    {commit.pullNumber === null ? null : (
-                      <span className="muted"> (#{commit.pullNumber})</span>
+                    {commit.pullUrl === null ? null : (
+                      <a className="link" href={commit.pullUrl} target="_blank" rel="noreferrer">
+                        {PASS_LABEL[commit.pass]} (#{commit.pullNumber})
+                      </a>
                     )}
+                    {commit.pullUrl === null && commit.pass === "commit" ? (
+                      <a className="link" href={commit.url} target="_blank" rel="noreferrer">
+                        {PASS_LABEL[commit.pass]}
+                      </a>
+                    ) : null}
+                    {commit.pullUrl === null && commit.pass !== "commit" ? PASS_LABEL[commit.pass] : null}
                   </td>
                   <td>
                     <ScoreBar score={commit.score} />

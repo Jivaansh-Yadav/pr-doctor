@@ -2032,9 +2032,12 @@ code,
   max-width: 320px;
 }
 
+/* A short sha is a link to a commit everywhere it appears: it has to look like one without hover. */
 .sha {
   color: var(--ink-2);
   font-size: 11px;
+  text-decoration: underline dotted color-mix(in srgb, var(--ink-2) 45%, transparent);
+  text-underline-offset: 2px;
 }
 
 .sha:hover {
@@ -2048,6 +2051,12 @@ code,
 
 .commits-table {
   min-width: 620px;
+}
+
+/* A link inside a dense table has no hover to be discovered by: keep its underline readable. */
+.commits-table .link {
+  text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  text-underline-offset: 2px;
 }
 
 .commits-table th:first-child,

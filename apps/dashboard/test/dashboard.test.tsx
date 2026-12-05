@@ -182,6 +182,27 @@ describe("dashboard", () => {
     expect(within(side).queryByText("Exposure")).toBeNull();
   });
 
+  it("links each scored pass to the pull request it read", async () => {
+    window.location.hash = "#/r/northwind/payments-api";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("connection refused");
+      }),
+    );
+
+    render(<App />);
+    await screen.findByText("northwind/payments-api", { selector: "h1" });
+
+    const hrefs = screen.getAllByRole("link").map((node) => node.getAttribute("href") ?? "");
+    expect(hrefs.some((href) => /^https:\/\/github\.com\/northwind\/payments-api\/pull\/\d+$/.test(href))).toBe(
+      true,
+    );
+    expect(
+      hrefs.some((href) => /^https:\/\/github\.com\/northwind\/payments-api\/commit\/[0-9a-z]+$/.test(href)),
+    ).toBe(true);
+  });
+
   it("keeps the worst files under the prescription", async () => {
     window.location.hash = "#/r/northwind/payments-api";
     vi.stubGlobal(
