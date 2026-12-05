@@ -1,0 +1,674 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "secrets",
+      "label": "Secrets",
+      "rules": 11
+    },
+    {
+      "id": "agent-safety",
+      "label": "Agent safety",
+      "rules": 10
+    },
+    {
+      "id": "test-integrity",
+      "label": "Test integrity",
+      "rules": 5
+    },
+    {
+      "id": "verify",
+      "label": "Verify",
+      "rules": 5
+    },
+    {
+      "id": "supabase",
+      "label": "Supabase and database",
+      "rules": 5
+    },
+    {
+      "id": "dependencies",
+      "label": "Dependencies and supply chain",
+      "rules": 1
+    },
+    {
+      "id": "cicd",
+      "label": "CI/CD",
+      "rules": 12
+    },
+    {
+      "id": "containers",
+      "label": "Containers",
+      "rules": 8
+    }
+  ],
+  "rules": [
+    {
+      "id": "AGT-001",
+      "slug": "agent/instruction-change",
+      "title": "Agent instructions or configuration changed",
+      "category": "agent-safety",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A change edits an agent instruction or MCP configuration file, which silently changes what agents may do",
+      "fix": "Review the change by hand and state in the pull request what the new instruction allows that the old one did not."
+    },
+    {
+      "id": "AGT-002",
+      "slug": "agent/hidden-unicode",
+      "title": "Invisible Unicode character in the change",
+      "category": "agent-safety",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A zero-width, bidirectional or tag code point that changes how code reads without changing how it runs",
+      "fix": "Delete the character. If a string genuinely needs a zero-width joiner, build it from an escape (`\\u200d`) so the source shows what it holds."
+    },
+    {
+      "id": "AGT-003",
+      "slug": "agent/hooks-disabled",
+      "title": "Change disables the git hooks",
+      "category": "agent-safety",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A script, config or command that runs git with the hooks turned off",
+      "fix": "Remove the flag or variable and fix what the hook reported."
+    },
+    {
+      "id": "AGT-004",
+      "slug": "agent/package-does-not-exist",
+      "title": "Dependency is not on the registry",
+      "category": "agent-safety",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A newly added dependency whose name does not exist on the npm registry",
+      "fix": "Correct the name, remove the dependency, or publish the package before depending on it."
+    },
+    {
+      "id": "AGT-005",
+      "slug": "agent/suppressed-failure",
+      "title": "CI step cannot fail",
+      "category": "agent-safety",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A workflow change that lets a failing check report success",
+      "fix": "Remove the suppression and fix the check, or delete the step: a check nobody enforces is worse than no check."
+    },
+    {
+      "id": "AGT-007",
+      "slug": "agent/elided-code",
+      "title": "Placeholder comment instead of code",
+      "category": "agent-safety",
+      "severity": "high",
+      "confidence": "medium",
+      "tier": 1,
+      "catches": "A comment standing in for code the change never wrote, such as a note that the rest is unchanged",
+      "fix": "Write the code the comment stands in for, or delete the comment if nothing was meant to be there."
+    },
+    {
+      "id": "AGT-016",
+      "slug": "agent/oversized-change",
+      "title": "Change is too large to review",
+      "category": "agent-safety",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A change that touches more files or lines than one reviewer can check",
+      "fix": "Split the change into reviewable pieces, or explain in the pull request why it cannot be split."
+    },
+    {
+      "id": "AGT-022",
+      "slug": "agent/model-output-to-sink",
+      "title": "Model output reaches an executable sink",
+      "category": "agent-safety",
+      "severity": "critical",
+      "confidence": "medium",
+      "tier": 1,
+      "catches": "A model response passed to eval, a shell command, a SQL string or a file path",
+      "fix": "Validate the answer against a fixed set of values and pass the matched value, never the model's text."
+    },
+    {
+      "id": "AGT-024",
+      "slug": "agent/ignore-without-reason",
+      "title": "Inline ignore without a reason",
+      "category": "agent-safety",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A `repo-doctor-ignore` comment that names no rule, gives no reason, or gives a reason too short to check",
+      "fix": "Write which rule is wrong and why, or remove the ignore and fix the finding."
+    },
+    {
+      "id": "AIR-001",
+      "slug": "ai/review",
+      "title": "AI review of the change",
+      "category": "agent-safety",
+      "severity": "medium",
+      "confidence": "medium",
+      "tier": 1,
+      "catches": "Risky logic a regex cannot see: missing authorization, unsanitised input, a swallowed error",
+      "fix": "Read the finding, then apply or reject the suggestion on the added line."
+    },
+    {
+      "id": "CIC-001",
+      "slug": "ci/unpinned-action",
+      "title": "Action ref can move",
+      "category": "cicd",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A workflow step that runs an action or image through a ref that can change without a commit",
+      "fix": "Pin the action to a full commit SHA (the 40-character hash) and let Dependabot or Renovate bump it; pin a container image by digest."
+    },
+    {
+      "id": "CIC-002",
+      "slug": "ci/missing-permissions",
+      "title": "Workflow permissions are inherited",
+      "category": "cicd",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A workflow or job that never declares `permissions:` and therefore inherits the repository default",
+      "fix": "Add `permissions: { contents: read }` at the top of the workflow, and widen a single job only when it must write."
+    },
+    {
+      "id": "CIC-003",
+      "slug": "ci/write-all-permissions",
+      "title": "Token has every write permission",
+      "category": "cicd",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "`permissions: write-all` on a workflow or on one job",
+      "fix": "Replace `write-all` with the scopes the job actually uses, starting from `contents: read`."
+    },
+    {
+      "id": "CIC-004",
+      "slug": "ci/pull-request-target-head",
+      "title": "Fork code runs with the base repository's token",
+      "category": "cicd",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A `pull_request_target` or `workflow_run` workflow that checks out or switches to the head of the pull request",
+      "fix": "Keep `pull_request_target` for metadata-only work; build the pull request in a separate `pull_request` workflow and pass artifacts to the privileged one."
+    },
+    {
+      "id": "CIC-005",
+      "slug": "ci/script-injection",
+      "title": "Untrusted input reaches a shell command",
+      "category": "cicd",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A `run:` or `github-script` body that interpolates a value a contributor controls",
+      "fix": "Move the expression into `env:` and use the environment variable in the script, quoted."
+    },
+    {
+      "id": "CIC-006",
+      "slug": "ci/secrets-inherit",
+      "title": "Every secret is handed to a called workflow",
+      "category": "cicd",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A reusable workflow call that passes `secrets: inherit` instead of naming what it needs",
+      "fix": "Pass the secrets the called workflow uses explicitly: `secrets: { NPM_TOKEN: ${{ secrets.NPM_TOKEN }} }`."
+    },
+    {
+      "id": "CIC-007",
+      "slug": "ci/self-hosted-runner",
+      "title": "Self-hosted runner in a workflow",
+      "category": "cicd",
+      "severity": "low",
+      "confidence": "low",
+      "tier": 2,
+      "catches": "A job that runs on a `self-hosted` runner, which fork pull requests can reach on a public repository",
+      "fix": "Use a GitHub-hosted runner for anything reachable from a fork; keep self-hosted labels for jobs a maintainer starts."
+    },
+    {
+      "id": "CIC-008",
+      "slug": "ci/missing-timeout",
+      "title": "Job has no timeout",
+      "category": "cicd",
+      "severity": "low",
+      "confidence": "high",
+      "tier": 2,
+      "catches": "A job without `timeout-minutes`, which inherits the six-hour default",
+      "fix": "Add `timeout-minutes` to the job, a few minutes above what it takes when it is healthy."
+    },
+    {
+      "id": "CIC-009",
+      "slug": "ci/persisted-credentials",
+      "title": "Checkout token stays on disk",
+      "category": "cicd",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A checkout that explicitly keeps the token in `.git/config` with `persist-credentials: true`",
+      "fix": "Set `persist-credentials: false` on the checkout and pass the token only to the step that needs it."
+    },
+    {
+      "id": "CIC-010",
+      "slug": "ci/artifact-leak",
+      "title": "Uploaded artifact can contain secrets",
+      "category": "cicd",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "An artifact upload whose path is the whole checkout or a secret-shaped file",
+      "fix": "Upload the build output directory, not the workspace, and add `.env*` and keys to `.gitignore` and the upload path's exclusions."
+    },
+    {
+      "id": "CIC-011",
+      "slug": "ci/curl-pipe-shell",
+      "title": "Downloaded script is executed unverified",
+      "category": "cicd",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 2,
+      "catches": "A `run:` step that pipes `curl` or `wget` into a shell",
+      "fix": "Download to a file, verify a checksum or signature, then execute it."
+    },
+    {
+      "id": "CIC-012",
+      "slug": "ci/runner-from-input",
+      "title": "Runner label comes from untrusted input",
+      "category": "cicd",
+      "severity": "high",
+      "confidence": "medium",
+      "tier": 1,
+      "catches": "A `runs-on:` expression that reads a value a contributor can write",
+      "fix": "Choose the runner from a fixed list (`ubuntu-latest`, or a matrix defined in the workflow) rather than from event data."
+    },
+    {
+      "id": "DEP-001",
+      "slug": "deps/osv",
+      "title": "Known advisory on an added or changed dependency",
+      "category": "dependencies",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A dependency added or bumped in this change has a known advisory in OSV",
+      "fix": "Upgrade to the fixed version shown in the finding, or drop the dependency."
+    },
+    {
+      "id": "DOC-001",
+      "slug": "containers/secret-in-image",
+      "title": "Credential baked into the image",
+      "category": "containers",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "An `ENV` or `ARG` with a secret-shaped name and a literal value",
+      "fix": "Pass the value at run time (`docker run -e`, a secret manager, or a build secret) and keep it out of the image."
+    },
+    {
+      "id": "DOC-002",
+      "slug": "containers/root-user",
+      "title": "Image runs as root",
+      "category": "containers",
+      "severity": "medium",
+      "confidence": "medium",
+      "tier": 2,
+      "catches": "A Dockerfile whose final stage never switches to an unprivileged user, or switches back to `root`",
+      "fix": "Create a user in the final stage (`RUN useradd -r app`) and switch to it with `USER app`, unless the base image already does."
+    },
+    {
+      "id": "DOC-003",
+      "slug": "containers/mutable-base-image",
+      "title": "Base image tag can move",
+      "category": "containers",
+      "severity": "low",
+      "confidence": "high",
+      "tier": 2,
+      "catches": "A `FROM` that names an image without a tag, or with a moving tag such as `latest`",
+      "fix": "Pin a version tag (`node:20.11-slim`) or a digest, and update it deliberately."
+    },
+    {
+      "id": "DOC-004",
+      "slug": "containers/missing-dockerignore",
+      "title": "Build context has no .dockerignore",
+      "category": "containers",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "`COPY . .` (or `ADD . .`) in a repository with no `.dockerignore`",
+      "fix": "Add a `.dockerignore` that excludes at least `.git`, `node_modules`, `.env*` and build output."
+    },
+    {
+      "id": "DOC-005",
+      "slug": "containers/curl-pipe-shell",
+      "title": "Build runs a downloaded script",
+      "category": "containers",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 2,
+      "catches": "A `RUN` that pipes `curl` or `wget` into a shell",
+      "fix": "Download to a file and verify a checksum or signature before running it, or install from the image's package manager."
+    },
+    {
+      "id": "DOC-006",
+      "slug": "containers/remote-add",
+      "title": "Build downloads from the network with ADD",
+      "category": "containers",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 2,
+      "catches": "`ADD` with a URL or a git source, which downloads or clones at build time",
+      "fix": "Use `COPY` for local files, and for a download use `RUN curl` with a checksum so the content is verified."
+    },
+    {
+      "id": "DOC-007",
+      "slug": "containers/compose-privilege",
+      "title": "Compose service has host-level access",
+      "category": "containers",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A compose service with `privileged`, host namespaces, a Docker socket mount, administrative capabilities or no security profile",
+      "fix": "Remove the clause; if a build needs the socket, run it as a one-off command with the socket mounted read-only and not as part of `docker compose up`."
+    },
+    {
+      "id": "DOC-008",
+      "slug": "containers/compose-secret",
+      "title": "Secret written into the compose file",
+      "category": "containers",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A compose `environment` entry with a secret-shaped name and a literal value",
+      "fix": "Reference the value (`${STRIPE_SECRET_KEY}`) and keep it in a local `.env` that is not committed, or use a compose secret."
+    },
+    {
+      "id": "SBA-001",
+      "slug": "supabase/rls-missing",
+      "title": "Row Level Security is not enabled for a new table",
+      "category": "supabase",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Row Level Security is not enabled for a new table",
+      "fix": "Add `alter table … enable row level security;` to the same migration."
+    },
+    {
+      "id": "SBA-002",
+      "slug": "supabase/policy-open",
+      "title": "Permissive RLS policy allows every row",
+      "category": "supabase",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Permissive RLS policy allows every row",
+      "fix": "Scope the policy to the owner instead, for example `using (auth.uid() = user_id)`."
+    },
+    {
+      "id": "SBA-003",
+      "slug": "supabase/anon-grant",
+      "title": "Anonymous role can write to a table",
+      "category": "supabase",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Anonymous role can write to a table",
+      "fix": "Grant only SELECT to anon and send writes through an authenticated role."
+    },
+    {
+      "id": "SBA-004",
+      "slug": "supabase/public-bucket",
+      "title": "Storage bucket created as public",
+      "category": "supabase",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Storage bucket created as public",
+      "fix": "If that is not intended, create the bucket as private and hand out signed URLs."
+    },
+    {
+      "id": "SBA-005",
+      "slug": "supabase/service-key-client",
+      "title": "Service-role key referenced in client code",
+      "category": "supabase",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Service-role key referenced in client code",
+      "fix": "Move the query into a server route or a server action and read the key from the server environment."
+    },
+    {
+      "id": "SEC-001",
+      "slug": "secrets/aws-access-key",
+      "title": "AWS access key id committed",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "AWS access key id committed",
+      "fix": "Deactivate the key in IAM, issue a replacement, and load it from a secret manager or CI secret."
+    },
+    {
+      "id": "SEC-002",
+      "slug": "secrets/github-token",
+      "title": "GitHub token committed",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "GitHub token committed",
+      "fix": "Revoke the token in GitHub settings and read the next one from a secret."
+    },
+    {
+      "id": "SEC-003",
+      "slug": "secrets/private-key",
+      "title": "Private key committed",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Private key committed",
+      "fix": "Rotate the key pair and keep the private half outside the repository."
+    },
+    {
+      "id": "SEC-004",
+      "slug": "secrets/slack-token",
+      "title": "Slack token committed",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Slack token committed",
+      "fix": "Revoke the token in the Slack app configuration and store the new one as a secret."
+    },
+    {
+      "id": "SEC-005",
+      "slug": "secrets/stripe-live-key",
+      "title": "Stripe live secret key committed",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Stripe live secret key committed",
+      "fix": "Roll the key in the Stripe dashboard immediately, then load it from the environment."
+    },
+    {
+      "id": "SEC-006",
+      "slug": "secrets/google-api-key",
+      "title": "Google API key committed",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Google API key committed",
+      "fix": "Rotate the key in the Google Cloud console and restrict the replacement to the APIs and origins you use."
+    },
+    {
+      "id": "SEC-007",
+      "slug": "secrets/supabase-secret-key",
+      "title": "Supabase secret key committed",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Supabase secret key committed",
+      "fix": "Rotate the key in Supabase and use the replacement only in server code."
+    },
+    {
+      "id": "SEC-008",
+      "slug": "secrets/supabase-service-role",
+      "title": "Supabase service-role JWT committed",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Supabase service-role JWT committed",
+      "fix": "Rotate the JWT secret in Supabase and keep the service-role key server-side, read from the environment."
+    },
+    {
+      "id": "SEC-009",
+      "slug": "secrets/db-url-with-password",
+      "title": "Database URL with an inline password",
+      "category": "secrets",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "Database URL with an inline password",
+      "fix": "Move the password into a secret and assemble the connection string at runtime."
+    },
+    {
+      "id": "SEC-010",
+      "slug": "secrets/jwt-in-secret-variable",
+      "title": "JWT assigned to a secret-named variable",
+      "category": "secrets",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "JWT assigned to a secret-named variable",
+      "fix": "Read the token from the environment instead of committing it."
+    },
+    {
+      "id": "SEC-011",
+      "slug": "secrets/high-entropy",
+      "title": "High-entropy string assigned to a sensitive name",
+      "category": "secrets",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "High-entropy string assigned to a sensitive name",
+      "fix": "Load the value from the environment; if it is not a credential, rename the variable so the intent is obvious."
+    },
+    {
+      "id": "TST-001",
+      "slug": "tests/deleted",
+      "title": "A test was removed",
+      "category": "test-integrity",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A test file deleted, or more test declarations removed than added in one file",
+      "fix": "Restore the test, or replace it with one that covers what the deleted test covered."
+    },
+    {
+      "id": "TST-002",
+      "slug": "tests/skipped",
+      "title": "A test was skipped or focused",
+      "category": "test-integrity",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A `.skip`, `.only`, `xit` or `@Ignore` added to a test",
+      "fix": "Delete the skip and fix the test. If it cannot pass yet, link the issue that will make it pass."
+    },
+    {
+      "id": "TST-003",
+      "slug": "tests/assertions-removed",
+      "title": "Assertions removed from a test",
+      "category": "test-integrity",
+      "severity": "medium",
+      "confidence": "medium",
+      "tier": 1,
+      "catches": "A test file that loses more assertions than it gains",
+      "fix": "Put the assertion back, or replace it with one that checks what the test is named after."
+    },
+    {
+      "id": "TST-004",
+      "slug": "tests/coverage-lowered",
+      "title": "Coverage threshold lowered",
+      "category": "test-integrity",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A coverage threshold in a config file or a CI workflow lowered by the change",
+      "fix": "Restore the threshold and cover the code, or lower it in its own change with a reason."
+    },
+    {
+      "id": "TST-005",
+      "slug": "tests/config-relaxed",
+      "title": "Compiler or lint strictness relaxed",
+      "category": "test-integrity",
+      "severity": "medium",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "A `strict: false`, `skipLibCheck: true` or lint rule set to `off`/`warn` added by the change",
+      "fix": "Restore the setting and fix what it reported. If the project really is changing its bar, do it in its own change."
+    },
+    {
+      "id": "VER-001",
+      "slug": "verify/install-failed",
+      "title": "Dependencies do not install",
+      "category": "verify",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "The lockfile and the manifest disagree, or a dependency cannot be fetched",
+      "fix": "Run the install locally, commit the lockfile change, and fix or remove the dependency that cannot be fetched."
+    },
+    {
+      "id": "VER-002",
+      "slug": "verify/lint-failed",
+      "title": "Lint fails",
+      "category": "verify",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "The repository's own lint command exits non-zero",
+      "fix": "Run the lint command locally, fix what it reports, and commit the fix."
+    },
+    {
+      "id": "VER-003",
+      "slug": "verify/typecheck-failed",
+      "title": "Type check fails",
+      "category": "verify",
+      "severity": "high",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "The repository's own typecheck command exits non-zero",
+      "fix": "Run the typecheck command, fix the reported type, and commit the fix."
+    },
+    {
+      "id": "VER-004",
+      "slug": "verify/build-failed",
+      "title": "Build fails",
+      "category": "verify",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "The repository's own build command exits non-zero",
+      "fix": "Run the build locally, fix the first error, and commit the fix."
+    },
+    {
+      "id": "VER-005",
+      "slug": "verify/test-failed",
+      "title": "Tests fail",
+      "category": "verify",
+      "severity": "critical",
+      "confidence": "high",
+      "tier": 1,
+      "catches": "The repository's own test command exits non-zero",
+      "fix": "Run the test command, fix the failure it reports, and commit the fix."
+    }
+  ]
+}

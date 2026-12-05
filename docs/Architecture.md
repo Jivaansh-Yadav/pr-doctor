@@ -120,12 +120,13 @@ two clients.
 
 Hono, four routes:
 
-| Route                                | Purpose                              |
-| ------------------------------------ | ------------------------------------ |
-| `POST /webhook`                      | verify HMAC, dedupe, decide, enqueue |
-| `GET /healthz`                       | `{ ok, version }`                    |
-| `GET /api/public/repos`              | repositories with public visibility  |
-| `GET /api/public/repos/:owner/:repo` | one repository, last 30 reviews      |
+| Route                                        | Purpose                                         |
+| -------------------------------------------- | ----------------------------------------------- |
+| `POST /webhook`                              | verify HMAC, dedupe, decide, enqueue            |
+| `GET /healthz`                               | `{ ok, version }`                               |
+| `GET /api/public/repos`                      | repositories with public visibility, newest first |
+| `GET /api/public/repos/:owner/:repo`         | one repository, last 30 reviews                 |
+| `GET /api/public/repos/:owner/:repo/report`  | one repository, the last 120 reviews with their findings |
 
 The webhook handler is intentionally thin: verify, dedupe, and call a **pure** `decide(event, payload,
 deliveryId)` that returns what to do. Every branch of that function — draft, bot, unhandled action,
@@ -229,6 +230,41 @@ dismisses reviews in the `APPROVED` or `CHANGES_REQUESTED` state, and repo-docto
 `COMMENT`, so the dismissal endpoint answers `422` every time. A push that finds nothing to fix and
 follows an already passing review posts nothing at all — otherwise a clean pull request collects one
 identical review per push.
+
+## The dashboard
+
+`apps/dashboard` is a React + Vite single page with two reads and no writes:
+
+- `GET /api/public/repos` answers the portfolio screen: one row per repository with its newest review
+  (`latest`) and its newest **whole-repository** pass (`latestScan`).
+- `GET /api/public/repos/:owner/:repo/report` answers the report screen: every stored review, oldest
+  to newest, each with its findings. The limit is 120 reviews, which is six months of weekly scans on
+  a busy repository.
+
+Both routes read the same `reviews` table the App and the CLI write. No GitHub call is made on the
+reader's behalf, so opening the dashboard costs no rate limit and needs no installation.
+
+**A repository's score is the last full scan, never a pull request.** A `pr` review scores the
+added lines of a diff: a clean diff on a branch that carries three criticals still scores 100. The
+model in `src/model.ts` therefore reads the score, the open findings and the panels from the newest
+`pass` in `scheduled | manual | local`, and uses the newest review of any pass only for the "last
+activity" line. The delta is measured against the previous full scan, so "up 4 points" means the
+repository improved, not that a small pull request was clean.
+
+Everything else is derived from those two payloads:
+
+| Layer | File | What it does |
+| --- | --- | --- |
+| Panel | `src/model.ts` | Groups open findings by rule family, scores each family like a lab result, and marks it within range / watch / out of range. |
+| Prescription | `src/model.ts` | One row per rule: the rule's own `docs.fix` text, the paths it hits, the oldest first-seen date, and links to the exact line and the rule page. |
+| Portfolio | `src/model.ts` | Bands, medians, exposure and the "what to fix first" list, which groups one rule across repositories. |
+| Catalogue | `src/rules.generated.json` | Written by `pnpm rules:docs` from the registry, so the dashboard quotes the same fix text as `docs/Rules.md`; `--check` fails if the two drift. |
+| Charts | `src/components/charts.tsx` | Hand-written SVG. No chart dependency, so the bundle stays under 240 kB and every chart is a plain function of the payload. |
+
+When the API is unreachable the dashboard renders a deterministic sample estate instead of an error:
+ten repositories, twenty-six weeks of weekly scans, pull requests and commit passes, generated from a
+seeded PRNG in `src/mock.ts`. It is the same code path with different data, which is what makes the
+preview useful before a Worker is deployed.
 
 ## Scaling notes
 

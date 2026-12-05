@@ -15,6 +15,12 @@ import { RULES, countByCategory } from "../packages/rules/src/index.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const target = `${root}docs/Rules.md`;
+/**
+ * The dashboard needs the same metadata the docs use: a prescription that says "rotate the key"
+ * should come from the rule that raised the finding, not from a second copy of the same sentence.
+ * The catalogue is generated next to the page and checked by the same `--check`.
+ */
+const catalogueTarget = `${root}apps/dashboard/src/rules.generated.json`;
 
 const CATEGORY_TITLE: Record<string, string> = {
   secrets: "Secrets",
@@ -136,6 +142,35 @@ function render(): string {
 }
 
 const content = render();
+
+/** Deterministic: sorted by id, no timestamp, so the check is a byte comparison. */
+function renderCatalogue(): string {
+  const rules = [...RULES]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((rule) => ({
+      id: rule.id,
+      slug: rule.slug,
+      title: rule.title,
+      category: rule.category,
+      severity: rule.severity,
+      confidence: rule.confidence,
+      tier: rule.tier,
+      catches: rule.docs.catches,
+      fix: rule.docs.fix,
+    }));
+
+  const categories = CATEGORIES.filter((category) => rules.some((rule) => rule.category === category)).map(
+    (category) => ({
+      id: category,
+      label: CATEGORY_TITLE[category] ?? category,
+      rules: rules.filter((rule) => rule.category === category).length,
+    }),
+  );
+
+  return `${JSON.stringify({ version: 1, categories, rules }, null, 2)}\n`;
+}
+
+const catalogue = renderCatalogue();
 const check = process.argv.includes("--check");
 
 if (check) {
@@ -150,8 +185,20 @@ if (check) {
     console.error("docs/Rules.md is stale. Run `pnpm rules:docs` and commit the result.");
     process.exit(1);
   }
-  console.log(`docs/Rules.md is current (${RULES.length} rules).`);
+  let currentCatalogue = "";
+  try {
+    currentCatalogue = readFileSync(catalogueTarget, "utf8");
+  } catch {
+    console.error("apps/dashboard/src/rules.generated.json is missing. Run `pnpm rules:docs`.");
+    process.exit(1);
+  }
+  if (currentCatalogue !== catalogue) {
+    console.error("apps/dashboard/src/rules.generated.json is stale. Run `pnpm rules:docs` and commit the result.");
+    process.exit(1);
+  }
+  console.log(`docs/Rules.md and the dashboard catalogue are current (${RULES.length} rules).`);
 } else {
   writeFileSync(target, content);
-  console.log(`wrote docs/Rules.md (${RULES.length} rules)`);
+  writeFileSync(catalogueTarget, catalogue);
+  console.log(`wrote docs/Rules.md and the dashboard catalogue (${RULES.length} rules)`);
 }
