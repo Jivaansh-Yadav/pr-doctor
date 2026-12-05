@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.js";
 
@@ -96,6 +96,39 @@ describe("dashboard", () => {
 
     const hrefs = screen.getAllByRole("link").map((node) => node.getAttribute("href"));
     expect(hrefs).toContain("https://github.com/acme/api/blob/abcdef1234/src/keys.ts#L9");
+  });
+
+  it("exports the analysis as a PDF", async () => {
+    window.location.hash = "#/r/acme/api";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).includes("/report") ? jsonResponse(reportBody()) : jsonResponse({ repositories: [] }),
+      ),
+    );
+
+    const createObjectURL = vi.fn(() => "blob:report");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true, writable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true, writable: true });
+    const clicked: HTMLAnchorElement[] = [];
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(this);
+      });
+
+    render(<App />);
+    await screen.findByText("acme/api", { selector: "h1" });
+    fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
+
+    await waitFor(() => expect(clicked).toHaveLength(1));
+    expect(clicked[0]!.download).toMatch(/^repo-doctor-acme-api-\d{4}-\d{2}-\d{2}\.pdf$/);
+    expect(clicked[0]!.href).toBe("blob:report");
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("button", { name: "Export PDF" })).toBeTruthy();
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:report");
+    click.mockRestore();
   });
 
   it("summarises the estate on the portfolio page", async () => {

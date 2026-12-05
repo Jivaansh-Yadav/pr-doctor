@@ -277,7 +277,12 @@ export default function App() {
             onOpen={open}
           />
         ) : (
-          <ReportRoute fullName={route.fullName} loadReport={loadReport} onBack={() => navigate({ name: "portfolio" })} />
+          <ReportRoute
+            fullName={route.fullName}
+            loadReport={loadReport}
+            demo={demo}
+            onBack={() => navigate({ name: "portfolio" })}
+          />
         )}
       </main>
 
@@ -310,10 +315,12 @@ export default function App() {
 function ReportRoute({
   fullName,
   loadReport,
+  demo,
   onBack,
 }: {
   fullName: string;
   loadReport: (fullName: string) => Promise<RepositoryReport>;
+  demo: boolean;
   onBack: () => void;
 }) {
   const [state, setState] = useState<
@@ -375,5 +382,5 @@ function ReportRoute({
     );
   }
 
-  return <ReportView raw={state.raw} onBack={onBack} />;
+  return <ReportView raw={state.raw} demo={demo} onBack={onBack} />;
 }
