@@ -135,14 +135,17 @@ export function PortfolioView({
                   <th scope="col">Critical</th>
                   <th scope="col">High</th>
                   <th scope="col">Last scan</th>
-                  <th scope="col" aria-label="Open" />
                 </tr>
               </thead>
               <tbody>
                 {portfolio.watchlist.map((item) => {
                   const latest = assessmentOf(item);
                   return (
-                    <tr key={item.fullName} className={latest === null ? "is-unscanned" : undefined}>
+                    <tr
+                      key={item.fullName}
+                      className={latest === null ? "is-unscanned register-row" : "register-row"}
+                      onClick={() => onOpen(item.fullName)}
+                    >
                       <td>
                         <button type="button" className="repo-link" onClick={() => onOpen(item.fullName)}>
                           <span className="repo-owner">{item.owner}/</span>
@@ -176,17 +179,12 @@ export function PortfolioView({
                       </td>
                       <td className="nowrap">
                         {latest ? (
-                          <span title={new Date(latest.createdAt).toISOString()}>
-                            {relativeTime(latest.createdAt)} · <span className="mono">{shortSha(latest.commitSha)}</span>
+                          <span title={`${shortSha(latest.commitSha)} · ${new Date(latest.createdAt).toISOString()}`}>
+                            {relativeTime(latest.createdAt)}
                           </span>
                         ) : (
                           <span className="muted">not scanned</span>
                         )}
-                      </td>
-                      <td className="num">
-                        <button type="button" className="row-go" onClick={() => onOpen(item.fullName)} aria-label={`Open ${item.fullName}`}>
-                          →
-                        </button>
                       </td>
                     </tr>
                   );

@@ -669,6 +669,35 @@ code,
   white-space: nowrap;
 }
 
+.register td:nth-child(2),
+.directory-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.register td,
+.register th {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.register td:first-child,
+.register th:first-child {
+  padding-left: 16px;
+}
+
+.register td:last-child,
+.register th:last-child {
+  padding-right: 16px;
+}
+
+.register-row {
+  cursor: pointer;
+}
+
+.register .scorebar {
+  width: 46px;
+}
+
 .repo-link {
   padding: 0;
   border: 0;
