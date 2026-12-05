@@ -92,7 +92,7 @@ describe("dashboard", () => {
     expect(await screen.findByText("acme/api", { selector: "h1" })).toBeTruthy();
     expect(screen.getByLabelText("Health score 62 out of 100")).toBeTruthy();
     expect(screen.getAllByText("SEC-002").length).toBeGreaterThan(0);
-    expect(screen.getByText("Secrets", { selector: ".panel-title" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Secrets" })).toBeTruthy();
 
     const hrefs = screen.getAllByRole("link").map((node) => node.getAttribute("href"));
     expect(hrefs).toContain("https://github.com/acme/api/blob/abcdef1234/src/keys.ts#L9");
@@ -137,5 +137,60 @@ describe("dashboard", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add and open" }));
 
     expect(await within(dialog).findByText("That is not a repository. Use owner/name.")).toBeTruthy();
+  });
+});
+
+describe("panel folding", () => {
+  async function openSampleReport() {
+    window.location.hash = "#/r/northwind/payments-api";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("connection refused");
+      }),
+    );
+    const view = render(<App />);
+    await screen.findAllByText(/Sample data/);
+    return view;
+  }
+
+  const panelToggles = () =>
+    Array.from(document.querySelectorAll<HTMLButtonElement>("[aria-controls^='panel-body-']"));
+
+  it("folds a panel down to its score", async () => {
+    await openSampleReport();
+
+    const toggle = await screen.findByRole("button", { name: "Secrets" });
+    const body = document.getElementById(toggle.getAttribute("aria-controls") ?? "")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(body.hidden).toBe(false);
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(body.hidden).toBe(true);
+    const summary = toggle.closest("article")!.querySelector(".panel-summary");
+    expect(summary?.textContent).toBe("nothing open·100/100");
+  });
+
+  it("folds every panel from one control", async () => {
+    await openSampleReport();
+    expect(panelToggles()).toHaveLength(8);
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+    expect(panelToggles().every((node) => node.getAttribute("aria-expanded") === "false")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(panelToggles().every((node) => node.getAttribute("aria-expanded") === "true")).toBe(true);
+  });
+
+  it("remembers folded panels between visits", async () => {
+    const view = await openSampleReport();
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    view.unmount();
+
+    render(<App />);
+    const again = await screen.findByRole("button", { name: "Verify" });
+    expect(again.getAttribute("aria-expanded")).toBe("false");
   });
 });
