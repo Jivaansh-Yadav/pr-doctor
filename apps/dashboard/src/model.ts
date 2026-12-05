@@ -50,7 +50,7 @@ export const PASS_LABEL: Readonly<Record<Pass, string>> = {
 
 const DOCS_BASE =
   (import.meta.env.VITE_DOCS_BASE as string | undefined) ??
-  "https://github.com/Jivaansh-Yadav/pr-doctor/blob/main/docs/Rules.md";
+  "https://github.com/Jivaansh-Yadav/repo-doctor/blob/main/docs/Rules.md";
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;

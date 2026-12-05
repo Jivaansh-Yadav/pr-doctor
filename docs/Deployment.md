@@ -97,7 +97,7 @@ private key is `wrangler secret put GITHUB_PRIVATE_KEY` and nothing else.
 ```bash
 cd apps/dashboard
 VITE_API_BASE=https://<worker-host> pnpm build
-pnpm exec wrangler pages deploy dist --project-name pr-doctor
+pnpm exec wrangler pages deploy dist --project-name prdoctor-dashboard
 ```
 
 Then set `DASHBOARD_ORIGIN` on the worker to the Pages URL so CORS matches, and redeploy the worker.

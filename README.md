@@ -15,7 +15,7 @@ pull request reaches a model before secrets have been redacted.
 [Deployment](docs/Deployment.md) · [Security Model](docs/Security-Model.md) ·
 [Benchmark](docs/Benchmark.md) · [Development](docs/Development.md) ·
 [Limits and FAQ](docs/Limits-and-FAQ.md) — also readable as a
-[wiki](https://github.com/Jivaansh-Yadav/pr-doctor/wiki).
+[wiki](https://github.com/Jivaansh-Yadav/repo-doctor/wiki).
 
 ```
 src/config.ts:12                       critical  SEC-001  AWS access key committed
@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
+      - uses: Jivaansh-Yadav/repo-doctor/packages/action@v1
         with:
           ai-review: "false"
 ```
@@ -67,7 +67,7 @@ jobs:
 | `llm-model`    | `gpt-4o-mini`               | Model name.                                                                                                                                                                     |
 | `llm-base-url` | `https://api.openai.com/v1` | Point it at your own gateway if you have one.                                                                                                                                   |
 | `osv`          | `true`                      | Query OSV for dependency advisories.                                                                                                                                            |
-| `sarif-file`   | `pr-doctor.sarif`           | Write SARIF 2.1.0 for code scanning; empty disables it.                                                                                                                         |
+| `sarif-file`   | `repo-doctor.sarif`         | Write SARIF 2.1.0 for code scanning; empty disables it.                                                                                                                         |
 
 Outputs: `score` (0–100), `conclusion` (`success` / `neutral` / `failure`), `findings` (count),
 `pass` (which pass ran) and `sarif` (the file's path); a scheduled run adds `health-issue` and

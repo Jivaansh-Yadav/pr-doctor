@@ -3,8 +3,8 @@
 Node 22 (or 20), pnpm 9.15.9 — the version comes from `packageManager`, not from a workflow input.
 
 ```bash
-git clone https://github.com/Jivaansh-Yadav/pr-doctor
-cd pr-doctor
+git clone https://github.com/Jivaansh-Yadav/repo-doctor
+cd repo-doctor
 pnpm install
 pnpm check        # the same five steps CI runs
 ```
@@ -149,7 +149,7 @@ Two operational notes worth knowing before you rely on it:
 
 ## The wiki
 
-`docs/` is the source; <https://github.com/Jivaansh-Yadav/pr-doctor/wiki> is the same text rendered by
+`docs/` is the source; <https://github.com/Jivaansh-Yadav/repo-doctor/wiki> is the same text rendered by
 GitHub. `pnpm wiki` writes `.wiki/` (git-ignored), renaming the index to `Home.md` and dropping the
 `.md` from links, because that is how the wiki resolves them. To publish:
 

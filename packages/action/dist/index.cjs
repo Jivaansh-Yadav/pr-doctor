@@ -41262,7 +41262,7 @@ function collectRules(findings, helpUri) {
 }
 function toSarif(findings, options = {}) {
   const sorted = sortFindings(findings);
-  const informationUri = options.informationUri ?? "https://github.com/Jivaansh-Yadav/pr-doctor";
+  const informationUri = options.informationUri ?? "https://github.com/Jivaansh-Yadav/repo-doctor";
   const rules = collectRules(sorted, `${informationUri}/blob/main/docs/Rules.md`);
   const index = new Map(rules.map((rule, position) => [rule.id, position]));
   const results = sorted.map((finding2) => ({

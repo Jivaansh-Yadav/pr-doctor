@@ -41,7 +41,7 @@ export function renderRule(rule: Rule, override: string | undefined): string {
     `  Catches     ${rule.docs.catches}`,
     `  Fix         ${rule.docs.fix}`,
     "",
-    `  docs        https://github.com/Jivaansh-Yadav/pr-doctor/blob/main/docs/Rules.md#${rule.id.toLowerCase()}`,
+    `  docs        https://github.com/Jivaansh-Yadav/repo-doctor/blob/main/docs/Rules.md#${rule.id.toLowerCase()}`,
   ];
   return lines.join("\n");
 }

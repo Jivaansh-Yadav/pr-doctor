@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Jivaansh-Yadav/pr-doctor/packages/action@v1
+      - uses: Jivaansh-Yadav/repo-doctor/packages/action@v1
         with:
           ai-review: "false"
 ```

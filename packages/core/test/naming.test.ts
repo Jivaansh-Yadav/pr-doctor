@@ -14,6 +14,9 @@ const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 /** Assembled from parts, so this file passes its own check. */
 const OLD_NAME = ["PR", "Doctor"].join(" ");
 
+/** The repository slug the product shipped under before the rename. */
+const OLD_SLUG = ["Jivaansh-Yadav/", "pr-", "doctor"].join("");
+
 /** Files that may keep the old name because they record history instead of describing the product. */
 const HISTORY = new Set(["CHANGELOG.md", "BUILD_GUIDE_V2.md", "AGENTS.md"]);
 
@@ -51,6 +54,19 @@ describe("naming", () => {
       const name = relative(ROOT, file).split("\\").join("/");
       if (HISTORY.has(name)) continue;
       if ((await readFile(file, "utf8")).includes(OLD_NAME)) offenders.push(name);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("links to the repository by its current name", async () => {
+    // Every rule link, Action snippet and clone command is a URL a reader clicks, and a stale slug
+    // survives on a GitHub redirect until the day the old name is taken by someone else.
+    const offenders: string[] = [];
+    for (const file of await walk(ROOT)) {
+      const name = relative(ROOT, file).split("\\").join("/");
+      // DECISIONS records the rename, so it keeps the old slug on purpose.
+      if (name === "DECISIONS.md") continue;
+      if ((await readFile(file, "utf8")).includes(OLD_SLUG)) offenders.push(name);
     }
     expect(offenders).toEqual([]);
   });
