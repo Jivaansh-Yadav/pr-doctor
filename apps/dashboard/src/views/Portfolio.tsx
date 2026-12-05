@@ -120,88 +120,90 @@ export function PortfolioView({
       </div>
 
       <div className="portfolio-grid">
-        <Card
-          title="Risk register"
-          subtitle="Sorted by what would hurt first: criticals, then high findings, then the score."
-          action={<span className="muted small">{portfolio.total} watched</span>}
-          padded={false}
-        >
-          <div className="table-scroll">
-            <table className="table register">
-              <thead>
-                <tr>
-                  <th scope="col">Repository</th>
-                  <th scope="col">Score</th>
-                  <th scope="col">Critical</th>
-                  <th scope="col">High</th>
-                  <th scope="col">Last scan</th>
-                </tr>
-              </thead>
-              <tbody>
-                {portfolio.watchlist.map((item) => {
-                  const latest = assessmentOf(item);
-                  return (
-                    <tr
-                      key={item.fullName}
-                      className={latest === null ? "is-unscanned register-row" : "register-row"}
-                      onClick={() => onOpen(item.fullName)}
-                    >
-                      <td>
-                        <button type="button" className="repo-link" onClick={() => onOpen(item.fullName)}>
-                          <span className="repo-owner">{item.owner}/</span>
-                          {item.name}
-                        </button>
-                        {item.isPrivate ? <span className="lock" title="Private repository">private</span> : null}
-                      </td>
-                      <td>
-                        {latest ? (
-                          <>
-                            <ScoreBar score={latest.score} />
-                            <span className="score-number">{latest.score}</span>
-                          </>
-                        ) : (
-                          <span className="muted">—</span>
-                        )}
-                      </td>
-                      <td>
-                        {latest && latest.counts.critical > 0 ? (
-                          <Pill tone="bad">{latest.counts.critical}</Pill>
-                        ) : (
-                          <span className="muted">0</span>
-                        )}
-                      </td>
-                      <td>
-                        {latest && latest.counts.high > 0 ? (
-                          <span className="tone-text-warn">{latest.counts.high}</span>
-                        ) : (
-                          <span className="muted">0</span>
-                        )}
-                      </td>
-                      <td className="nowrap">
-                        {latest ? (
-                          <span title={`${shortSha(latest.commitSha)} · ${new Date(latest.createdAt).toISOString()}`}>
-                            {relativeTime(latest.createdAt)}
-                          </span>
-                        ) : (
-                          <span className="muted">not scanned</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-
         <div className="stack">
+          <Card
+            title="Risk register"
+            subtitle="Sorted by what would hurt first: criticals, then high findings, then the score."
+            action={<span className="muted small">{portfolio.total} watched</span>}
+            padded={false}
+          >
+            <div className="table-scroll">
+              <table className="table register">
+                <thead>
+                  <tr>
+                    <th scope="col">Repository</th>
+                    <th scope="col">Score</th>
+                    <th scope="col">Critical</th>
+                    <th scope="col">High</th>
+                    <th scope="col">Last scan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {portfolio.watchlist.map((item) => {
+                    const latest = assessmentOf(item);
+                    return (
+                      <tr
+                        key={item.fullName}
+                        className={latest === null ? "is-unscanned register-row" : "register-row"}
+                        onClick={() => onOpen(item.fullName)}
+                      >
+                        <td>
+                          <button type="button" className="repo-link" onClick={() => onOpen(item.fullName)}>
+                            <span className="repo-owner">{item.owner}/</span>
+                            {item.name}
+                          </button>
+                          {item.isPrivate ? <span className="lock" title="Private repository">private</span> : null}
+                        </td>
+                        <td>
+                          {latest ? (
+                            <>
+                              <ScoreBar score={latest.score} />
+                              <span className="score-number">{latest.score}</span>
+                            </>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                        <td>
+                          {latest && latest.counts.critical > 0 ? (
+                            <Pill tone="bad">{latest.counts.critical}</Pill>
+                          ) : (
+                            <span className="muted">0</span>
+                          )}
+                        </td>
+                        <td>
+                          {latest && latest.counts.high > 0 ? (
+                            <span className="tone-text-warn">{latest.counts.high}</span>
+                          ) : (
+                            <span className="muted">0</span>
+                          )}
+                        </td>
+                        <td className="nowrap">
+                          {latest ? (
+                            <span title={`${shortSha(latest.commitSha)} · ${new Date(latest.createdAt).toISOString()}`}>
+                              {relativeTime(latest.createdAt)}
+                            </span>
+                          ) : (
+                            <span className="muted">not scanned</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
           <Card title="Exposure" subtitle="All open findings, by severity">
             <SeverityBar counts={portfolio.counts} />
             <p className="muted small card-note">
               {portfolio.watchlist.filter((item) => riskOf(item) > 0).length} of {portfolio.scanned} scanned repositories carry something open.
             </p>
           </Card>
+        </div>
 
+        <div className="stack">
           <Card title="Assessment mix" subtitle="Repositories per health band">
             <DistributionBars bands={portfolio.distribution} />
           </Card>
@@ -210,11 +212,18 @@ export function PortfolioView({
             <ul className="activity">
               {portfolio.recent.map((item) => (
                 <li key={item.fullName}>
-                  <button type="button" className="link" onClick={() => onOpen(item.fullName)}>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => onOpen(item.fullName)}
+                    title={item.fullName}
+                  >
                     {item.fullName}
                   </button>
-                  <span className="muted small">
-                    {item.score} · {item.findings === 0 ? "clean" : `${item.findings} findings`} · {relativeTime(item.at)}
+                  <span className="muted small activity-meta">
+                    {item.score} ·{" "}
+                    {item.findings === 0 ? "clean" : `${item.findings} ${item.findings === 1 ? "finding" : "findings"}`} ·{" "}
+                    {relativeTime(item.at)}
                   </span>
                 </li>
               ))}
