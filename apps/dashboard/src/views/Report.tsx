@@ -155,9 +155,9 @@ export function ReportView({ raw, demo, onBack }: { raw: RepositoryReport; demo:
 
       <Card
         title="Test panels"
-        subtitle="Each rule family is one panel. Fold one to read its score from the list; within range means nothing is open."
+        subtitle="Each rule family is one panel, folded to a line that keeps its status and score in view. Open a panel to see what it found."
       >
-        <PanelGrid panels={report.panels} />
+        <PanelGrid panels={report.panels} scope={report.fullName} />
       </Card>
 
       <Card

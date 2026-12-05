@@ -268,40 +268,57 @@ describe("panel folding", () => {
   const panelToggles = () =>
     Array.from(document.querySelectorAll<HTMLButtonElement>("[aria-controls^='panel-body-']"));
 
-  it("folds a panel down to its score", async () => {
+  it("opens a folded panel to what it found", async () => {
     await openSampleReport();
 
     const toggle = await screen.findByRole("button", { name: "Secrets" });
     const body = document.getElementById(toggle.getAttribute("aria-controls") ?? "")!;
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(body.hidden).toBe(false);
-
-    fireEvent.click(toggle);
-
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(body.hidden).toBe(true);
     const summary = toggle.closest("article")!.querySelector(".panel-summary");
     expect(summary?.textContent).toBe("nothing open·100/100");
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(body.hidden).toBe(false);
+    expect(toggle.closest("article")!.querySelector(".panel-summary")).toBeNull();
   });
 
-  it("folds every panel from one control", async () => {
+  it("starts folded and moves every panel from one control", async () => {
     await openSampleReport();
     expect(panelToggles()).toHaveLength(8);
-
-    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
     expect(panelToggles().every((node) => node.getAttribute("aria-expanded") === "false")).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
     expect(panelToggles().every((node) => node.getAttribute("aria-expanded") === "true")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+    expect(panelToggles().every((node) => node.getAttribute("aria-expanded") === "false")).toBe(true);
   });
 
-  it("remembers folded panels between visits", async () => {
+  it("remembers an opened panel between visits", async () => {
     const view = await openSampleReport();
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     view.unmount();
 
     render(<App />);
     const again = await screen.findByRole("button", { name: "Verify" });
-    expect(again.getAttribute("aria-expanded")).toBe("false");
+    expect(again.getAttribute("aria-expanded")).toBe("true");
+    expect(panelToggles().filter((node) => node.getAttribute("aria-expanded") === "false")).toHaveLength(7);
+  });
+
+  it("keeps one repository's folding out of another's", async () => {
+    const view = await openSampleReport();
+    fireEvent.click(screen.getByRole("button", { name: "Secrets" }));
+    expect(JSON.parse(localStorage.getItem("repo-doctor.folded-panels:northwind/payments-api") ?? "[]")).toHaveLength(7);
+    view.unmount();
+
+    // A repository nobody has folded before opens the way every repository does.
+    window.location.hash = "#/r/northwind/web-storefront";
+    render(<App />);
+    await screen.findByText("northwind/web-storefront", { selector: "h1" });
+    expect(panelToggles().length).toBeGreaterThan(0);
+    expect(panelToggles().every((node) => node.getAttribute("aria-expanded") === "false")).toBe(true);
   });
 });

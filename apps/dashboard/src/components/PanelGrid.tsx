@@ -10,17 +10,31 @@ const STATUS_TONE: Readonly<Record<PanelStatus, "good" | "warn" | "bad">> = {
   critical: "bad",
 };
 
-/** Folded panels are a reading preference, so they outlive the visit. */
-const STORAGE_KEY = "repo-doctor.folded-panels";
+/**
+ * Folded panels are a reading preference, so they outlive the visit — but a
+ * preference about one repository says nothing about another, which has its own
+ * rule families and its own reasons to look. Hence one key per repository.
+ */
+const STORAGE_PREFIX = "repo-doctor.folded-panels";
 
-function readFolded(): ReadonlySet<string> {
+function storageKey(scope: string): string {
+  return `${STORAGE_PREFIX}:${scope}`;
+}
+
+/**
+ * Every panel starts folded: the report opens as an index of rule families,
+ * each row carrying its own status and score, and a panel unfolds only when a
+ * row asks a question. A stored empty list is a reader who expanded everything,
+ * which is different from a reader who has never been here.
+ */
+function readFolded(scope: string, categories: readonly string[]): ReadonlySet<string> {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return new Set();
+    const raw = window.localStorage.getItem(storageKey(scope));
+    if (raw === null) return new Set(categories);
     const parsed: unknown = JSON.parse(raw);
     return new Set(Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : []);
   } catch {
-    return new Set();
+    return new Set(categories);
   }
 }
 
@@ -39,16 +53,21 @@ function Chevron() {
   );
 }
 
-export function PanelGrid({ panels }: { panels: Panel[] }) {
-  const [folded, setFolded] = useState<ReadonlySet<string>>(readFolded);
+export function PanelGrid({ panels, scope }: { panels: Panel[]; scope: string }) {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() =>
+    readFolded(
+      scope,
+      panels.map((panel) => panel.category),
+    ),
+  );
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...folded]));
+      window.localStorage.setItem(storageKey(scope), JSON.stringify([...folded]));
     } catch {
       // A private window can refuse the write; folding still works for this visit.
     }
-  }, [folded]);
+  }, [folded, scope]);
 
   const toggle = useCallback((category: string) => {
     setFolded((previous) => {
