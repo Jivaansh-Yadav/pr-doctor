@@ -225,7 +225,6 @@ export function ReportView({ raw, onBack }: { raw: RepositoryReport; onBack: () 
                 <th scope="col">Score</th>
                 <th scope="col">Findings</th>
                 <th scope="col">When</th>
-                <th scope="col">Pull request</th>
               </tr>
             </thead>
             <tbody>
@@ -236,7 +235,12 @@ export function ReportView({ raw, onBack }: { raw: RepositoryReport; onBack: () 
                       {shortSha(commit.sha)}
                     </a>
                   </td>
-                  <td>{PASS_LABEL[commit.pass]}</td>
+                  <td className="nowrap">
+                    {PASS_LABEL[commit.pass]}
+                    {commit.pullNumber === null ? null : (
+                      <span className="muted"> (#{commit.pullNumber})</span>
+                    )}
+                  </td>
                   <td>
                     <ScoreBar score={commit.score} />
                     <span className="score-number">{commit.score}</span>
@@ -251,7 +255,6 @@ export function ReportView({ raw, onBack }: { raw: RepositoryReport; onBack: () 
                   <td className="nowrap" title={fullDate(commit.at)}>
                     {relativeTime(commit.at)}
                   </td>
-                  <td>{commit.pullNumber === null ? <span className="muted">—</span> : `#${commit.pullNumber}`}</td>
                 </tr>
               ))}
             </tbody>
