@@ -11,7 +11,7 @@ import {
   postIssueComment,
   type GhClient,
 } from "@repo-doctor/github";
-import { isSafeName, summarizeRepository } from "./api.js";
+import { isSafeName, listRepositories, reportFor, summarizeRepository, REPORT_LIMIT } from "./api.js";
 import { checkRateLimit } from "./commands.js";
 import { readAppSetup, type Env } from "./env.js";
 import { errorMessage, log } from "./log.js";
@@ -169,15 +169,28 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
 
   app.get("/api/public/repos", async (c) => {
     cors(c, c.env);
-    const repositories = await getStore(c.env).listPublicRepositories();
+    const store = getStore(c.env);
+    const repositories = await store.listPublicRepositories();
+    // One query per repository, bounded by LIST_LIMIT. Ten repositories is ten cheap indexed reads;
+    // the alternative is a second round trip per row from the browser, which is worse.
+    const [latest, scans] = await Promise.all([
+      new Map(
+        await Promise.all(
+          repositories.slice(0, 100).map(
+            async (repository) => [repository.id, await store.getLatestReview(repository.id)] as const,
+          ),
+        ),
+      ),
+      new Map(
+        await Promise.all(
+          repositories.slice(0, 100).map(
+            async (repository) => [repository.id, await store.getLatestScan(repository.id)] as const,
+          ),
+        ),
+      ),
+    ]);
     c.header("cache-control", "public, max-age=60");
-    return c.json({
-      repositories: repositories.map((repository) => ({
-        owner: repository.owner,
-        name: repository.name,
-        fullName: repository.fullName,
-      })),
-    });
+    return c.json({ repositories: listRepositories(repositories, latest, scans) });
   });
 
   app.get("/api/public/repos/:owner/:repo", async (c) => {
@@ -194,6 +207,23 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
     const reviews = await store.listReviews(repository.id, 30);
     c.header("cache-control", "public, max-age=60");
     return c.json(summarizeRepository(repository, reviews));
+  });
+
+  /** The full ledger for one repository: every stored review carries its commit and its findings. */
+  app.get("/api/public/repos/:owner/:repo/report", async (c) => {
+    cors(c, c.env);
+    const owner = c.req.param("owner");
+    const name = c.req.param("repo");
+    if (!isSafeName(owner) || !isSafeName(name)) return c.json({ error: "not found" }, 404);
+
+    const store = getStore(c.env);
+    const repository = await store.findRepository(`${owner}/${name}`);
+    // Unknown and private repositories are indistinguishable from the outside.
+    if (repository === null || !repository.isPublic) return c.json({ error: "not found" }, 404);
+
+    const reviews = await store.listReviews(repository.id, REPORT_LIMIT);
+    c.header("cache-control", "public, max-age=60");
+    return c.json(reportFor(repository, reviews, new Date().toISOString()));
   });
 
   app.notFound((c) => c.json({ error: "not found" }, 404));

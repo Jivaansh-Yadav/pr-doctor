@@ -102,6 +102,17 @@ pnpm exec wrangler pages deploy dist --project-name pr-doctor
 
 Then set `DASHBOARD_ORIGIN` on the worker to the Pages URL so CORS matches, and redeploy the worker.
 
+Both variables are build-time and optional:
+
+| Variable         | Default                                  | What it changes                                |
+| ---------------- | ---------------------------------------- | ---------------------------------------------- |
+| `VITE_API_BASE`  | empty (same origin, proxied in `vite dev`) | Where `/api/public/repos` is read from          |
+| `VITE_DOCS_BASE` | this repository's `docs/Rules.md` on `main` | Where a rule id links for the long explanation |
+
+With no reachable API the dashboard shows its sample estate, so a Pages deploy without a Worker is a
+readable demo rather than a broken page. The sample data is compiled in, not fetched: nothing is
+written and no request leaves the browser.
+
 ## The `Deploy` workflow
 
 `.github/workflows/deploy.yml` runs on every push to `main` and on demand. Four jobs, each with a

@@ -175,6 +175,13 @@ export function createSupabaseStore(config: SupabaseConfig): Store {
       return rows.map(toReview);
     },
 
+    async getLatestScan(repositoryId) {
+      const rows = await request<ReviewRow[]>(
+        `reviews?repository_id=eq.${repositoryId}&pass=in.(scheduled,manual,local)&select=*&order=created_at.desc&limit=1`,
+      );
+      return rows[0] ? toReview(rows[0]) : null;
+    },
+
     async listIgnores(repositoryId) {
       const rows = await request<Array<{ finding_id: string }>>(
         `ignores?repository_id=eq.${repositoryId}&select=finding_id`,

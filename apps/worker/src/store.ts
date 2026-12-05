@@ -56,6 +56,8 @@ export interface RepositoryRecord {
 export interface Store {
   saveReview(review: StoredReview): Promise<void>;
   getLatestReview(repositoryId: number, pullNumber?: number): Promise<StoredReview | null>;
+  /** Newest pass that read the whole repository: scheduled, manual or local. Not a diff pass. */
+  getLatestScan(repositoryId: number): Promise<StoredReview | null>;
   listReviews(repositoryId: number, limit: number): Promise<StoredReview[]>;
   /** Dedupe for push deliveries: has this exact commit already been scored by this pass? */
   findReview(repositoryId: number, pass: StoredPass, commitSha: string): Promise<StoredReview | null>;
@@ -86,6 +88,17 @@ export function memoryStore(): Store {
         .filter((review) => pullNumber === undefined || review.pullNumber === pullNumber)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return matching[0] ?? null;
+    },
+    async getLatestScan(repositoryId) {
+      return (
+        [...reviews.values()]
+          .filter(
+            (review) =>
+              review.repositoryId === repositoryId &&
+              (review.pass === "scheduled" || review.pass === "manual" || review.pass === "local"),
+          )
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
+      );
     },
     async findReview(repositoryId, pass, commitSha) {
       const review = reviews.get(`${repositoryId}:${pass}:${commitSha}:0`);
