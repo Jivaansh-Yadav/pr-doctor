@@ -27,7 +27,7 @@ secrets in it have been redacted.
 
 Both paths run the same engine from `@repo-doctor/core`, so a finding on one is a finding on the other.
 
-These pages are also published as a wiki: <https://github.com/Jivaansh-Yadav/pr-doctor/wiki>.
+These pages are also published as a wiki: <https://github.com/Jivaansh-Yadav/repo-doctor/wiki>.
 
 ## Start here
 

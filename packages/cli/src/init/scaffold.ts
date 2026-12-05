@@ -16,7 +16,7 @@ export const AGENTS_PATH = "AGENTS.md";
 
 const HEADER = `# repo-doctor configuration (version 2).
 # Every setting has a default: delete what you do not need, and the pass keeps working.
-# Docs: https://github.com/Jivaansh-Yadav/pr-doctor/blob/main/docs/Configuration.md
+# Docs: https://github.com/Jivaansh-Yadav/repo-doctor/blob/main/docs/Configuration.md
 `;
 
 /**

@@ -91,7 +91,7 @@ describe("toSarif", () => {
     expect(run.tool.driver.rules.map((rule) => rule.id)).toEqual(["DEP-001", "SEC-001"]);
     expect(run.tool.driver.rules[1]!.shortDescription.text).toBe("AWS access key committed");
     expect(run.tool.driver.rules[1]!.helpUri).toBe(
-      "https://github.com/Jivaansh-Yadav/pr-doctor/blob/main/docs/Rules.md",
+      "https://github.com/Jivaansh-Yadav/repo-doctor/blob/main/docs/Rules.md",
     );
 
     for (const result of run.results) {
