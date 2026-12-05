@@ -27,7 +27,7 @@ export function Card({
           {action ? <div className="card-action">{action}</div> : null}
         </header>
       ) : null}
-      <div className={padded ? "card-body" : ""}>{children}</div>
+      <div className={padded ? "card-body" : "card-bleed"}>{children}</div>
     </section>
   );
 }

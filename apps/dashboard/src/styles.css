@@ -545,6 +545,7 @@ code,
 
 .card {
   min-width: 0;
+  overflow: clip;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
@@ -581,6 +582,20 @@ code,
 
 .card-body {
   padding: 16px 20px 20px;
+}
+
+/* A table that bleeds to the card edge (padded={false}) still needs the last row
+   to clear the bottom corners. */
+.card-bleed > .table-scroll {
+  padding-bottom: 8px;
+}
+
+/* One vertical rhythm for stacked sections. Cards are separate objects, so they
+   never share an edge; grids keep their own gap and are left alone. */
+.report > * + *,
+.portfolio > * + *,
+.directory > * + * {
+  margin-top: 18px;
 }
 
 .card-note {
