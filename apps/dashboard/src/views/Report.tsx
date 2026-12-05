@@ -124,8 +124,7 @@ export function ReportView({ raw, onBack }: { raw: RepositoryReport; onBack: () 
 
       <Card
         title="Test panels"
-        subtitle="Each rule family is one panel. Within range means nothing is open; the sparkline is findings introduced per week."
-        action={<span className="muted small">{report.panels.length} panels</span>}
+        subtitle="Each rule family is one panel. Fold one to read its score from the list; within range means nothing is open."
       >
         <PanelGrid panels={report.panels} />
       </Card>
