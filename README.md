@@ -345,6 +345,9 @@ supabase/          migrations
 The dashboard ships with a bundled demo dataset: with no `SUPABASE_URL` it renders an example
 repository instead of an empty page, and the query string is what selects which repository to show.
 
+Every pass in a report links back to what it read: a pull request to its `#number`, a scan or commit
+pass to the commit, and every finding to the exact line that carries it.
+
 Every report exports as a PDF: cover with the score and verdict, test panels, the score trend, the
 prescription and the full findings ledger. The document is drawn with `pdf-lib` from the same `Report`
 the screen renders, so it paginates at row boundaries and carries the numbers the reader just saw.

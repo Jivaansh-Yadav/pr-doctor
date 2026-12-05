@@ -98,6 +98,10 @@ export function commitUrl(fullName: string, sha: string): string {
   return `https://github.com/${fullName}/commit/${sha}`;
 }
 
+export function pullRequestUrl(fullName: string, number: number): string {
+  return `https://github.com/${fullName}/pull/${number}`;
+}
+
 export function fileUrl(fullName: string, sha: string, path: string, line: number): string {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   return `https://github.com/${fullName}/blob/${sha}/${encoded}#L${line}`;
@@ -293,6 +297,8 @@ export interface CommitRow {
   score: number;
   findings: number;
   pullNumber: number | null;
+  /** The pull request this pass scored, when it scored one. */
+  pullUrl: string | null;
   url: string;
 }
 
@@ -551,6 +557,7 @@ export function buildReport(report: RepositoryReport, now: number = Date.now()):
         score: review.score,
         findings: review.findings.length,
         pullNumber: review.pullNumber,
+        pullUrl: review.pullNumber === null ? null : pullRequestUrl(fullName, review.pullNumber),
         url: commitUrl(fullName, review.commitSha),
       })),
     series,

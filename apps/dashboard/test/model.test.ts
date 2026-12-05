@@ -92,6 +92,33 @@ describe("buildReport", () => {
     expect(entry?.ageDays).toBe(0);
   });
 
+  it("sends each scored pass back to the pull request or commit it read", () => {
+    const model = buildReport(
+      report([
+        review({
+          pass: "pr",
+          pullNumber: 217,
+          commitSha: "c0ffee1",
+          createdAt: new Date(NOW - 3_600_000).toISOString(),
+        }),
+        review({
+          pass: "scheduled",
+          pullNumber: null,
+          commitSha: "c0ffee2",
+          createdAt: new Date(NOW - 7_200_000).toISOString(),
+        }),
+      ]),
+      NOW,
+    );
+
+    const [fromPullRequest, fromScan] = model.commits;
+    expect(fromPullRequest?.pullUrl).toBe("https://github.com/acme/api/pull/217");
+    expect(fromPullRequest?.url).toBe("https://github.com/acme/api/commit/c0ffee1");
+    // A pass that read the repository has no pull request: its commit is the only link.
+    expect(fromScan?.pullUrl).toBeNull();
+    expect(fromScan?.url).toBe("https://github.com/acme/api/commit/c0ffee2");
+  });
+
   it("writes prescriptions from the rule's own documentation, worst first", () => {
     const model = buildReport(
       report([
