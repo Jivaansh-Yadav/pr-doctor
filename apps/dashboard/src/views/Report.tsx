@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { RepositoryReport } from "../api.js";
 import { buildReport } from "../model.js";
 import { PASS_LABEL } from "../model.js";
@@ -9,9 +9,25 @@ import { PanelGrid } from "../components/PanelGrid.js";
 import { PrescriptionList } from "../components/Prescription.js";
 import { Ledger } from "../components/Ledger.js";
 
-export function ReportView({ raw, onBack }: { raw: RepositoryReport; onBack: () => void }) {
+export function ReportView({ raw, demo, onBack }: { raw: RepositoryReport; demo: boolean; onBack: () => void }) {
   const report = useMemo(() => buildReport(raw), [raw]);
   const repoUrl = `https://github.com/${report.fullName}`;
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  async function exportPdf() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      // pdf-lib is a third of a megabyte; only the click pays for it.
+      const { downloadReportPdf } = await import("../pdf/report.js");
+      await downloadReportPdf(report, { sample: demo });
+    } catch {
+      setExportError("The PDF could not be built.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="report">
@@ -23,6 +39,21 @@ export function ReportView({ raw, onBack }: { raw: RepositoryReport; onBack: () 
         <span>{report.repository.owner}</span>
         <span aria-hidden="true">/</span>
         <span className="mono">{report.repository.name}</span>
+        <span className="crumbs-end">
+          {exportError === null ? null : (
+            <span className="crumbs-note" role="status">
+              {exportError}
+            </span>
+          )}
+          <button
+            type="button"
+            className="button button--ghost button--small"
+            onClick={exportPdf}
+            disabled={exporting}
+          >
+            {exporting ? "Building PDF" : "Export PDF"}
+          </button>
+        </span>
       </nav>
 
       <header className="report-head">
