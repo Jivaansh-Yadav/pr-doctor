@@ -98,6 +98,22 @@ describe("dashboard", () => {
     expect(hrefs).toContain("https://github.com/acme/api/blob/abcdef1234/src/keys.ts#L9");
   });
 
+  it("labels the trend axis once per date, however short the series", async () => {
+    // One review is one point: first, middle and last are the same review.
+    window.location.hash = "#/r/acme/api";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).includes("/report") ? jsonResponse(reportBody()) : jsonResponse({ repositories: [] }),
+      ),
+    );
+
+    render(<App />);
+    await screen.findByText("acme/api", { selector: "h1" });
+    const trend = document.querySelector("svg[aria-label^='Score trend']");
+    expect(trend?.querySelectorAll("text.tick")).toHaveLength(1);
+  });
+
   it("exports the analysis as a PDF", async () => {
     window.location.hash = "#/r/acme/api";
     vi.stubGlobal(

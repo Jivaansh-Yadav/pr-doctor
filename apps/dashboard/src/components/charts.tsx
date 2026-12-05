@@ -112,9 +112,11 @@ export function ScoreTrend({ points }: { points: TrendPoint[] }) {
   const area = `${pad.left},${height - pad.bottom} ${line} ${(width - pad.right).toFixed(1)},${height - pad.bottom}`;
 
   const gridlines = [floor, Math.round((floor + 100) / 2), 100].filter((value, index, all) => all.indexOf(value) === index);
-  const ticks = [points[0], points[Math.floor(points.length / 2)], points[points.length - 1]].filter(
-    (point): point is TrendPoint => Boolean(point),
-  );
+  // First, middle and last, without repeating a point when the series is short
+  // or every review landed in the same second.
+  const ticks = [points[0], points[Math.floor(points.length / 2)], points[points.length - 1]]
+    .filter((point): point is TrendPoint => Boolean(point))
+    .filter((point, index, all) => all.findIndex((candidate) => candidate.at === point.at) === index);
 
   return (
     <svg
@@ -152,7 +154,7 @@ export function ScoreTrend({ points }: { points: TrendPoint[] }) {
       ))}
 
       {ticks.map((point) => (
-        <text key={`tick-${point.at}`} className="axis" x={x(point.at)} y={height - 6} textAnchor="middle">
+        <text key={`tick-${point.at}`} className="axis tick" x={x(point.at)} y={height - 6} textAnchor="middle">
           {monthDay(point.at)}
         </text>
       ))}
