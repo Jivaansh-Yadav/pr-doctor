@@ -357,6 +357,11 @@ Both two-column pages put the tall card in the main column — the risk register
 the portfolio, the prescription and its worst files on a report — so the sidebar runs out of cards
 before the main column runs out of height, instead of leaving a hole under a short list.
 
+The test panels start folded: one line per rule family carrying its own status, open count and score,
+so the card reads as an index before it reads as a report and a panel opens only when its row asks a
+question. The fold state is remembered per repository, because a panel is not a global object — one
+repository has a `Supabase and database` panel and the next does not.
+
 ## License
 
 MIT
